@@ -55,9 +55,9 @@ base_commit: "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
   command: ""       # ONE command that reproduces your result
-  config: ""        # path of the configuration it uses, if any
+  config: "competition/chess/train.yaml"        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  hardware: "H100"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
   minutes: null     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
@@ -70,16 +70,25 @@ run:
 result:
   metric: "Games reaching 20 legal model turns or an earlier natural ending"
   unit: "percent"
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
+  baseline: 0.0    # headline number WITHOUT your change (base commit, or the base model)
+  value: 17.1875       # the same WITH it
+  repeats: 3     # how many times you measured each side. At least 3.
+  seed: 42
+  conditions: "128 four-ply openings, both colors, opponent seeds 42/43/44, greedy decoding, batch size 64, one H100. Adapter selected on separate development games."    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points:
+    - {"label": "held-out seed 42", "baseline": 0.0, "value": 19.921875}
+    - {"label": "held-out seed 43", "baseline": 0.0, "value": 14.84375}
+    - {"label": "held-out seed 44", "baseline": 0.0, "value": 16.796875}
+    - {"label": "held-out reaching 1 legal turns", "baseline": 42.44791666666667, "value": 96.61458333333334}
+    - {"label": "held-out reaching 5 legal turns", "baseline": 0.13020833333333331, "value": 66.015625}
+    - {"label": "held-out reaching 10 legal turns", "baseline": 0.0, "value": 43.09895833333333}
+    - {"label": "held-out reaching 20 legal turns", "baseline": 0.0, "value": 16.796875}
+    - {"label": "stage1-dev", "baseline": 0.0, "value": 19.270833333333336}
+    - {"label": "stage2-dev", "baseline": 0.0, "value": 10.416666666666668}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -105,11 +114,11 @@ finetune:
   checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
   recipe: "competition/chess/train.yaml"
-  command: ""           # the training command you ran. Its seed goes in result.seed.
+  command: "python scripts/training/sft.py competition/chess/train.yaml"           # the training command you ran. Its seed goes in result.seed.
   dataset: ""           # where your FULL training dataset is, on HuggingFace
   dataset_code: "competition/chess/prepare.py"
   generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
+  eval_command: "PYTHONPATH=$PWD python competition/chess/evaluate.py --split test --model \"${MODEL:-base}\" --output \"$OUTPUT_DIR\""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
@@ -158,7 +167,7 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
+artifacts: ["competition/chess/results"]       # paths with logs, traces or profiles
 agents:
   - {name: "Codex", model: "GPT-6"}
 notes: ""           # free form: anything else the judges should know

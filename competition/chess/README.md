@@ -39,6 +39,13 @@ run_chess test --run-id legality-01
 
 The first score covers 32 openings, both colors and three opponent seeds. After one epoch of supervised LoRA training, the adapter plays 1,024 separate correction games. Each failure supplies one corrected move. The second pass mixes those corrections with an equal number of original examples. The higher development score selects the adapter for testing. A tie selects the first adapter.
 
+To reproduce the selected adapter inside the stock Hopper image, mount a writable scratch volume at `/mnt/chess` and start with a fresh `data` directory path. From the checkout root run:
+
+```bash
+python competition/chess/prepare.py --output /mnt/chess/data
+python scripts/training/sft.py competition/chess/train.yaml
+```
+
 ## Score a checkpoint
 
 Inside Halo's Hopper image on one H100, run the evaluator from the checkout root. Give each invocation a fresh output directory.
@@ -50,3 +57,17 @@ python competition/chess/report.py --base /tmp/legal-base --candidate /tmp/legal
 ```
 
 The locked test pairs the base and selected adapter on 128 openings, White and Black, and seeds 42, 43 and 44. Each model gets 768 games. When the players choose different moves, their games can follow different lines. The paired confidence interval resamples whole openings so that colors and opponent seeds from the same opening stay together.
+
+## Measured results
+
+The selected adapter completed 132 of 768 held-out games. It reached 20 legal moves in 129 games, and three games ended naturally earlier. Untouched Qwen completed zero. The paired improvement was 17.1875 percentage points, with an opening-level bootstrap 95% interval of 14.19 to 20.18 points.
+
+| Model | Development successes | Held-out successes |
+| --- | ---: | ---: |
+| Untouched Qwen | 0 / 192 | 0 / 768 |
+| Supervised adapter | 37 / 192 | 132 / 768 |
+| Correction adapter | 20 / 192 | Unselected |
+
+The evaluator ran both held-out models in the same H100 job from a clean checkout. The job took 124 seconds with the model cache populated. See `results/held-out.json` for all three seeds, `results/training-loss.png` for training loss, and `results/legality-01.tar.gz` for run receipts, logs, settings and game histories.
+
+The selected adapter is at `runs/legality-01/stage1/attempt-1/training/checkpoint-256` on the competition volume. Its weights have SHA-256 `3e7660f994aecfca58d1c8789cf5d0b1cf92f5d238b7a7bd295a25066ca80bce`.

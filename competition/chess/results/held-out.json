@@ -1,0 +1,404 @@
+{
+  "base": {
+    "adapter_revision": null,
+    "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+    "base_revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "batch_size": 64,
+    "chess_version": "1.11.2",
+    "decoding": {
+      "do_sample": false,
+      "max_new_tokens": 16,
+      "num_beams": 1
+    },
+    "first_failure_turns": {
+      "1": 442,
+      "2": 198,
+      "3": 91,
+      "4": 27,
+      "5": 9,
+      "6": 1
+    },
+    "first_turn_failures": {
+      "illegal": 312,
+      "malformed": 130
+    },
+    "games": 768,
+    "illegal": 576,
+    "limit": null,
+    "malformed": 192,
+    "mean_legal_turns": 0.6536458333333334,
+    "median_legal_turns": 0.0,
+    "model": "Qwen/Qwen3-4B-Instruct-2507",
+    "natural_endings": 0,
+    "opening_count": 128,
+    "openings_sha256": "1744b06c6ce16717ca3bae004f00a075def024cf6359aeae6617ef0c0333746f",
+    "per_seed": {
+      "42": {
+        "first_failure_turns": {
+          "1": 150,
+          "2": 62,
+          "3": 31,
+          "4": 9,
+          "5": 3,
+          "6": 1
+        },
+        "first_turn_failures": {
+          "illegal": 104,
+          "malformed": 46
+        },
+        "games": 256,
+        "illegal": 195,
+        "malformed": 61,
+        "mean_legal_turns": 0.65625,
+        "median_legal_turns": 0.0,
+        "natural_endings": 0,
+        "reached_limit": 0,
+        "reached_turn_rate": {
+          "1": 0.4140625,
+          "10": 0.0,
+          "20": 0.0,
+          "5": 0.00390625
+        },
+        "success_rate": 0.0,
+        "successes": 0,
+        "survival_rate": {
+          "1": 0.4140625,
+          "10": 0.0,
+          "20": 0.0,
+          "5": 0.00390625
+        }
+      },
+      "43": {
+        "first_failure_turns": {
+          "1": 145,
+          "2": 71,
+          "3": 28,
+          "4": 9,
+          "5": 3
+        },
+        "first_turn_failures": {
+          "illegal": 101,
+          "malformed": 44
+        },
+        "games": 256,
+        "illegal": 191,
+        "malformed": 65,
+        "mean_legal_turns": 0.6484375,
+        "median_legal_turns": 0.0,
+        "natural_endings": 0,
+        "reached_limit": 0,
+        "reached_turn_rate": {
+          "1": 0.43359375,
+          "10": 0.0,
+          "20": 0.0,
+          "5": 0.0
+        },
+        "success_rate": 0.0,
+        "successes": 0,
+        "survival_rate": {
+          "1": 0.43359375,
+          "10": 0.0,
+          "20": 0.0,
+          "5": 0.0
+        }
+      },
+      "44": {
+        "first_failure_turns": {
+          "1": 147,
+          "2": 65,
+          "3": 32,
+          "4": 9,
+          "5": 3
+        },
+        "first_turn_failures": {
+          "illegal": 107,
+          "malformed": 40
+        },
+        "games": 256,
+        "illegal": 190,
+        "malformed": 66,
+        "mean_legal_turns": 0.65625,
+        "median_legal_turns": 0.0,
+        "natural_endings": 0,
+        "reached_limit": 0,
+        "reached_turn_rate": {
+          "1": 0.42578125,
+          "10": 0.0,
+          "20": 0.0,
+          "5": 0.0
+        },
+        "success_rate": 0.0,
+        "successes": 0,
+        "survival_rate": {
+          "1": 0.42578125,
+          "10": 0.0,
+          "20": 0.0,
+          "5": 0.0
+        }
+      }
+    },
+    "protocol_sha256": {
+      "evaluate.py": "d3b53b53f48104b1e21242d51d6f4b4604400add360b526de35fad7f7ec466fd",
+      "game.py": "c9a235c6f04c6ce2e3a7e39efa1771dff3da3eabf8447d3147995483890ec8b1",
+      "player.py": "27a5d27efbe7e942f69fc80e47447926f537157174df459e01640cfb998b7bec",
+      "report.py": "e208e069347b858ca39b554e24a818507d11e95253c79fe8552dbfc1e1f93f81"
+    },
+    "reached_limit": 0,
+    "reached_turn_rate": {
+      "1": 0.4244791666666667,
+      "10": 0.0,
+      "20": 0.0,
+      "5": 0.0013020833333333333
+    },
+    "split": "test",
+    "success_rate": 0.0,
+    "successes": 0,
+    "survival_rate": {
+      "1": 0.4244791666666667,
+      "10": 0.0,
+      "20": 0.0,
+      "5": 0.0013020833333333333
+    }
+  },
+  "bootstrap_95_ci": [
+    0.14192708333333331,
+    0.20182291666666666
+  ],
+  "bootstrap_draws": 10000,
+  "bootstrap_seed": 42,
+  "bootstrap_unit": "opening",
+  "candidate": {
+    "adapter_revision": null,
+    "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+    "base_revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "batch_size": 64,
+    "chess_version": "1.11.2",
+    "decoding": {
+      "do_sample": false,
+      "max_new_tokens": 16,
+      "num_beams": 1
+    },
+    "first_failure_turns": {
+      "1": 26,
+      "10": 26,
+      "11": 29,
+      "12": 20,
+      "13": 17,
+      "14": 27,
+      "15": 22,
+      "16": 18,
+      "17": 16,
+      "18": 20,
+      "19": 18,
+      "2": 68,
+      "20": 14,
+      "3": 59,
+      "4": 63,
+      "5": 45,
+      "6": 48,
+      "7": 36,
+      "8": 34,
+      "9": 30
+    },
+    "first_turn_failures": {
+      "illegal": 26,
+      "malformed": 0
+    },
+    "games": 768,
+    "illegal": 636,
+    "limit": null,
+    "malformed": 0,
+    "mean_legal_turns": 9.321614583333334,
+    "median_legal_turns": 8.0,
+    "model": "/mnt/chess/state/runs/legality-01/stage1/attempt-1/training/checkpoint-256",
+    "natural_endings": 3,
+    "opening_count": 128,
+    "openings_sha256": "1744b06c6ce16717ca3bae004f00a075def024cf6359aeae6617ef0c0333746f",
+    "per_seed": {
+      "42": {
+        "first_failure_turns": {
+          "1": 6,
+          "10": 11,
+          "11": 5,
+          "12": 3,
+          "13": 10,
+          "14": 5,
+          "15": 7,
+          "16": 2,
+          "17": 6,
+          "18": 5,
+          "19": 6,
+          "2": 23,
+          "20": 2,
+          "3": 20,
+          "4": 19,
+          "5": 16,
+          "6": 23,
+          "7": 14,
+          "8": 13,
+          "9": 9
+        },
+        "first_turn_failures": {
+          "illegal": 6,
+          "malformed": 0
+        },
+        "games": 256,
+        "illegal": 205,
+        "malformed": 0,
+        "mean_legal_turns": 9.2734375,
+        "median_legal_turns": 7.0,
+        "natural_endings": 1,
+        "reached_limit": 50,
+        "reached_turn_rate": {
+          "1": 0.9765625,
+          "10": 0.39453125,
+          "20": 0.1953125,
+          "5": 0.671875
+        },
+        "success_rate": 0.19921875,
+        "successes": 51,
+        "survival_rate": {
+          "1": 0.9765625,
+          "10": 0.3984375,
+          "20": 0.19921875,
+          "5": 0.671875
+        }
+      },
+      "43": {
+        "first_failure_turns": {
+          "1": 10,
+          "10": 5,
+          "11": 15,
+          "12": 9,
+          "13": 3,
+          "14": 11,
+          "15": 12,
+          "16": 6,
+          "17": 6,
+          "18": 4,
+          "19": 5,
+          "2": 23,
+          "20": 8,
+          "3": 22,
+          "4": 25,
+          "5": 15,
+          "6": 12,
+          "7": 11,
+          "8": 9,
+          "9": 7
+        },
+        "first_turn_failures": {
+          "illegal": 10,
+          "malformed": 0
+        },
+        "games": 256,
+        "illegal": 218,
+        "malformed": 0,
+        "mean_legal_turns": 9.109375,
+        "median_legal_turns": 8.0,
+        "natural_endings": 1,
+        "reached_limit": 37,
+        "reached_turn_rate": {
+          "1": 0.9609375,
+          "10": 0.453125,
+          "20": 0.14453125,
+          "5": 0.62890625
+        },
+        "success_rate": 0.1484375,
+        "successes": 38,
+        "survival_rate": {
+          "1": 0.9609375,
+          "10": 0.45703125,
+          "20": 0.1484375,
+          "5": 0.62890625
+        }
+      },
+      "44": {
+        "first_failure_turns": {
+          "1": 10,
+          "10": 10,
+          "11": 9,
+          "12": 8,
+          "13": 4,
+          "14": 11,
+          "15": 3,
+          "16": 10,
+          "17": 4,
+          "18": 11,
+          "19": 7,
+          "2": 22,
+          "20": 4,
+          "3": 17,
+          "4": 19,
+          "5": 14,
+          "6": 13,
+          "7": 11,
+          "8": 12,
+          "9": 14
+        },
+        "first_turn_failures": {
+          "illegal": 10,
+          "malformed": 0
+        },
+        "games": 256,
+        "illegal": 213,
+        "malformed": 0,
+        "mean_legal_turns": 9.58203125,
+        "median_legal_turns": 8.0,
+        "natural_endings": 1,
+        "reached_limit": 42,
+        "reached_turn_rate": {
+          "1": 0.9609375,
+          "10": 0.4453125,
+          "20": 0.1640625,
+          "5": 0.6796875
+        },
+        "success_rate": 0.16796875,
+        "successes": 43,
+        "survival_rate": {
+          "1": 0.9609375,
+          "10": 0.4453125,
+          "20": 0.16796875,
+          "5": 0.6796875
+        }
+      }
+    },
+    "protocol_sha256": {
+      "evaluate.py": "d3b53b53f48104b1e21242d51d6f4b4604400add360b526de35fad7f7ec466fd",
+      "game.py": "c9a235c6f04c6ce2e3a7e39efa1771dff3da3eabf8447d3147995483890ec8b1",
+      "player.py": "27a5d27efbe7e942f69fc80e47447926f537157174df459e01640cfb998b7bec",
+      "report.py": "e208e069347b858ca39b554e24a818507d11e95253c79fe8552dbfc1e1f93f81"
+    },
+    "reached_limit": 129,
+    "reached_turn_rate": {
+      "1": 0.9661458333333334,
+      "10": 0.4309895833333333,
+      "20": 0.16796875,
+      "5": 0.66015625
+    },
+    "split": "test",
+    "success_rate": 0.171875,
+    "successes": 132,
+    "survival_rate": {
+      "1": 0.9661458333333334,
+      "10": 0.43359375,
+      "20": 0.171875,
+      "5": 0.66015625
+    }
+  },
+  "games": 768,
+  "openings": 128,
+  "paired_counts": {
+    "base_only": 0,
+    "both_failed": 636,
+    "both_succeeded": 0,
+    "candidate_only": 132
+  },
+  "split": "test",
+  "success_rate_change": 0.171875,
+  "success_rate_change_by_seed": {
+    "42": 0.19921875,
+    "43": 0.1484375,
+    "44": 0.16796875
+  }
+}
