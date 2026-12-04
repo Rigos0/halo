@@ -49,6 +49,9 @@ def execute(run_id, stage, attempt, environment):
     vol = modal.Volume.from_name(VOLUME_NAME, version=2, environment_name=environment)
     vol.reload()
     root = STATE / "runs" / run_id
+    completed = root / stage / "done.json"
+    if completed.exists():
+        return json.loads(completed.read_text())["result"]
     output = root / stage / f"attempt-{attempt}"
     request = json.loads((output / "request.json").read_text())
     status = {
@@ -156,8 +159,12 @@ def main():
         for name, sha in hashes.items()
         if name in ("game.py", "evaluate.py", "player.py", "report.py", "train.yaml") or name.startswith("vendor/")
     }
-    if remote_record(volume, root / stage / "done.json"):
-        parser.error(f"{stage} already completed for {args.run_id}")
+    completed = remote_record(volume, root / stage / "done.json")
+    if completed:
+        if completed["protocol"] != protocol:
+            parser.error(f"{stage} already completed with a different protocol for {args.run_id}")
+        sys.stdout.write(json.dumps(completed["result"], indent=2) + "\n")
+        return
     index = STAGES.index(stage)
     if index:
         previous = remote_record(volume, root / STAGES[index - 1] / "done.json")
@@ -205,7 +212,7 @@ def main():
         image = image.add_local_file(path, str(CODE / path.relative_to(folder)))
     worker = app.function(
         image=image,
-        gpu=None if stage == "select" else "H100",
+        gpu=None if stage == "select" else "H100!",
         volumes={STATE: volume},
         cpu=4,
         memory=32768,
