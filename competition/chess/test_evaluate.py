@@ -1,74 +1,124 @@
-"""Regression tests for the chess evaluator's completion boundary, labels and denominators."""
-
 import json
-from types import SimpleNamespace
+import tempfile
+import unittest
+from pathlib import Path
 
-import pytest
-import torch
-from transformers import BatchEncoding
-
-from competition.chess.evaluate import evaluate, load_puzzles, move_outcome
+from game import Game, history, openings, replay
+from player import play_games, schedule
+from report import paired_report, summarize
 
 
-def test_counts_all_answers_including_alternative_mates_and_invalid_moves():
-    puzzle = {
-        "messages": [{"role": "user", "content": "position"}],
-        "best_move": "f7g7",
-        "accepted_moves": ["f7g7", "f7f8"],
-        "legal_moves": ["f7g7", "f7f8", "f7e7"],
+def run_fixture(folder, records):
+    folder.mkdir()
+    metadata = {
+        "base_model": "base",
+        "base_revision": "revision",
+        "split": "dev",
+        "limit": 2,
+        "batch_size": 64,
+        "openings_sha256": "openings",
+        "protocol_sha256": "protocol",
+        "chess_version": "1.11.2",
+        "decoding": {},
+        "opening_count": len({r["opening"] for r in records}),
     }
-
-    class Tokenizer:
-        pad_token_id = 0
-
-        def apply_chat_template(self, conversations, **kwargs):
-            assert conversations == [puzzle["messages"]] * len(conversations)
-            assert kwargs["add_generation_prompt"] and kwargs["padding"]
-            return BatchEncoding({"input_ids": torch.tensor([[34, 35, 36]] * len(conversations))})
-
-        def decode(self, tokens, **kwargs):
-            assert len(tokens) == 1
-            return ["f7g7", "f7f8", "f7e7", "f7e2", "I suggest f7g7"][tokens[0]]
-
-    # Two distinct terminators, padding past a terminator, and a response that hit its limit.
-    generated = iter([[0, 7, 0], [1, 8, 0], [2, 7, 0], [3, 7, 0], [4, 7, 0], [0, 0, 0]])
-
-    class Model:
-        generation_config = SimpleNamespace(eos_token_id=[7, 8])
-        device = "cpu"
-
-        def generate(self, input_ids, **kwargs):
-            suffix = torch.tensor([next(generated) for _ in input_ids])
-            return torch.cat([input_ids, suffix], dim=1)
-
-    result = evaluate(Model(), Tokenizer(), [puzzle] * 6, batch_size=4)
-    assert result["counts"] == {
-        "exact": 1,
-        "alternative_mate": 1,
-        "other_legal": 1,
-        "illegal": 1,
-        "malformed": 1,
-        "incomplete": 1,
-    }
-    assert result["best_move_pct"] == pytest.approx(100 / 3)
-    assert result["reference_move_pct"] == pytest.approx(100 / 6)
-    assert result["legal_move_pct"] == 50
+    (folder / "games.jsonl").write_text("".join(json.dumps(row) + "\n" for row in records))
+    (folder / "summary.json").write_text(json.dumps({**metadata, **summarize(records)}))
 
 
-def test_promotion_suffix_is_part_of_the_answer():
-    puzzle = {"best_move": "a7a8n", "accepted_moves": ["a7a8n"], "legal_moves": ["a7a8n", "a7a8q"]}
-    assert move_outcome(puzzle, " a7a8n\n") == "exact"
-    assert move_outcome(puzzle, "a7a8q") == "other_legal"
-    assert move_outcome(puzzle, "a7a8") == "illegal"
-    assert move_outcome(puzzle, "a7a8n a7a8q") == "malformed"
+class EvaluationTests(unittest.TestCase):
+    def test_illegal_answer_stops_without_a_repair_and_collects_only_legal_targets(self):
+        opening = "e2e4 e7e5 g1f3 b8c6"
+        fixtures = schedule("dev", [opening])
+        calls = []
+
+        def invalid(conversations):
+            calls.extend(conversations)
+            return [("e2e4", True) for _ in conversations]
+
+        records, corrections = play_games(fixtures, invalid, 4, collect_corrections=True)
+        self.assertEqual(len(records), 6)
+        self.assertEqual(len(corrections), 6)
+        self.assertLess(len(calls), 6)
+        for record in records:
+            self.assertEqual(record["status"], "illegal")
+            self.assertEqual(record["legal_turns"], 0)
+            self.assertEqual(record["first_failure_turn"], 1)
+            self.assertEqual(len(record["replies"]), 1)
+        for correction in corrections:
+            prompt, target = correction["messages"]
+            moves = prompt["content"].splitlines()[1]
+            self.assertTrue(replay(moves).parse_uci(target["content"]))
+
+    def test_missing_terminator_rejects_an_otherwise_legal_move(self):
+        opening = "e2e4 e7e5 g1f3 b8c6"
+        records, corrections = play_games([(opening, "white", 42)], lambda inputs: [("f1b5", False)], 1)
+        self.assertEqual(records[0]["status"], "malformed")
+        self.assertEqual(records[0]["history"], opening)
+        self.assertEqual(records[0]["replies"], [{"text": "f1b5", "terminated": False}])
+        self.assertEqual(corrections, [])
+
+    def test_a_legal_move_is_recorded_before_first_failure(self):
+        opening = "e2e4 e7e5 g1f3 b8c6"
+        prediction = iter([("f1b5", True), ("resign", True)])
+        records, _ = play_games([(opening, "white", 42)], lambda inputs: [next(prediction)], 1)
+        game = Game(opening, "white", 42)
+        game.play("f1b5")
+        self.assertEqual(records[0]["history"], history(game.board))
+        self.assertEqual(records[0]["first_failure_turn"], 2)
+
+    def test_natural_endings_and_first_failure_survival(self):
+        rows = [
+            {"seed": 42, "status": "natural", "legal_turns": 2, "first_failure_turn": None},
+            {"seed": 42, "status": "limit", "legal_turns": 20, "first_failure_turn": None},
+            {"seed": 43, "status": "illegal", "legal_turns": 1, "first_failure_turn": 2},
+            {"seed": 43, "status": "malformed", "legal_turns": 0, "first_failure_turn": 1},
+        ]
+        scores = summarize(rows)
+        self.assertEqual(scores["success_rate"], 0.5)
+        self.assertEqual(scores["survival_rate"]["5"], 0.5)
+        self.assertEqual(scores["reached_turn_rate"]["5"], 0.25)
+        self.assertEqual(scores["first_turn_failures"], {"malformed": 1, "illegal": 0})
+        self.assertEqual(scores["per_seed"]["42"]["success_rate"], 1)
+
+    def test_paired_bootstrap_resamples_whole_openings(self):
+        selected = openings("dev")[:2]
+        cases = schedule("dev", selected)
+        base = [
+            {
+                "opening": opening,
+                "color": color,
+                "seed": seed,
+                "status": "illegal",
+                "success": 0,
+                "legal_turns": 0,
+                "first_failure_turn": 1,
+            }
+            for opening, color, seed in cases
+        ]
+        candidate = [
+            dict(
+                row,
+                **(
+                    {"status": "limit", "success": 1, "legal_turns": 20, "first_failure_turn": None}
+                    if row["opening"] == selected[0]
+                    else {}
+                ),
+            )
+            for row in base
+        ]
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)
+            run_fixture(path / "base", base)
+            run_fixture(path / "adapter", list(reversed(candidate)))
+            result = paired_report(path / "base", path / "adapter")
+            self.assertEqual(result["success_rate_change"], 0.5)
+            self.assertEqual(result["bootstrap_95_ci"], [0, 1])
+            self.assertEqual(result["paired_counts"]["candidate_only"], 6)
+            run_fixture(path / "incomplete", candidate[:-1])
+            with self.assertRaisesRegex(ValueError, "fixture sets"):
+                paired_report(path / "base", path / "incomplete")
 
 
-def test_evaluation_refuses_a_labeled_training_conversation(tmp_path):
-    row = {
-        "fen": "position",
-        "messages": [{"role": "user", "content": "position"}, {"role": "assistant", "content": "f7g7"}],
-    }
-    path = tmp_path / "eval.jsonl"
-    path.write_text(json.dumps(row) + "\n")
-    with pytest.raises(ValueError, match="one user prompt"):
-        load_puzzles(str(path), None)
+if __name__ == "__main__":
+    unittest.main()

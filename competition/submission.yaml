@@ -31,10 +31,10 @@ track: "ft-hf"
 partner_tracks: []
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: "Choosing a tactical chess move from a board position"
+title: "Playing legal chess moves from move history"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "A Halo LoRA recipe trains Qwen3-4B-Instruct-2507 to return one UCI move from a Lichess puzzle position."
+description: "Halo LoRA training teaches Qwen3-4B-Instruct-2507 to play legal moves against a seeded random opponent using the UCI move history."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -68,7 +68,7 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: "First-move puzzle accuracy"
+  metric: "Games reaching 20 legal model turns or an earlier natural ending"
   unit: "percent"
   baseline: null    # headline number WITHOUT your change (base commit, or the base model)
   value: null       # the same WITH it
@@ -151,7 +151,7 @@ final_review: false
 trajectories: []
 builds_on:
   - "Qwen3-4B-Instruct-2507, https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/tree/cdbee75f17c01a7cc42f958dc650907174af0554"
-  - "Lichess puzzle database (CC0), https://database.lichess.org/#puzzles"
+  - "python-chess 1.11.2, https://pypi.org/project/chess/1.11.2/"
   - "Halo Qwen3 LoRA recipe, examples/sft/qwen3/qwen3-4b-ultrachat-lora.yaml"
 writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
@@ -162,7 +162,7 @@ artifacts: []       # paths with logs, traces or profiles
 agents:
   - {name: "Codex", model: "GPT-6"}
 notes: ""           # free form: anything else the judges should know
-limitations: "The evaluation covers the first tactical move in standard chess. Whole-game play and Elo are unmeasured."
+limitations: "The benchmark measures legal play against a random opponent for up to 20 model turns. It does not measure Elo or move quality."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

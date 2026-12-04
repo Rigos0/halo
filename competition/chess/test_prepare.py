@@ -1,99 +1,97 @@
-"""Regression tests for the Lichess setup ply, split isolation and mate grading."""
-
-import csv
-import hashlib
-import io
-import json
-import tempfile
+import random
 import unittest
-from pathlib import Path
 
-import chess
-import zstandard
-from prepare import _game_split, _position, _position_key, _record, prepare
-
-
-def _row(game, puzzle_id, moves, fen=chess.STARTING_FEN):
-    return {
-        "PuzzleId": puzzle_id,
-        "FEN": fen,
-        "Moves": moves,
-        "Rating": "1500",
-        "Themes": "short",
-        "GameUrl": f"https://lichess.org/{game}/black#42",
-    }
+from game import Game, is_training_opening, opening_family, openings, replay
+from prepare import mix_corrections, training_rows
+from vendor import python_chess as chess
 
 
-class PrepareTests(unittest.TestCase):
-    def test_setup_ply_and_alternate_checkmates(self):
-        row = _row("example1", "mate", "h7h8 c1h6", "8/5K1k/8/8/8/8/8/2Q5 b - - 0 1")
-        board, best = _position(row)
-        test = _record(board, row, "example1", best, "test")
-        self.assertEqual(test["fen"], "7k/5K2/8/8/8/8/8/2Q5 w - - 1 2")
-        self.assertEqual(test["best_move"], "c1h6")
-        self.assertEqual(test["accepted_moves"], ["c1h1", "c1h6"])
-        self.assertTrue(set(test["accepted_moves"]).issubset(test["legal_moves"]))
-        self.assertEqual([msg["role"] for msg in test["messages"]], ["user"])
-        self.assertIn(test["fen"], test["messages"][0]["content"])
-        self.assertNotIn(best, test["messages"][0]["content"])
-        train = _record(board, row, "example1", best, "train")
-        self.assertEqual(train["messages"][-1], {"role": "assistant", "content": "c1h6"})
-        self.assertNotIn("legal_moves", train)
+class RefereeTests(unittest.TestCase):
+    def test_controls(self):
+        for opening in openings("dev"):
+            for color in ("white", "black"):
+                with self.subTest(opening=opening, color=color):
+                    game = Game(opening, color, 42)
+                    while game.status == "active":
+                        game.play(next(iter(game.board.legal_moves)).uci())
+                    self.assertIn(game.status, ("limit", "natural"))
+                    game = Game(opening, color, 42)
+                    game.play("a1a1")
+                    self.assertEqual((game.status, game.legal_turns), ("illegal", 0))
 
-    def test_null_move_and_illegal_solution_are_rejected(self):
-        for moves in ["0000 e7e5", "e2e4 0000", "e2e4 a1a8"]:
-            with self.subTest(moves=moves), self.assertRaisesRegex(ValueError, "illegal move"):
-                _position(_row("example1", "invalid", moves))
-
-    def test_file_formats_dedup_and_reproducibility(self):
-        games = {"train": [], "dev": [], "test": []}
-        for i in range(100):
-            name = f"g{i:07d}"
-            games[_game_split(42, name)].append(name)
-        rows = [
-            _row(games["train"][0], "p0", "e2e4 e7e5"),
-            _row(games["train"][0], "same-game", "b2b4 e7e5"),
-            _row(games["test"][0], "same-position", "e2e4 e7e5", chess.STARTING_FEN.replace("0 1", "7 13")),
-            _row(games["test"][1], "mirrored", "e7e5 e2e4", chess.Board().mirror().fen()),
-            _row(games["test"][2], "p1", "g1f3 d7d5"),
-            _row(games["dev"][0], "p2", "c2c4 d7d5"),
-            _row(games["dev"][1], "beyond-prefix", "a2a4 e7e5"),
+    def test_special_moves(self):
+        cases = [
+            ("4kr2/8/8/8/8/8/8/4K2R w K - 0 1", "e1g1", "illegal"),
+            ("4k3/8/8/8/8/8/8/4K2R w K - 0 1", "e1g1", "active"),
+            ("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 4", "e5d6", "active"),
+            ("4k3/8/8/3pP3/8/8/8/4K3 w - - 0 4", "e5d6", "illegal"),
+            ("4k3/P7/8/8/8/8/8/4K3 w - - 0 1", "a7a8", "illegal"),
+            ("4k3/P7/8/8/8/8/8/4K3 w - - 0 1", "a7a8q", "active"),
+            ("k3r3/8/8/8/8/8/4R3/4K3 w - - 0 1", "e2f2", "illegal"),
+            ("k3r3/8/8/8/8/8/8/R3K3 w - - 0 1", "a1a2", "illegal"),
         ]
-        rows[0]["GameUrl"] = f"https://lichess.org/game/{games['train'][0]}#2"
-        stream = io.StringIO(newline="")
-        writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
-        writer.writeheader()
-        writer.writerows(rows)
-        data = stream.getvalue().encode()
-        prefix_hash = hashlib.sha256(b"".join(data.splitlines(keepends=True)[:7])).hexdigest()
-        sizes = dict.fromkeys(games, 1)
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            csv_path = root / "puzzles.csv"
-            csv_path.write_bytes(data)
-            zst_path = root / "puzzles.csv.zst"
-            zst_path.write_bytes(zstandard.ZstdCompressor().compress(data))
-            for idx, source in enumerate([csv_path, zst_path]):
-                output = root / str(idx)
-                meta = prepare(str(source), output, sizes, seed=42, max_rows=6, expected_hash=prefix_hash)
-                self.assertEqual(meta["rows_read"], 6)
-                self.assertEqual(meta["eligible_rows"], 3)
-                self.assertEqual(meta["csv_prefix_sha256"], prefix_hash)
-                ids = {split: json.loads((output / f"{split}.jsonl").read_text())["puzzle_id"] for split in games}
-                self.assertEqual(ids, {"train": "p0", "dev": "p2", "test": "p1"})
-                self.assertEqual(meta["splits"], json.loads((root / "0/provenance.json").read_text())["splits"])
-            with self.assertRaisesRegex(ValueError, "SHA-256"):
-                prepare(str(csv_path), root / "mismatch", sizes, 42, 6, "0" * 64)
-            self.assertFalse((root / "mismatch").exists())
-            with self.assertRaises(FileExistsError):
-                prepare(str(csv_path), root / "0", sizes, 42, 6)
+        for fen, move, status in cases:
+            with self.subTest(fen=fen, move=move):
+                game = Game("", "white", 42)
+                game.board = chess.Board(fen)
+                game.play(move)
+                self.assertEqual(game.status, status)
 
-    def test_dedup_ignores_en_passant_but_prompt_preserves_it(self):
-        board = chess.Board("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 34")
-        copy = chess.Board(board.fen().replace("d6", "-"))
-        self.assertNotEqual(board.fen(), copy.fen())
-        self.assertEqual(_position_key(board), _position_key(copy))
-        self.assertEqual(_position_key(board), _position_key(board.mirror()))
+    def test_terminal_positions_and_bad_output(self):
+        game = Game("f2f3 e7e5 g2g4", "black", 42)
+        game.play("d8h4")
+        self.assertEqual((game.status, game.legal_turns), ("natural", 1))
+        self.assertTrue(game.board.is_checkmate())
+        with self.assertRaises(ValueError):
+            game.play("d8h4")
+        draw = Game("", "white", 42)
+        draw.board = chess.Board("8/8/8/8/8/6k1/8/3qK3 w - - 0 1")
+        draw.play("e1d1")
+        self.assertTrue(draw.board.is_insufficient_material())
+        self.assertEqual(draw.status, "natural")
+        for response in ("e2e4 because", "", None):
+            game = Game("", "white", 42)
+            game.play(response)
+            self.assertEqual((game.status, game.legal_turns), ("malformed", 0))
+
+    def test_openings_and_training(self):
+        positions, families = set(), set()
+        for split, count in (("dev", 32), ("test", 128), ("correction", 1024)):
+            boards = [replay(opening) for opening in openings(split)]
+            split_positions = {board.board_fen() for board in boards}
+            split_families = {opening_family(board) for board in boards}
+            self.assertEqual(len(split_positions), count)
+            self.assertTrue(positions.isdisjoint(split_positions))
+            self.assertTrue(families.isdisjoint(split_families))
+            positions.update(split_positions)
+            families.update(split_families)
+        rows = list(training_rows(16, 71))
+        self.assertEqual(rows, list(training_rows(16, 71)))
+        for row in rows:
+            user, reply = row["messages"]
+            moves = user["content"].splitlines()[1].split()
+            opening = replay(" ".join(moves[:4]))
+            self.assertTrue(is_training_opening(opening))
+            self.assertNotIn(opening.board_fen(), positions)
+            board = replay(" ".join(moves))
+            self.assertIn(board.parse_uci(reply["content"]), board.legal_moves)
+            self.assertEqual(user["content"].startswith("You are White."), board.turn)
+        mixed = mix_corrections(rows[:4], rows[4:], 93)
+        self.assertEqual(len(mixed), 8)
+        self.assertTrue(all(row in mixed for row in rows[:4]))
+        self.assertEqual(mixed, mix_corrections(rows[:4], rows[4:], 93))
+
+    def test_opponent_reproducibility(self):
+        opening = openings("dev")[0]
+        left, right = (Game(opening, "black", 47) for _ in range(2))
+        rng = random.Random(18)
+        while left.status == "active":
+            self.assertEqual(left.messages(), right.messages())
+            self.assertEqual(left.board.fen(), right.board.fen())
+            move = rng.choice(list(left.board.legal_moves)).uci()
+            left.play(move)
+            right.play(move)
+        self.assertEqual(left.status, right.status)
 
 
 if __name__ == "__main__":

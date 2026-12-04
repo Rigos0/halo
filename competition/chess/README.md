@@ -1,42 +1,52 @@
-# Chess tactics on Modal
+# Legal chess play from move history
 
-Give Qwen a FEN position and ask it to return one move in UCI notation. The training label is the first move of the puzzle solution. Preparation applies the opponent's setup move before it renders the prompt. Lichess releases the puzzle database under CC0. [Source and move convention](https://database.lichess.org/#puzzles)
+How long can Qwen3-4B-Instruct-2507 keep playing legal moves with only its color and the moves played so far? Each game starts with four legal opening moves in UCI notation. The referee plays the other side by sampling uniformly from the legal replies. Qwen answers once per turn under greedy decoding. An illegal move, extra prose or an incomplete response ends the game.
 
-## Prepare the data
+A game succeeds when Qwen makes 20 legal moves or the game ends naturally earlier. The report counts early endings separately and records the model's first failure. It also reports how many games reach 1, 5 and 10 legal moves. A legal blunder still earns credit.
 
-Run from the root of the checkout. Point `data` at a new directory outside the repository. This command verifies the exact prefix of the source CSV used for the experiment. If the monthly database changes, pass `--source /path/to/lichess_db_puzzle.csv.zst` with the matching snapshot. The compressed snapshot has SHA-256 `5ca83388981ff2f480ebc2e18f532bef820ec89312ec0583cd5c19a9d52ef12a`.
+## Data
+
+Run from the checkout root with Python 3.12. Choose an output directory outside the checkout.
 
 ```bash
-data=../chess-data/2026-12-01/splits
-uv run --python 3.12 --script competition/chess/prepare.py --output "$data" \
-  --max-source-rows 250000 --train-size 8192 --dev-size 256 --test-size 512 \
-  --seed 42 --expect-source-sha256 a4331c0ebd6b2a9b93b009595a6acc1686e5c4998bc58848442d93ed2e5de436
+python3.12 competition/chess/prepare.py --output ../chess-legality-data/v1
+python3.12 -m unittest discover -s competition/chess
 ```
 
-Preparation samples one puzzle per game and removes duplicate boards, including color-swapped vertical reflections. It writes the three JSONL splits and their SHA-256 hashes in `provenance.json`. Training reads only `train.jsonl`. Use the development split to choose a recipe and reserve the test split until that choice is fixed.
+The generator chooses 8,192 distinct boards after random legal play and labels each history with one legal continuation. It reserves separate four-ply opening positions and two-ply opening families for development, corrections and test. Each split has a SHA-256 digest in the generated provenance file.
 
-## Train and evaluate
+The referee uses the unmodified board and move-generation module from python-chess 1.11.2. The included source lets the evaluator run in the stock Halo image. [Upstream package](https://pypi.org/project/chess/1.11.2/) · [Upstream license](vendor/python_chess/LICENSE.txt)
 
-Use a Modal profile authorized for the workspace paying for the run. The launcher checks the workspace before requesting an H100. Each invocation needs a fresh run ID. The smoke run trains for two steps and reloads the saved adapter in a fresh container for one development puzzle.
+## Run on Modal
+
+Use the `era-compute` profile and the dedicated `halo-competition` environment. The app is `chess-legality` and its private volume is `chess-legality-runs`. Reuse the experiment ID across its stages.
 
 ```bash
-export MODAL_PROFILE=your-profile
-workspace=your-workspace
+export MODAL_PROFILE=era-compute
 run_chess() {
-  uv run --no-project --python 3.12 --with modal==1.6.1 python competition/chess/modal_job.py \
-    "$@" --workspace "$workspace" --dataset-dir "$data"
+  uv run --no-project --python 3.12 --with modal==1.6.1 \
+    python competition/chess/modal_job.py "$@"
 }
-run_chess smoke --run-id smoke-01
-run_chess train --run-id train-01
-run_chess compare --run-id dev-01 --model train-01 --split dev
+run_chess baseline-dev --run-id legality-01
+run_chess stage1 --run-id legality-01 --dataset-dir ../chess-legality-data/v1
+run_chess stage1-dev --run-id legality-01
+run_chess corrections --run-id legality-01
+run_chess stage2 --run-id legality-01
+run_chess stage2-dev --run-id legality-01
+run_chess select --run-id legality-01
+run_chess test --run-id legality-01
 ```
 
-The private Modal Volume `halo-chess-runs` holds the adapter path in `/checkpoints/train-01.txt` and the paired scores in `/scores/dev-01/`. To score the selected adapter on the test split, run `run_chess compare --run-id test-01 --model train-01 --split test`. The comparison runs both models on the same H100 at seeds 42, 43 and 44.
+The first score covers 32 openings, both colors and three opponent seeds. After one epoch of supervised LoRA training, the adapter plays 1,024 separate correction games. Each failure supplies one corrected move. The second pass mixes those corrections with an equal number of original examples. The higher development score selects the adapter for testing. A tie selects the first adapter.
 
-Inside the Halo Hopper 1.3.0 image, the evaluation command for a single model is:
+## Score a checkpoint
+
+Inside Halo's Hopper image on one H100, run the evaluator from the checkout root. Give each invocation a fresh output directory.
 
 ```bash
-python competition/chess/evaluate.py --model base --data /path/to/test.jsonl --seed 42
+PYTHONPATH=$PWD python competition/chess/evaluate.py --split test --model base --output /tmp/legal-base
+PYTHONPATH=$PWD python competition/chess/evaluate.py --split test --model /path/to/adapter --output /tmp/legal-trained
+python competition/chess/report.py --base /tmp/legal-base --candidate /tmp/legal-trained --output /tmp/legal-pair.json
 ```
 
-Pass a saved adapter directory or its Hub ID as `--model` to score it. Each response must contain one move. The primary metric accepts the reference move and any alternative immediate checkmate. The report also gives the exact-reference percentage, the legal-move percentage and counts for malformed or incomplete responses.
+The locked test pairs the base and selected adapter on 128 openings, White and Black, and seeds 42, 43 and 44. Each model gets 768 games. When the players choose different moves, their games can follow different lines. The paired confidence interval resamples whole openings so that colors and opponent seeds from the same opening stay together.

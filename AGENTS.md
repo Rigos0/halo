@@ -177,6 +177,10 @@ For a post-training track, start from the cookbook of the model family under [hu
 
 When a run fails, start at [agent-docs/reference/troubleshooting.md](agent-docs/reference/troubleshooting.md).
 
+## Participant code style
+
+Write competition code without inline or block comments. Express intent through precise names, straightforward control flow and small functions with clear responsibilities. Introduce an abstraction when it gives a concept one owner or removes meaningful duplication. Omit pass-through wrappers, speculative configuration, unused helpers and unnecessary dependencies. Keep experiment rationale and usage examples in the experiment README.
+
 ## House rules that count for a submission
 
 The judges score how small and modular a change is and how readily it can be reused, and strong optimizations may be merged into Halo afterwards. So write the change as if it were going into Halo. CLAUDE.md has the full rules; these decide most reviews:
