@@ -53,6 +53,7 @@ code{font-family:var(--mono);font-size:.86em;overflow-wrap:anywhere}
 .actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}
 
 .jump{display:flex;flex-wrap:wrap;gap:.45rem 1.4rem;margin-top:1rem;font:600 .94rem/1.5 var(--sans)}
+.day-detail{max-width:68ch;border-top:1px solid var(--rule);padding:.25rem 0}.day-detail summary{font-weight:700}.day-detail li+li{margin-top:.5rem}#day-one caption{text-align:left;color:var(--muted);padding-bottom:.5rem}
 .primer{padding:1.5rem 0 2rem;border-bottom:1px solid var(--rule)}
 .primer h2{font-size:1.1rem;font-family:var(--sans);text-transform:uppercase;letter-spacing:.1em;margin-bottom:.6rem}
 .tabs{display:flex;flex-wrap:wrap;gap:.25rem;border-bottom:2px solid var(--ink)}
@@ -193,7 +194,6 @@ summary:hover{background:var(--paper-2)}
 .sources p{margin:.2rem 0}
 footer{padding:2rem 0 3rem;font-size:.95rem;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
-html{scroll-behavior:smooth}
 </style>
 </head>
 <body>
@@ -203,14 +203,56 @@ html{scroll-behavior:smooth}
   <div class="wrap">
     <p class="kicker">Cisco Sec-ACE · Defense</p>
     <h1>The Defense Casebook</h1>
-    <p class="dek">37 investigations and 325 scored questions. Search the evidence, identify what changed, and see how Cisco grades each answer.</p>
+    <p class="dek">Explore one of Cisco’s 37 investigations. Follow a question from the original Windows logs through the model’s searches to the answer Cisco graded.</p>
     <nav class="jump" aria-label="Explore the benchmark">
-      <a href="#practice">Try an investigation</a><a href="#catalog">Browse 37 cases</a><a href="#weight">Explore scoring</a>
+      <a href="#day-one">Investigate APT29 Day 1</a><a href="#catalog">Browse 37 cases</a><a href="#weight">Explore scoring</a>
     </nav>
   </div>
 </header>
 
 <main id="main">
+  <section class="exhibit" id="day-one" aria-labelledby="day-one-heading">
+    <div class="wrap">
+      <p class="kicker">Inside a real case · APT29 Day 1</p>
+      <h2 id="day-one-heading">What ran on the first compromised computer?</h2>
+      <p>Start with one file of Windows logs from a simulated intrusion. It holds <strong>196,081 events from four computers</strong>, recorded over 32 minutes and 54 seconds. Cisco asks six questions about that same 385 MB file. For each one, the model can search the file, read the results, search again and type its answer.</p>
+      <div class="lead">
+        <p><strong>Cisco’s question 3 of 6</strong></p>
+        <p><q>What scripting language was used for execution after initial access?</q></p>
+      </div>
+      <h3>Search the process starts</h3>
+      <p>A word can appear in a filename, a description, or a program that actually ran. Windows recorded 447 process-start events in this file. Search those by computer or executable name. Try <code>python</code>, then <code>SCRANTON powershell</code>. SCRANTON is the computer the case identifies as compromised first.</p>
+      <div class="filters"><div><label for="process-search">Computer or executable</label><input id="process-search" type="search" placeholder="Search process starts" autocomplete="off"></div></div>
+      <p class="count" id="process-count" aria-live="polite"></p>
+      <div class="table-wrap">
+        <table class="data">
+          <caption>One row per computer and executable. The line number locates the first matching record in the evidence file.</caption>
+          <thead><tr><th>Computer</th><th>Executable</th><th>Starts</th><th>First log line</th><th>Time on May 1</th></tr></thead>
+          <tbody id="process-matches"></tbody>
+        </table>
+      </div>
+      <form class="filters" id="language-form">
+        <div><label for="language-answer">Your answer to question 3</label><input id="language-answer" placeholder="Type a scripting language" required autocomplete="off"></div>
+        <button class="btn" type="submit">Check answer</button>
+      </form>
+      <p id="language-feedback" aria-live="polite"></p>
+      <details class="day-detail">
+        <summary>Show how the model answered this question</summary>
+        <ol>
+          <li>It listed the evidence files and inspected the first records. Its first filter failed because it treated the file as one big JSON list. Each line is a separate event.</li>
+          <li>A plain-text search found <strong>1,462 lines mentioning Python</strong>. When the model looked specifically for program starts, the Python results it saw came from NASHUA.</li>
+          <li>On SCRANTON, line <strong>828</strong> records <code>powershell.exe</code> starting at <strong>22:56:14</strong>. It is Windows Sysmon record 346599. That row establishes the program started on that computer. Attributing the launch to the attacker would require more evidence.</li>
+          <li>The model typed <strong>PowerShell</strong>. Cisco awarded <strong>1 point</strong> for the answer. The saved trace contains <strong>13 tool calls</strong> for this question alone.</li>
+        </ol>
+      </details>
+      <details class="day-detail">
+        <summary>What else did the case ask?</summary>
+        <p>The six answers requested were a computer’s IP address, the technique used to gain access, the scripting language, the technique used to retain access, the technique used to access credentials, and the name of the emulated group. In our pilot the model submitted three answers and got two correct. Across the six questions it made 91 tool calls. The group-name question earned one point without a tool call.</p>
+      </details>
+      <p class="small">Counts are from OTRF’s Day 1 event capture in Cisco’s public v0.2.1 release. This browser searches a compact index of all 447 Sysmon process-start events. The original model had the full log file. <a href="https://huggingface.co/datasets/fdtn-ai/Sec-ACE-release-dataset/tree/2760e51fab39e7d29df5f0bc6278ccaaec72f7b2">Pinned evidence release</a> · <a href="https://github.com/OTRF/Security-Datasets/tree/master/datasets/compound/apt29/day1">OTRF’s original capture</a></p>
+    </div>
+  </section>
+
   <section class="primer" aria-labelledby="primer-h">
     <div class="wrap">
       <h2 id="primer-h">How the evaluation works</h2>
@@ -424,6 +466,9 @@ html{scroll-behavior:smooth}
 
 
 
+<script type="application/json" id="process-index">
+[["SCRANTON","\u00e2\u20ac\u00aecod.3aka3.scr",1,373,"22:55:56"],["SCRANTON","conhost.exe",52,622,"22:56:04"],["SCRANTON","cmd.exe",8,650,"22:56:04"],["SCRANTON","powershell.exe",11,828,"22:56:14"],["SCRANTON","searchprotocolhost.exe",3,3621,"22:57:01"],["SCRANTON","searchfilterhost.exe",4,3654,"22:57:01"],["SCRANTON","sdclt.exe",3,6002,"22:58:42"],["SCRANTON","consent.exe",2,6075,"22:58:42"],["SCRANTON","control.exe",1,6747,"22:58:43"],["SCRANTON","dllhost.exe",2,6792,"22:58:43"],["SCRANTON","csc.exe",2,7534,"22:58:45"],["SCRANTON","cvtres.exe",2,7578,"22:58:45"],["SCRANTON","backgroundtaskhost.exe",11,8807,"22:59:15"],["SCRANTON","runtimebroker.exe",9,9097,"22:59:15"],["SCRANTON","backgroundtransferhost.exe",3,10444,"22:59:17"],["NASHUA","backgroundtaskhost.exe",7,16049,"22:59:33"],["NASHUA","runtimebroker.exe",4,16318,"22:59:34"],["NASHUA","backgroundtransferhost.exe",2,18127,"22:59:36"],["NEWYORK","wmiprvse.exe",7,34264,"23:01:28"],["NEWYORK","svchost.exe",3,41474,"23:01:34"],["SCRANTON","gpupdate.exe",1,42121,"23:01:42"],["SCRANTON","svchost.exe",94,42357,"23:01:42"],["SCRANTON","sdelete64.exe",3,45305,"23:02:04"],["SCRANTON","provtool.exe",1,45827,"23:02:44"],["SCRANTON","taskhostw.exe",10,45843,"23:02:44"],["SCRANTON","trustedinstaller.exe",2,45904,"23:02:44"],["SCRANTON","tiworker.exe",2,45937,"23:02:45"],["NEWYORK","sppsvc.exe",1,49238,"23:03:18"],["NEWYORK","collectguestlogs.exe",1,49695,"23:03:32"],["NEWYORK","conhost.exe",3,49696,"23:03:32"],["NEWYORK","cmd.exe",1,50055,"23:03:41"],["SCRANTON","wmiprvse.exe",6,50597,"23:04:04"],["SCRANTON","accesschk.exe",1,52209,"23:04:34"],["NASHUA","svchost.exe",3,54690,"23:05:26"],["NASHUA","werfault.exe",2,54825,"23:05:27"],["NASHUA","taskhostw.exe",3,55015,"23:05:27"],["SCRANTON","werfault.exe",2,56233,"23:05:29"],["SCRANTON","notepad.exe",1,59353,"23:06:08"],["NEWYORK","usoclient.exe",1,59845,"23:06:13"],["NEWYORK","dsregcmd.exe",1,60379,"23:06:14"],["SCRANTON","rundll32.exe",6,89609,"23:08:50"],["NASHUA","wsmprovhost.exe",1,90531,"23:09:23"],["NASHUA","gpupdate.exe",1,92666,"23:10:39"],["NASHUA","conhost.exe",8,92675,"23:10:39"],["SCRANTON","psexec64.exe",4,93756,"23:11:18"],["NASHUA","psexesvc.exe",4,94038,"23:11:39"],["NASHUA","python.exe",5,94132,"23:11:40"],["NASHUA","consent.exe",1,99652,"23:14:25"],["NASHUA","dllhost.exe",1,99924,"23:14:25"],["NASHUA","rundll32.exe",1,100031,"23:14:25"],["NASHUA","powershell.exe",1,103382,"23:15:48"],["NASHUA","rar.exe",1,105507,"23:16:19"],["NASHUA","searchprotocolhost.exe",1,105762,"23:16:20"],["NASHUA","searchfilterhost.exe",1,105819,"23:16:20"],["NASHUA","cmd.exe",2,112664,"23:16:40"],["NASHUA","sdelete64.exe",3,114683,"23:16:52"],["SCRANTON","logonui.exe",3,119467,"23:18:30"],["SCRANTON","dxgiadaptercache.exe",3,125698,"23:18:34"],["SCRANTON","logman.exe",7,126421,"23:18:38"],["SCRANTON","smss.exe",4,127148,"23:19:20"],["SCRANTON","autochk.exe",1,127670,"23:19:20"],["SCRANTON","csrss.exe",3,128341,"23:19:20"],["SCRANTON","wininit.exe",1,128513,"23:19:20"],["SCRANTON","winlogon.exe",2,128657,"23:19:20"],["SCRANTON","services.exe",1,128670,"23:19:20"],["SCRANTON","lsass.exe",1,128680,"23:19:20"],["SCRANTON","fontdrvhost.exe",3,128835,"23:19:20"],["SCRANTON","dwm.exe",2,129105,"23:19:20"],["SCRANTON","upfc.exe",1,130220,"23:19:20"],["SCRANTON","vssvc.exe",1,130788,"23:19:20"],["SCRANTON","dsregcmd.exe",3,131270,"23:19:20"],["SCRANTON","wermgr.exe",2,131677,"23:19:20"],["SCRANTON","spoolsv.exe",1,132076,"23:19:21"],["SCRANTON","networkwatcheragent.exe",4,132184,"23:19:21"],["SCRANTON","cliprenew.exe",1,132218,"23:19:21"],["SCRANTON","javamtsup.exe",1,132298,"23:19:21"],["SCRANTON","waappagent.exe",1,132370,"23:19:21"],["SCRANTON","windowsazureguestagent.exe",1,132598,"23:19:21"],["SCRANTON","windowsazuretelemetryservice.exe",1,132651,"23:19:21"],["SCRANTON","windowsazurenetagent.exe",1,132653,"23:19:21"],["SCRANTON","wevtutil.exe",2,133226,"23:19:21"],["SCRANTON","netsh.exe",2,134598,"23:19:21"],["SCRANTON","vfplugin.exe",1,134642,"23:19:21"],["SCRANTON","unsecapp.exe",1,134695,"23:19:21"],["SCRANTON","dispdiag.exe",1,137761,"23:19:23"],["SCRANTON","ipconfig.exe",3,139339,"23:19:24"],["SCRANTON","route.exe",3,140194,"23:19:24"],["SCRANTON","arp.exe",3,140488,"23:19:25"],["SCRANTON","sc.exe",4,160930,"23:19:48"],["SCRANTON","bfetoolwin8.exe",1,162743,"23:19:53"],["SCRANTON","wmiapsrv.exe",2,162990,"23:19:55"],["SCRANTON","findvolume.exe",1,163343,"23:19:58"],["SCRANTON","sppsvc.exe",2,165254,"23:20:13"],["SCRANTON","wasecagentprov.exe",2,165696,"23:20:18"],["SCRANTON","collectguestlogs.exe",1,166497,"23:20:25"],["SCRANTON","antimalwareconfig.exe",1,167525,"23:20:41"],["SCRANTON","jsonaddomainextension.exe",1,167629,"23:20:41"],["SCRANTON","wudfhost.exe",1,170274,"23:20:43"],["SCRANTON","customscripthandler.exe",1,171517,"23:20:46"],["SCRANTON","tstheme.exe",1,172197,"23:20:48"],["SCRANTON","rdpclip.exe",1,172331,"23:20:48"],["SCRANTON","sihost.exe",1,172482,"23:20:48"],["SCRANTON","ctfmon.exe",1,173191,"23:20:49"],["SCRANTON","userinit.exe",1,174659,"23:20:50"],["SCRANTON","explorer.exe",1,175414,"23:20:51"],["SCRANTON","startmenuexperiencehost.exe",1,176539,"23:20:55"],["SCRANTON","searchindexer.exe",1,177062,"23:20:58"],["SCRANTON","searchui.exe",1,177248,"23:20:58"],["SCRANTON","applicationframehost.exe",1,178634,"23:21:01"],["SCRANTON","microsoftedge.exe",1,178823,"23:21:03"],["SCRANTON","browser_broker.exe",1,179273,"23:21:05"],["NASHUA","wmiprvse.exe",2,179367,"23:21:54"],["SCRANTON","windows.warp.jitservice.exe",1,179699,"23:21:05"],["SCRANTON","microsoftedgesh.exe",1,180165,"23:21:06"],["SCRANTON","microsoftedgecp.exe",1,180234,"23:21:06"],["SCRANTON","googlecrashhandler.exe",2,182426,"23:21:11"],["SCRANTON","googlecrashhandler64.exe",2,182431,"23:21:11"],["SCRANTON","mobsync.exe",1,182467,"23:21:11"],["SCRANTON","sgrmbroker.exe",1,182855,"23:21:15"],["NASHUA","sppsvc.exe",1,182973,"23:22:01"],["SCRANTON","smartscreen.exe",1,183368,"23:21:18"],["SCRANTON","securityhealthsystray.exe",1,183443,"23:21:18"],["SCRANTON","securityhealthservice.exe",1,183626,"23:21:18"],["SCRANTON","wlrmdr.exe",1,183989,"23:21:20"],["SCRANTON","hostui.exe",1,185073,"23:21:27"],["SCRANTON","(image field missing)",1,186178,"23:21:29"],["UTICA","wmiprvse.exe",2,188165,"23:22:29"],["NASHUA","collectguestlogs.exe",1,188363,"23:22:31"],["UTICA","sppsvc.exe",1,188691,"23:22:35"],["SCRANTON","securityhealthhost.exe",1,190342,"23:23:07"],["UTICA","collectguestlogs.exe",1,190369,"23:23:06"],["UTICA","conhost.exe",2,190372,"23:23:06"],["SCRANTON","shellexperiencehost.exe",1,190546,"23:23:07"],["SCRANTON","wmiadap.exe",1,191396,"23:23:13"],["UTICA","cmd.exe",1,191506,"23:23:14"],["NASHUA","trustedinstaller.exe",1,192805,"23:24:18"],["NASHUA","tiworker.exe",1,192840,"23:24:18"],["NASHUA","dsregcmd.exe",1,193591,"23:25:30"],["NASHUA","usoclient.exe",1,193781,"23:25:33"],["NASHUA","usocoreworker.exe",1,193813,"23:25:33"],["UTICA","usoclient.exe",1,194569,"23:26:11"],["UTICA","usocoreworker.exe",1,194597,"23:26:11"]]
+</script>
 <script type="application/json" id="case-data">
 [
 {"id":"defense/OTRFCompoundChains/otrf-apt29-day1","name":"APT29 Evals Day 1 — Initial Access through Persistence","question_entries":6},
@@ -529,6 +574,28 @@ const agg = Object.fromEntries(ORDER.map(k => {
   const list = rows.filter(r => r.source === k);
   return [k, {cases: list.length, q: list.reduce((a, r) => a + r.scored, 0)}];
 }));
+
+const processGroups = JSON.parse($("process-index").textContent);
+function searchProcesses() {
+  const terms = $("process-search").value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const matches = processGroups.filter(([host, exe]) => {
+    const record = (host + " " + exe).toLowerCase();
+    return terms.every(term => record.includes(term));
+  });
+  const starts = matches.reduce((sum, group) => sum + group[2], 0);
+  const shown = matches.slice(0, 8);
+  $("process-count").textContent = starts + " of 447 starts match. Showing " + shown.length + " of " + matches.length + " groups in file order.";
+  $("process-matches").innerHTML = shown.map(row => "<tr>" + row.map(value => "<td>" + esc(value) + "</td>").join("") + "</tr>").join("");
+}
+$("process-search").addEventListener("input", searchProcesses);
+searchProcesses();
+$("language-form").addEventListener("submit", event => {
+  event.preventDefault();
+  $("language-feedback").textContent = $("language-answer").value.trim().toLowerCase() === "powershell"
+    ? "1 of 1. PowerShell matches Cisco’s answer. Open the walkthrough below to see the records the model found."
+    : "0 of 1. Check which executable started on SCRANTON. You can try another answer here.";
+});
+$("language-answer").addEventListener("input", () => { $("language-feedback").textContent = ""; });
 
 const tabs = [...document.querySelectorAll("[role=tab]")];
 function selectTab(tab) {
