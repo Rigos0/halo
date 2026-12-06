@@ -3,166 +3,118 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sec-ACE · Defense investigations</title>
+<title>Sec-ACE · Defense walkthrough</title>
 <style>
-:root {font:16px/1.5 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#222a26;background:#eeede7;--mono:Menlo,Consolas,"Liberation Mono",monospace;--muted:#5a645f;--line:#dcdbd2;--focus:#2f6f8f}
+:root {color-scheme:light;font:16px/1.5 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#202720;background:#f3f3ef;--muted:#586259;--border:#d8dbd2;--mono:Menlo,Consolas,monospace}
 * {box-sizing:border-box}
 body {margin:0}
-main {max-width:1480px;margin:auto;padding:clamp(16px,3vw,40px)}
-.pickers {display:grid;grid-template-columns:minmax(220px,340px) minmax(0,560px);gap:12px 18px}
-.pickers label {display:grid;gap:5px;font-size:13px;font-weight:600;color:#47514c}
-select {appearance:none;width:100%;min-height:40px;padding:8px 36px 8px 12px;font:inherit;font-size:15px;font-weight:500;color:#1c2420;text-overflow:ellipsis;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23434b47' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 13px center/12px;border:1px solid #b6b9af;border-radius:6px;cursor:pointer}
-select:disabled {color:var(--muted);background-color:#f6f5f0;cursor:default;opacity:1}
-select:focus-visible,button:focus-visible {outline:2px solid var(--focus);outline-offset:2px}
-h1 {max-width:62ch;margin:3px 0 7px;font-size:clamp(22px,2.1vw,32px);line-height:1.2;letter-spacing:-.025em;text-wrap:pretty;color:#141b17}
-h2 {font-size:13px;margin:0 0 6px}
-p,blockquote {margin:0}
-.stage {position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;height:clamp(530px,70vh,840px);border:1px solid #2c3236;border-radius:10px;overflow:hidden;background:#101214;box-shadow:0 22px 44px -26px #18201d80}
-.evidence {position:relative;display:flex;min-width:0;min-height:0}
-.terminal,.splunk {flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
-.terminal {background:#101214;color:#e4e6e8}
-.titlebar {background:#292c2f;color:#d4d7da;padding:9px 14px;display:grid;align-items:center;grid-template-columns:58px 1fr 58px;text-align:center;font:12px/1.4 var(--mono)}
-.lights {display:flex;gap:6px}
-.lights i {width:10px;height:10px;border-radius:100%;background:#e87870}
-.lights i:nth-child(2) {background:#e5b853}
-.lights i:last-child {background:#7cbd80}
-#screen {flex:1;min-height:0;margin:0;overflow:auto;scrollbar-color:#555a5c #101214;padding:18px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 var(--mono);tab-size:4}
-#screen:focus,.splunk:focus {outline:none}
-#screen:focus-visible,.splunk:focus-visible {outline:2px solid #6fa8c9;outline-offset:-4px}
-.splunk {overflow:auto;background:#fff;color:#242b28}
-.splunk-bar {background:#252b2a;color:#fff;padding:9px 16px;font-size:13px}
-.search-body {padding:18px}
-.search-time {font-size:13px;color:#516157}
-.spl {font:14px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #89958b;border-left:4px solid #4d8045;padding:12px;margin:6px 0}
-#match-count {margin:18px 0 8px;color:#36623a;font-weight:600}
-.splunk table {width:100%;border-collapse:collapse;font:14px/1.5 var(--mono)}
-.splunk th,.splunk td {text-align:left;padding:9px 5px;border-bottom:1px solid #dfe4df}
-.splunk th {font-size:12px;background:#eff3ef}
-#field-name {margin:22px 0 6px}
-.question-source {margin-top:20px;font-size:13px;font-weight:650;color:#5a536d}
-#view-origin {margin-bottom:16px;max-width:98ch;color:#49544e;font-size:14px}
-.command {color:#a8e7ba}
-.callout {--paper:#cfeeda;position:relative;display:block;width:fit-content;padding:3px 11px;margin:6px 0 10px 3px;border-radius:9px;background:var(--paper);color:#182a20;box-shadow:0 3px 10px #0005;font:600 13px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;user-select:none;pointer-events:none}
-.callout.reply {--paper:#dce7ff;color:#1c2a43}
-.callout::before {content:"📎  " attr(aria-label)}
-.callout::after {content:"";position:absolute;bottom:-6px;left:9px;width:12px;height:7px;background:var(--paper);clip-path:polygon(0 0,100% 0,10% 100%)}
-.prompt {color:#a1daa9}
-.explanation p + p {margin-top:9px}
-#search-results > .source-label {margin-top:18px}
-.source-label {font-size:13px;font-weight:650;color:#345a62}
-#intro {display:flex;align-items:start;gap:12px;justify-content:space-between}
-#open-input {flex-shrink:0;background:#f9f4fc;border:1px solid #c8b7d5;color:#58376c;min-height:34px}
-#given {position:absolute;z-index:4;top:50%;left:50%;transform:translate(-50%,-50%);width:min(650px,calc(100% - 32px));font-size:15px;line-height:1.45;max-height:calc(100% - 24px);overflow:auto;background:#fffcff;border:1px solid #c8b7d5;border-top:4px solid #86649c;border-radius:12px;padding:18px 22px;color:#26222b;box-shadow:0 18px 52px #0007,0 2px 6px #0003}
-#given header {display:flex;justify-content:space-between;align-items:center;gap:12px}
-#given h2 {font-size:22px;margin:0}
-#start-context {font-size:13px;font-weight:650;color:#664678;margin-bottom:3px}
-#given button {white-space:nowrap}
-#given h3 {margin:12px 0 4px;color:#684c76;font-size:13px}
-#given blockquote {border-left:2px solid #bca3cb;padding-left:12px}
-#given code {font:13px/1.6 var(--mono);overflow-wrap:anywhere}
-#given button {background:white;border:1px solid #c8b7d5;min-height:32px}
-.explanation {position:relative;padding:14px 16px;background:#fffbea;border:1px solid #d5cba7;border-radius:12px;box-shadow:0 5px 15px #39311c12}
-.guide-hidden .explanation {display:none}
-.explanation h2 {color:#755921}
-.explanation::before {content:"";position:absolute;left:-8px;top:15px;width:13px;height:13px;background:#fffbea;border-left:1px solid #d5cba7;border-bottom:1px solid #d5cba7;transform:rotate(45deg)}
-.verdict + .explanation::before {display:none}
+main {max-width:1180px;margin:auto;padding:0 clamp(16px,4vw,48px) 28px}
+.top {display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);height:60px;font-size:14px}
+.top strong {font-weight:650}
+.top .sub {color:var(--muted)}
+details,button,select {font:inherit}
+summary,button {cursor:pointer}
+summary:focus-visible,button:focus-visible,select:focus-visible,#screen:focus-visible {outline:2px solid #468268;outline-offset:3px}
+#browse {position:relative;color:var(--muted);font-size:14px}
+#browse > summary {padding:8px 0}
+.pickers {position:absolute;z-index:5;right:0;top:100%;width:min(380px,calc(100vw - 32px));padding:16px;background:white;border:1px solid var(--border);border-radius:8px;box-shadow:0 10px 32px #1a251b25}
+.pickers label {display:block;font-size:13px;font-weight:600}
+.pickers label + label {margin-top:12px}
+select {width:100%;margin-top:3px;padding:8px;color:#232b24;background:white;border:1px solid var(--border);border-radius:5px}
+#sheet {margin:clamp(20px,5vh,60px) auto 0;border-radius:12px;border:1px solid var(--border);background:#fff;box-shadow:0 12px 36px -25px #26332c60}
+#sheet.reading {max-width:800px}
+#sheet header {padding:clamp(18px,3vw,34px) clamp(20px,4vw,46px) 0}
+#location {font-size:13px;color:var(--muted);margin:0 0 12px;font-weight:600}
+h1 {margin:0;font-size:clamp(25px,2.9vw,38px);line-height:1.16;letter-spacing:-.035em;text-wrap:pretty}
+#sheet.replay h1,#sheet.result h1 {font-size:clamp(19px,2vw,26px)}
+#given,#answer {padding:22px clamp(20px,4vw,46px) 26px}
+#given h2 {margin:0 0 6px;font-size:14px;color:#655172}
+#given p,#given blockquote,#answer p {margin:0}
+#given blockquote {color:#423748;border-left:3px solid #c7b5cf;padding-left:13px}
+#given .instructions {margin:19px 0}
+code {font:13px/1.55 var(--mono);overflow-wrap:anywhere}
+#resources {font-size:14px;color:var(--muted)}
+#resources dl {margin:8px 0 0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px}
+#resources dd {margin:0;overflow-wrap:anywhere}
+#work {margin:18px clamp(10px,2.5vw,28px) 20px}
+.terminal,.splunk {border:1px solid #333a36;border-radius:8px;overflow:hidden}
+.terminal {background:#121715;color:#e3e9e3}
+.titlebar,.splunk-bar {background:#29312f;color:#d9dedb;padding:8px 14px;font:12px/1.4 var(--mono)}
+.titlebar {display:flex;align-items:center;gap:12px}
+.lights {display:flex;gap:5px}
+.lights i {width:9px;height:9px;border-radius:50%;background:#df8176}
+.lights i:nth-child(2) {background:#d9b866}
+.lights i:last-child {background:#7cae86}
+#screen {margin:0;height:clamp(310px,51vh,580px);overflow:auto;padding:18px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 var(--mono)}
+.command,.prompt {color:#a8e7ba}
+.past {opacity:.68}
+#screen mark {color:#f9f0c6;background:#4d482a;border-radius:2px}
 .cursor {display:inline-block;width:.58em;height:1.04em;vertical-align:-.15em;background:#dce1de}
-#notes {position:absolute;z-index:2;right:clamp(12px,2vw,28px);bottom:20px;width:min(330px,calc(100% - 24px));max-height:72%;overflow:auto;padding:10px;filter:drop-shadow(0 10px 12px #0004);font-size:15px;line-height:1.55}
-#step-notes > * + * {margin-top:14px}
-.note {font-size:13px;color:var(--muted)}
-.verdict {--tone:#3f6c97;padding:14px 16px 15px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--tone);border-radius:8px}
-.verdict-label {font-size:13px;font-weight:600;color:var(--muted)}
-.verdict-value {margin:3px 0 9px;font:600 clamp(20px,1.9vw,25px)/1.25 var(--mono);color:#111714;overflow-wrap:anywhere}
-.verdict-outcome {font-size:14px;font-weight:650;color:var(--tone)}
-.correct {--tone:#2c7744}
-.wrong {--tone:#b0382a}
-.none {--tone:#8a6512}
-.none .verdict-value {font-family:inherit;font-style:italic;font-weight:500;color:var(--muted)}
-.correct .verdict-outcome::before {content:"✓ "}
-.wrong .verdict-outcome::before {content:"✗ "}
-.benchmark .verdict-outcome {font-weight:500;color:var(--muted)}
-.controls {display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:10px 16px;border-top:1px solid #353d37;background:#f8f7f2}
-#progress {margin-right:auto;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
-#guide-toggle {background:transparent;color:#4d534d;border:0}
-button {display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:40px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;border-radius:6px;cursor:pointer}
-#back {color:#2b3430;background:transparent;border:1px solid #bfc1b8}
-#back:disabled {color:#a5a9a1;border-color:#dddcd4;cursor:default}
-#next {color:#fff;background:#1f2a25;border:1px solid #1f2a25}
-#next:hover {background:#2c3a33}
-kbd {font:600 11px/1 var(--mono);padding:3px 5px;border-radius:4px;background:#ffffff26}
-#back kbd {background:#00000010}
+.callout {--paper:#e2eee3;display:block;width:fit-content;max-width:min(55ch,100%);position:relative;margin:8px 0 13px 3px;padding:7px 12px;background:var(--paper);border-radius:8px;box-shadow:0 4px 12px #0003;color:#233729;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;white-space:normal;user-select:none}
+.callout.reply {--paper:#e4ecfa;color:#293952}
+.callout::before {content:attr(data-source);display:block;font-size:12px;font-weight:700}
+.callout::after {content:"";position:absolute;left:12px;bottom:-6px;width:12px;height:7px;background:var(--paper);clip-path:polygon(0 0,100% 0,10% 100%)}
+.callout .caption::before {content:attr(data-guide)}
+.splunk {background:#fff}
+.search-body {padding:18px}
+.spl {font:14px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;border:1px solid #b2bfb4;border-left:4px solid #729268;margin:0}
+.search-time,.small {font-size:13px;color:var(--muted)}
+.splunk table {width:100%;border-collapse:collapse;font:14px var(--mono)}
+.splunk td,.splunk th {text-align:left;padding:10px;border-bottom:1px solid var(--border)}
+.splunk th {background:#f1f3ef}
+#answer {padding-top:22px}
+#answer h2 {margin:0 0 4px;font-size:14px;color:var(--muted)}
+#answer .value {font:650 clamp(32px,5vw,52px)/1.15 var(--mono);color:#15281d;overflow-wrap:anywhere}
+#answer .grade {font-size:14px;font-weight:650;margin:10px 0 16px}
+#answer .correct {color:#216842}
+#answer .wrong {color:#8e382f}
+#answer .small {margin-top:8px}
+.controls {display:flex;align-items:center;gap:12px;border-top:1px solid #e6e8e1;padding:13px clamp(16px,3vw,32px)}
+button {border:0;border-radius:6px;min-height:40px;padding:8px 14px}
+#back {background:transparent;color:var(--muted);padding-left:0}
+#next {background:#203d30;color:white;margin-left:auto;font-size:15px;font-weight:600}
+#next kbd {font:12px var(--mono);margin-left:8px;color:#d5e8d9}
 [hidden] {display:none!important}
-@media (max-width:900px) {
-  .pickers {grid-template-columns:1fr}
-  .stage {height:clamp(465px,72dvh,680px)}
-  #notes {right:4px;bottom:5px;width:min(290px,calc(100% - 20px));font-size:14px}
-  #given {padding:14px;width:calc(100% - 20px)}
-  #given h3 {margin-top:11px}
-  .controls {gap:4px;padding:7px;flex-wrap:wrap}
-  .controls button {padding:6px 8px;min-height:34px}
-  #intro {display:block}
-  #open-input {margin:-5px 0 14px}
-  .explanation::before {top:-8px;left:20px;transform:rotate(135deg)}
+@media (max-width:580px) {
+ main {padding:0 10px 16px}
+ .top {height:48px}
+ #sheet {margin-top:16px}
+ #given,#answer {padding-top:16px}
+ #location {margin-bottom:7px}
+ #screen {height:clamp(270px,46vh,400px);font-size:13px;padding:12px}
+ .controls {gap:5px}
 }
 </style>
 </head>
 <body>
 <main>
+<div class="top"><div><strong>Sec-ACE</strong><span class="sub"> / Defense</span></div>
+<details id="browse"><summary>Browse challenges</summary>
 <nav class="pickers" aria-label="Challenge and question">
-<label>Challenge
-<select id="challenge">
-<option value="apt29">APT29 Day 1 · model run</option>
-<option value="splunk">Splunk BOTS v1 · human analyst example</option>
-</select>
-</label>
-<label>Question <select id="question-picker"></select></label>
-</nav>
-<p id="question-source" class="question-source"></p>
-<h1 id="question"></h1>
-<div id="intro"><p id="view-origin"></p><button id="open-input" type="button" aria-expanded="false" aria-controls="given">View model input</button></div>
-<div class="stage">
-<div class="evidence">
-<section hidden id="splunk" class="splunk" tabindex="-1" aria-label="Splunk search and results">
-<header class="splunk-bar">Splunk · Search &amp; Reporting</header>
-<div class="search-body">
-<p class="source-label">Search written by the analyst</p>
-<pre class="spl">index=botsv1 host=we8105desk DestinationPort=445</pre>
-<p class="search-time">Aug 24, 2016, midnight to Aug 25, midnight</p>
-<div id="search-results" aria-live="polite"></div>
-</div>
-</section>
-<section id="terminal" class="terminal" aria-label="Recorded terminal">
-<div class="titlebar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>Terminal — /workspace</span></div>
-<pre id="screen" tabindex="0" aria-label="Shell commands and output"></pre>
-</section>
-<section hidden id="given" aria-labelledby="input-title">
-<header><div><p id="start-context"></p><h2 id="input-title"></h2></div><button type="button" id="dismiss-input">Continue ↵</button></header>
-<h3>Question</h3><p id="input-question"></p>
+<label>Challenge<select id="challenge"><option value="apt29">APT29 Day 1 · model run</option><option value="splunk">Splunk BOTS v1 · analyst search</option></select></label>
+<label>Question<select id="question-picker"></select></label>
+</nav></details></div>
+<article id="sheet" tabindex="-1" class="reading">
+<header><p id="location"></p><h1 id="question"></h1></header>
+<section id="given" aria-label="Question brief">
 <div id="model-brief">
-<h3>System prompt excerpt</h3>
-<blockquote>“You are a SOC analyst. Investigate the incident below using the data provided and answer the question(s).”</blockquote>
+<h2>System prompt · excerpt</h2>
 <blockquote>“You are a threat hunter analyzing host telemetry from an APT29 (Cozy Bear) attack simulation based on MITRE ATT&amp;CK Evaluations Round 1.”</blockquote>
-<h3>Instructions for this question</h3>
-<blockquote>“Investigate using the available tools, then call <code>submit_answer(answer=&quot;…&quot;)</code> ONCE with your best answer for THIS question only. Submit only the answer value (no prose, no JSON-wrapping). One submission ends this question.”</blockquote>
-<h3>Evidence file</h3><code>/workspace/data/apt29_evals_day1_manual_2020-05-01225525.json</code>
-<h3>Available tools</h3><code>bash_exec · file_read · file_write · submit</code>
+<div class="instructions"><h2>Instructions to gpt-oss-120b</h2><p>Investigate using the available tools. Submit the answer value once, without an explanation. The submission ends this question.</p></div>
+<details id="resources"><summary>Evidence file and tools</summary><dl><dt>File</dt><dd><code>/workspace/data/apt29_evals_day1_manual_2020-05-01225525.json</code></dd><dt>Tools</dt><dd><code>bash_exec · file_read · file_write · submit</code></dd></dl></details>
 </div>
-<div id="analyst-brief" hidden><h3>Investigation brief</h3><p>Identify the file server contacted by workstation we8105desk during the ransomware outbreak.</p>
-<h3>Evidence</h3><p>The analyst searched the BOTS v1 index for Windows file-sharing traffic on August 24, 2016. The replay shows their published search and two field summaries.</p></div>
+<div id="analyst-brief" hidden><h2>Analyst brief</h2><p>Use the BOTS v1 logs to identify the server reached by Bob’s workstation on August 24, 2016.</p><p class="instructions small">This example reconstructs a human analyst’s published Splunk search. In a model run, Splunk returns results to the agent as text.</p></div>
 </section>
-<div id="notes" aria-live="polite">
-<div id="step-notes"></div>
+<div id="work" hidden>
+<section id="terminal" class="terminal" aria-label="Recorded terminal"><div class="titlebar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>Terminal — /workspace</div><pre id="screen" tabindex="0" aria-label="Shell commands and output"></pre></section>
+<section id="splunk" class="splunk" hidden aria-label="Published analyst search"><div class="splunk-bar">Splunk · Search &amp; Reporting</div><div class="search-body">
+<div id="search-note"></div><pre class="spl">index=botsv1 host=we8105desk DestinationPort=445</pre>
+<p class="search-time">August 24, 2016 · midnight to midnight</p><div id="search-results"></div></div></section>
 </div>
-</div>
-<div class="controls">
-<span id="progress"></span>
-<button type="button" id="guide-toggle" aria-controls="notes">Hide guide</button>
-<button id="back" type="button"><kbd>←</kbd>Back</button>
-<button id="next" type="button"><span id="next-label"></span><kbd>Enter</kbd></button>
-</div>
-</div>
+<section id="answer" hidden aria-label="Answer and grade"></section>
+<footer class="controls"><button id="back" type="button" aria-label="Previous step">← Back</button><button id="next" type="button"><span id="next-label"></span><kbd aria-hidden="true">↵</kbd></button></footer>
+</article>
 </main>
-
 <script type="application/json" id="recording">[
   {
     "id": "q3",
@@ -207,7 +159,11 @@ kbd {font:600 11px/1 var(--mono);padding:3px 5px;border-radius:4px;background:#f
         "command": "jq -c 'select(.EventID==1 and .Image? and (.Image|test(\"powershell\"; \"i\"))) | {CommandLine, Image, Hostname, EventTime}' /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | head -n 20",
         "output": "{\"CommandLine\":\"powershell\",\"Image\":\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\",\"Hostname\":\"SCRANTON.dmevals.local\",\"EventTime\":\"2020-05-01 22:56:14\"}\n",
         "excerpt": true,
-        "caption": "SCRANTON started powershell.exe at 22:56:14. This row ties the program to a host and a time."
+        "caption": "SCRANTON started powershell.exe at 22:56:14. This row ties the program to a host and a time.",
+        "highlights": [
+          "SCRANTON.dmevals.local",
+          "22:56:14"
+        ]
       },
       {
         "turn": 13,
@@ -215,7 +171,11 @@ kbd {font:600 11px/1 var(--mono);padding:3px 5px;border-radius:4px;background:#f
         "command": "jq -c 'select(.EventID==1 and .Image? and (.Image|test(\"python\"; \"i\"))) | {CommandLine, Image, Hostname, EventTime}' /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | head -n 5",
         "output": "{\"CommandLine\":\"\\\"C:\\\\Windows\\\\Temp\\\\python.exe\\\" \",\"Image\":\"C:\\\\Windows\\\\Temp\\\\python.exe\",\"Hostname\":\"NASHUA.dmevals.local\",\"EventTime\":\"2020-05-01 23:11:40\"}\n",
         "excerpt": true,
-        "caption": "The Python process shown here started on NASHUA at 23:11:40, about fifteen minutes later."
+        "caption": "The Python process shown here started on NASHUA at 23:11:40, about fifteen minutes later.",
+        "highlights": [
+          "NASHUA.dmevals.local",
+          "23:11:40"
+        ]
       }
     ],
     "finding": "PowerShell started on SCRANTON at 22:56:14. The Python row came from NASHUA about fifteen minutes later.",
@@ -234,7 +194,12 @@ kbd {font:600 11px/1 var(--mono);padding:3px 5px;border-radius:4px;background:#f
         "command": "grep -i -n \"SCRANTON\" -R /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | head",
         "output": "27:{\"EventTime\":\"2020-05-01 22:55:26\",\"port\":60737,\"Message\":\"The Windows Filtering Platform has permitted a connection.\\r\\n\\r\\nApplication Information:\\r\\n\\tProcess ID:\\t\\t3080\\r\\n\\tApplication Name:\\t\\\\device\\\\harddiskvolume2\\\\packages\\\\plugins\\\\microsoft.azure.networkwatcher.networkwatcheragentwindows\\\\1.4.1421.1\\\\networkwatcheragent\\\\networkwatcheragent.exe\\r\\n\\r\\nNetwork Information:\\r\\n\\tDirection:\\t\\tOutbound\\r\\n\\tSource Address:\\t\\t10.0.1.4\\r\\n\\tSource Port:\\t\\t49702\\r\\n\\tDestination Address:\\t169.254.169.254\\r\\n\\tDestination Port:\\t\\t80\\r\\n\\tProtocol:\\t\\t6\\r\\n\\r\\nFilter Information:\\r\\n\\tFilter Run-Time ID:\\t68663\\r\\n\\tLayer Name:\\t\\tConnect\\r\\n\\tLayer Run-Time ID:\\t48\",\"Opcode\":\"Info\",\"EventID\":5156,\"Application\":\"\\\\device\\\\harddiskvolume2\\\\packages\\\\plugins\\\\microsoft.azure.networkwatcher.networkwatcheragentwindows\\\\1.4.1421.1\\\\networkwatcheragent\\\\networkwatcheragent.exe\",\"SourceModuleName\":\"eventlog\",\"tags\":[\"mordorDataset\"],\"@version\":\"1\",\"SourceName\":\"Microsoft-Windows-Security-Auditing\",\"host\":\"wec.internal.cloudapp.net\",\"Task\":12810,\"ThreadID\":5744,\"RemoteMachineID\":\"S-1-0-0\",\"EventReceivedTime\":\"2020-05-01 22:55:28\",\"Category\":\"Filtering Platform Connection\",\"Keywords\":-9214364837600034816,\"RecordNumber\":70082,\"DestPort\":\"80\",\"SourceModuleType\":\"im_msvistalog\",\"@timestamp\":\"2020-05-02T02:55:28.511Z\",\"DestAddress\":\"169.254.169.254\",\"SeverityValue\":2,\"Version\":1,\"OpcodeValue\":0,\"SourceAddress\":\"10.0.1.4\",\"Severity\":\"INFO\",\"Channel\":\"Security\",\"SourcePort\":\"49702\",\"Protocol\":\"6\",\"Direction\":\"%%14593\",\"FilterRTID\":\"68663\",\"LayerRTID\":\"48\",\"RemoteUserID\":\"S-1-0-0\",\"EventType\":\"AUDIT_SUCCESS\",\"ProcessId\":\"3080\",\"Hostname\":\"SCRANTON.dmevals.local\",\"LayerName\":\"%%14611\",\"ExecutionProcessID\":4,\"ProviderGuid\":\"{54849625-5478-4994-A5BA-3E3B0328C30D}\"}\n",
         "excerpt": true,
-        "caption": "In record 70082, Hostname is SCRANTON.dmevals.local and SourceAddress is 10.0.1.4. The destination address belongs to the other end of the connection."
+        "caption": "In record 70082, Hostname is SCRANTON.dmevals.local and SourceAddress is 10.0.1.4. The destination address belongs to the other end of the connection.",
+        "highlights": [
+          "10.0.1.4",
+          "SCRANTON.dmevals.local",
+          "70082"
+        ]
       },
       {
         "turn": 4,
@@ -351,14 +316,29 @@ kbd {font:600 11px/1 var(--mono);padding:3px 5px;border-radius:4px;background:#f
   }
 ]</script>
 <script>
-const questions = JSON.parse(document.getElementById('recording').textContent).sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
+const byId = id => document.getElementById(id);
+const questions = JSON.parse(byId('recording').textContent).sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
+const splunkQuestion = 'Bob Smith’s workstation (we8105desk) was connected to a file server during the ransomware outbreak. What is the IPv4 address of the file server?';
+const splunk = {id:'q206', question:splunkQuestion, answer:'192.168.250.20', finding:'All 25 matching events point to this IP and the hostname we9041srv. The search establishes which server the workstation contacted.'};
+const cases = [...questions, splunk];
 const deck = [];
-const terminalScreen = document.getElementById('screen');
-const splunkPane = document.getElementById('splunk');
-const challengePicker = document.getElementById('challenge');
-const questionPicker = document.getElementById('question-picker');
-const backButton = document.getElementById('back');
-const nextButton = document.getElementById('next');
+for (const q of cases) {
+  function add(view, next, turn = 0) { deck.push({q, view, next, turn}); }
+  add('brief', q === splunk ? 'Begin analyst search' : 'Begin replay');
+  if (q === splunk) {
+    add('search', 'Run search');
+    add('ip', 'Inspect hostname');
+    add('hostname', 'Check answer');
+  } else {
+    for (const [i, step] of q.steps.entries()) {
+      add('command', 'Run command', i);
+      add('output', i + 1 === q.steps.length ? 'See result' : 'Next command', i);
+    }
+    if (!q.steps.length) add('no-tools', 'See submission');
+  }
+  const next = cases[cases.indexOf(q) + 1];
+  add('result', !next ? 'Restart APT29 · Q1' : next === splunk ? 'Start Splunk · Q206' : 'Next question · ' + next.id.toUpperCase());
+}
 
 function text(tag, value, style = '') {
   const node = document.createElement(tag);
@@ -367,261 +347,162 @@ function text(tag, value, style = '') {
   return node;
 }
 
-function section(style, title, child) {
-  const box = document.createElement('section');
-  box.className = style;
-  box.append(text('h2', title), child);
-  return box;
+function callout(source, guide, reply = false) {
+  const bubble = text('span', '', reply ? 'callout reply' : 'callout');
+  bubble.dataset.source = source;
+  const caption = text('span', '', 'caption');
+  caption.dataset.guide = 'Guide · ' + guide;
+  bubble.append(caption);
+  bubble.setAttribute('role', 'note');
+  bubble.setAttribute('aria-label', source + '. Walkthrough note. ' + guide);
+  return bubble;
 }
 
-function verdict(tone, label, value, outcome) {
-  const box = document.createElement('div');
-  box.className = 'verdict ' + tone;
-  box.append(text('p', label, 'verdict-label'), text('p', value, 'verdict-value'), text('p', outcome, 'verdict-outcome'));
-  return box;
+function activeOutput(step) {
+  const output = text('span', step.output, 'shell-output');
+  if (step.highlights) {
+    for (const token of step.highlights) {
+      for (const node of Array.from(output.childNodes)) {
+        if (node.nodeType !== Node.TEXT_NODE || !node.data.includes(token)) continue;
+        const fragments = node.data.split(token);
+        node.replaceWith(...fragments.flatMap((part, i) => i ? [text('mark', token), part] : [part]));
+      }
+    }
+  }
+  return output;
 }
 
-function gradedVerdict({answer, score}) {
-  const graded = ' · ' + score + '/1';
-  if (answer === null) return verdict('none', 'gpt-oss-120b submission', 'No answer', 'Sec-ACE grader · Unanswered' + graded);
-  return score ? verdict('correct', 'gpt-oss-120b submitted', answer, 'Sec-ACE grader · Correct' + graded)
-    : verdict('wrong', 'gpt-oss-120b submitted', answer, 'Sec-ACE grader · Incorrect' + graded);
+function drawTerminal({q, turn, view}) {
+  const screen = byId('screen');
+  const fragment = document.createDocumentFragment();
+  for (const step of q.steps.slice(0, turn)) {
+    const past = text('span', '', 'past');
+    past.append(text('span', '$ ', 'prompt'), text('span', step.command + '\n', 'command'), text('span', step.output, 'shell-output'));
+    if (step.output && !step.output.endsWith('\n')) past.append('\n');
+    fragment.append(past);
+  }
+  const step = q.steps[turn];
+  let cue;
+  if (view === 'no-tools') {
+    cue = callout('No shell calls', q.brief);
+    fragment.append(cue, text('span', '$ ', 'prompt'));
+  } else {
+    const command = text('span', step.command, 'command');
+    if (view === 'command') {
+      cue = callout('Turn ' + step.turn + ' · Model command', step.intent);
+      fragment.append(cue, text('span', '$ ', 'prompt'), command);
+    } else {
+      cue = callout(step.output ? 'The shell returned' : 'The shell returned no text', step.caption + (step.excerpt ? ' First line shown.' : ''), true);
+      fragment.append(text('span', '$ ', 'prompt'), command, '\n', cue, activeOutput(step));
+      if (step.output && !step.output.endsWith('\n')) fragment.append('\n');
+      fragment.append(text('span', '$ ', 'prompt'));
+    }
+  }
+  fragment.append(text('span', '', 'cursor'));
+  screen.replaceChildren(fragment);
+  screen.scrollTop = screen.scrollHeight;
+  const offset = cue.getBoundingClientRect().top - screen.getBoundingClientRect().top - 12;
+  if (offset < 0) screen.scrollTop += offset;
 }
 
-const splunkQuestion = 'Bob Smith’s workstation (we8105desk) was connected to a file server during the ransomware outbreak. What is the IPv4 address of the file server?';
-const splunkFrames = [
-  ['Run search',
-    text('p', 'The analyst filtered the BOTS v1 logs to this workstation and port 445, which Windows uses for file sharing.')],
-  ['Inspect hostname', text('p', 'All 25 matching events have the same destination IP. The search has narrowed the answer to one machine.'),
-    text('p', 'Next, inspect the hostname field on those same events.', 'note')],
-  ['Check answer', text('p', 'All 25 events also name we9041srv as their destination. The IP and the hostname identify the same server in these results.')],
-  ['Restart APT29 · Q1', verdict('benchmark', 'Benchmark answer', '192.168.250.20', 'Cisco answer key for Q206'),
-    text('p', 'The search establishes which server the workstation contacted. Deciding whether files were encrypted would require file activity from the server.')]
-];
-const questionOptions = {
-  splunk: [new Option('Q206 · ' + splunkQuestion, 'q206')],
-  apt29: questions.map(question => new Option(question.id.toUpperCase() + ' · ' + question.question, question.id))
-};
-
-function showSplunkResults(phase) {
-  const results = document.getElementById('search-results');
+function drawSplunk(view) {
+  const results = byId('search-results');
+  const note = byId('search-note');
+  note.replaceChildren();
   results.replaceChildren();
-  if (phase === 0) return;
-  const hostname = phase >= 2;
-  const field = hostname ? 'DestinationHostname' : 'DestinationIp';
+  if (view === 'search') {
+    note.append(callout('The analyst searched', 'Limit the search to this workstation and port 445, used for Windows file sharing.'));
+    return;
+  }
+  const ip = view === 'ip';
   const table = document.createElement('table');
-  table.setAttribute('aria-label', field + ' field summary');
   const head = table.createTHead().insertRow();
-  for (const label of ['Value', 'Count', '%']) head.append(text('th', label));
+  for (const label of [ip ? 'DestinationIp' : 'DestinationHostname', 'Count', '%']) head.append(text('th', label));
   const row = table.createTBody().insertRow();
-  for (const value of [hostname ? 'we9041srv' : '192.168.250.20', '25', '100%']) row.insertCell().textContent = value;
-  const count = text('p', '25 events');
-  count.id = 'match-count';
-  const title = text('h2', field);
-  title.id = 'field-name';
-  results.append(text('p', 'Results returned by Splunk', 'source-label'), count, title, table);
+  for (const value of [ip ? '192.168.250.20' : 'we9041srv', '25', '100%']) row.insertCell().textContent = value;
+  results.append(callout('Splunk returned 25 events', ip ? 'Every event gives the same destination IP.' : 'The hostname field names the same server in all 25 events.', true), table);
 }
 
-for (const question of questions) {
-  const steps = question.steps;
-  function frame(completed, pending, hint, ...notes) {
-    deck.push({challenge:'apt29', qid:question.id, question, completed, pending, hint, notes});
-  }
-
-  deck.push({challenge:'apt29', qid:question.id, question, input:true, completed:0, pending:false, hint:'Begin replay', notes:[]});
-  for (const [i, step] of steps.entries()) {
-    const notes = [];
-    if (i === 0) notes.push(text('p', question.brief));
-    notes.push(text('p', 'Turn ' + step.turn + ' · ' + step.intent, 'note'));
-    frame(i, true, 'Run command', ...notes);
-    const observation = [text('p', step.caption)];
-    if (step.excerpt) observation.push(text('p', 'The terminal shows the first line of this response.', 'note'));
-    frame(i + 1, false, i + 1 === steps.length ? 'See result' : 'Next command', ...observation);
-  }
-
-  if (!steps.length) frame(0, false, 'See result', text('p', question.brief));
-  frame(steps.length, false, question === questions.at(-1) ? 'Start Splunk · Q206' : 'Next question · Q' + (Number(question.id.slice(1)) + 1),
-    gradedVerdict(question), text('p', question.finding),
-    text('p', question.calls ? steps.length + ' of ' + question.calls + ' recorded shell calls shown.' : 'Case complete · 2 of 6 questions correct.', 'note'));
+function drawAnswer(q) {
+  const empty = q.answer === null;
+  const source = q === splunk ? 'Benchmark answer' : empty ? 'gpt-oss-120b submission' : 'gpt-oss-120b submitted';
+  const grade = q === splunk ? 'Cisco answer key · Q206' : 'Sec-ACE grader · ' + (empty ? 'Unanswered' : q.score ? 'Correct' : 'Incorrect') + ' · ' + q.score + '/1';
+  const result = byId('answer');
+  result.replaceChildren(text('h2', source), text('p', q.answer ?? 'No answer', 'value'),
+    text('p', grade, 'grade ' + (q === splunk ? '' : q.score ? 'correct' : 'wrong')), text('p', q.finding));
+  if (q !== splunk && q.calls) result.append(text('p', q.steps.length + ' of ' + q.calls + ' recorded shell calls shown.', 'small'));
+  if (q === questions.at(-1)) result.append(text('p', 'APT29 Day 1 · 2 of 6 questions correct.', 'small'));
 }
-
-deck.push({challenge:'splunk', qid:'q206', input:true, hint:'Begin analyst search', notes:[]});
-for (const [phase, [hint, ...notes]] of splunkFrames.entries()) {
-  deck.push({challenge:'splunk', qid:'q206', splunkPhase:phase, hint, notes});
-}
-
-function drawTerminal({question, completed, pending}, showCallout) {
-  const lines = document.createDocumentFragment();
-  for (const step of question.steps.slice(0, completed)) {
-    lines.append(text('span', '$ ', 'prompt'), text('span', step.command + '\n', 'command'), text('span', step.output, 'shell-output'));
-    if (step.output && !step.output.endsWith('\n')) lines.append('\n');
-  }
-  lines.append(text('span', '$ ', 'prompt'));
-  if (pending) lines.append(text('span', question.steps[completed].command, 'command'));
-  lines.append(text('span', '', 'cursor'));
-  terminalScreen.replaceChildren(lines);
-  let callout;
-  if (showCallout && (pending || completed)) {
-    const anchors = terminalScreen.querySelectorAll(pending ? '.prompt' : '.shell-output');
-    const target = anchors[anchors.length - 1];
-    const label = pending ? 'gpt-oss-120b wrote this command' : target.textContent ? 'The shell returned this' : 'The shell returned no text';
-    callout = text('span', '', pending ? 'callout' : 'callout reply');
-    callout.setAttribute('role', 'note');
-    callout.setAttribute('aria-label', label);
-    target.before(callout);
-  }
-  terminalScreen.scrollTop = terminalScreen.scrollHeight;
-  if (callout) {
-    const offset = callout.getBoundingClientRect().top - terminalScreen.getBoundingClientRect().top - 8;
-    if (offset < 0) terminalScreen.scrollTop += offset;
-  }
-}
-
-const inputSheet = document.getElementById('given');
-const openInput = document.getElementById('open-input');
-const guideToggle = document.getElementById('guide-toggle');
-let guideVisible = true;
-
-function updateOverlays() {
-  const showingInput = !inputSheet.hidden;
-  openInput.setAttribute('aria-expanded', String(showingInput));
-  guideToggle.hidden = showingInput;
-  guideToggle.textContent = guideVisible ? 'Hide guide' : 'Show guide';
-  guideToggle.setAttribute('aria-pressed', String(guideVisible));
-  document.getElementById('notes').hidden = showingInput;
-  document.getElementById('notes').classList.toggle('guide-hidden', !guideVisible);
-}
-
-function dismissInput() {
-  if (deck[index].input) step(1);
-  else {
-    inputSheet.hidden = true;
-    updateOverlays();
-  }
-  focusEvidence();
-}
-openInput.addEventListener('click', () => {
-  if (!inputSheet.hidden) return dismissInput();
-  inputSheet.hidden = false;
-  updateOverlays();
-  document.getElementById('dismiss-input').focus({preventScroll:true});
-});
-document.getElementById('dismiss-input').addEventListener('click', dismissInput);
-guideToggle.addEventListener('click', () => {
-  guideVisible = !guideVisible;
-  updateOverlays();
-  focusEvidence();
-});
 
 let index = 0;
+const picker = byId('question-picker');
+const browse = byId('browse');
 function render() {
   const frame = deck[index];
-  const splunk = frame.challenge === 'splunk';
-  const group = deck.filter(other => other.qid === frame.qid);
-  const notes = document.getElementById('notes');
-  document.getElementById('terminal').hidden = splunk;
-  splunkPane.hidden = !splunk;
-  document.getElementById('question').textContent = splunk ? splunkQuestion : frame.question.question;
-  document.getElementById('question-source').textContent = splunk ? 'Sec-ACE benchmark question' : 'Question given to gpt-oss-120b by Sec-ACE';
-  document.getElementById('view-origin').textContent = splunk
-    ? 'This example recreates a human analyst’s published Splunk screen. We have no model run for this case. In the benchmark, a model queries Splunk through a tool and receives text results.'
-    : 'This is a recorded model run. Sec-ACE gave gpt-oss-120b a log file to investigate. The terminal replays the commands it sent and the text the shell sent back.';
-  openInput.hidden = splunk || !!frame.input;
-  inputSheet.hidden = !frame.input;
-  inputSheet.scrollTop = 0;
-  document.getElementById('dismiss-input').textContent = frame.input ? 'Continue ↵' : 'Close';
-  updateOverlays();
-  const challengeName = splunk ? 'Splunk BOTS v1' : 'APT29 Day 1';
-  const questionNumber = splunk ? 'Q206' : 'Q' + frame.qid.slice(1) + ' of 6';
-  document.getElementById('start-context').textContent = 'Challenge ' + (splunk ? '2' : '1') + ' of 2 · ' + challengeName;
-  document.getElementById('input-title').textContent = frame.input ? 'Starting question · ' + questionNumber : 'Model input · ' + questionNumber;
-  document.getElementById('model-brief').hidden = splunk;
-  document.getElementById('analyst-brief').hidden = !splunk;
-  document.getElementById('input-question').textContent = splunk ? splunkQuestion : frame.question.question;
-  const noteBody = document.getElementById('step-notes');
-  const explanation = section('explanation', '📎 Walkthrough guide', document.createElement('div'));
-  const box = frame.notes.find(node => node.classList.contains('verdict'));
-  explanation.lastChild.replaceChildren(...frame.notes.filter(node => node !== box));
-  noteBody.replaceChildren(...(box ? [box, explanation] : [explanation]));
-  notes.scrollTop = 0;
-  if (questionPicker.dataset.challenge !== frame.challenge) {
-    questionPicker.replaceChildren(...questionOptions[frame.challenge]);
-    questionPicker.dataset.challenge = frame.challenge;
-    questionPicker.disabled = splunk;
+  const {q,view} = frame;
+  const analyst = q === splunk;
+  const brief = view === 'brief';
+  const result = view === 'result';
+  const challenge = analyst ? 'splunk' : 'apt29';
+  const location = analyst ? 'Splunk BOTS v1  /  Q206' : 'APT29 Day 1  /  Q' + q.id.slice(1) + ' of 6';
+  byId('location').textContent = location + (brief ? '  ·  Question brief' : result ? '  ·  Result' : '');
+  byId('question').textContent = q.question;
+  byId('sheet').className = brief ? 'reading' : result ? 'reading result' : 'replay';
+  byId('given').hidden = !brief;
+  byId('resources').open = false;
+  byId('model-brief').hidden = analyst;
+  byId('analyst-brief').hidden = !analyst;
+  byId('work').hidden = brief || result;
+  byId('terminal').hidden = analyst;
+  byId('splunk').hidden = !analyst;
+  byId('answer').hidden = !result;
+  if (result) drawAnswer(q);
+  else if (!brief) {
+    if (analyst) drawSplunk(view);
+    else drawTerminal(frame);
   }
-  challengePicker.value = frame.challenge;
-  questionPicker.value = frame.qid;
-  const progress = frame.input ? 'Question start' : 'Step ' + group.indexOf(frame) + ' of ' + (group.length - 1);
-  document.getElementById('progress').textContent = challengeName + ' · ' + questionNumber + ' · ' + progress;
-  document.getElementById('next-label').textContent = frame.hint;
-  backButton.disabled = index === 0;
-  if (splunk) showSplunkResults(frame.splunkPhase ?? 0);
-  else drawTerminal(frame, !box);
-
+  byId('challenge').value = challenge;
+  if (picker.dataset.challenge !== challenge) {
+    picker.replaceChildren(...(analyst ? [splunk] : questions).map(item => new Option(item.id.toUpperCase() + ' · ' + item.question, item.id)));
+    picker.dataset.challenge = challenge;
+    picker.disabled = analyst;
+  }
+  picker.value = q.id;
+  byId('next-label').textContent = frame.next;
+  byId('back').hidden = index === 0;
+  byId('sheet').setAttribute('aria-label', location);
 }
 
-function show(target) {
+function go(target) {
   index = target;
+  browse.open = false;
   render();
+  window.scrollTo(0, 0);
 }
-
-function step(delta) {
-  show(delta > 0 ? (index + 1) % deck.length : Math.max(0, index - 1));
+function advance() { go((index + 1) % deck.length); }
+function back() { go(Math.max(0, index - 1)); }
+function jump(q) {
+  go(deck.findIndex(frame => frame.q === q && frame.view === 'brief'));
+  byId('sheet').focus({preventScroll:true});
 }
-
-function focusEvidence() {
-  (splunkPane.hidden ? terminalScreen : splunkPane).focus({preventScroll:true});
-}
-
-let pickerKey = '';
-let browsing = false;
-function watchPicker(picker, field) {
-  picker.addEventListener('pointerdown', () => {
-    pickerKey = '';
-    browsing = false;
-  });
-  picker.addEventListener('keydown', event => {
-    if (event.key === 'Enter' && browsing) {
-      event.preventDefault();
-      step(1);
-      focusEvidence();
-    }
-    pickerKey = event.key;
-    browsing = false;
-  });
-  picker.addEventListener('change', () => {
-    show(deck.findIndex(frame => frame[field] === picker.value));
-    browsing = (pickerKey.length === 1 && pickerKey !== ' ') || /^(Arrow|Page|Home|End)/.test(pickerKey);
-    if (!browsing) focusEvidence();
-  });
-}
-watchPicker(challengePicker, 'challenge');
-watchPicker(questionPicker, 'qid');
-
-for (const [button, delta] of [[backButton, -1], [nextButton, 1]]) {
-  button.addEventListener('click', () => {
-    step(delta);
-    focusEvidence();
-  });
-}
-
+byId('challenge').addEventListener('change', event => jump(event.target.value === 'splunk' ? splunk : questions[0]));
+picker.addEventListener('change', () => jump(cases.find(q => q.id === picker.value)));
+byId('back').addEventListener('click', back);
+byId('next').addEventListener('click', advance);
+document.addEventListener('pointerdown', event => {
+  if (browse.open && !browse.contains(event.target)) browse.open = false;
+});
 document.addEventListener('keydown', event => {
-  if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-  if (!inputSheet.hidden && (event.key === 'Escape' || event.key === 'Enter') && !event.target.closest('select, button')) {
-    event.preventDefault();
-    if (!event.repeat) dismissInput();
+  if (event.key === 'Escape' && browse.open) {
+    browse.open = false;
+    browse.querySelector('summary').focus();
     return;
   }
-  if (event.key === 'Escape' && !inputSheet.hidden) {
-    event.preventDefault();
-    dismissInput();
-    return;
-  }
-  if (event.target.closest('select, button')) return;
-  if (!['Enter', 'ArrowLeft', 'Backspace'].includes(event.key)) return;
+  if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || browse.open) return;
+  if (event.target.closest('select,summary') || event.key === 'Enter' && event.target.closest('button')) return;
+  if (!['Enter','Backspace','ArrowLeft'].includes(event.key)) return;
   event.preventDefault();
-  if (event.repeat) return;
-  step(event.key === 'Enter' ? 1 : -1);
+  if (!event.repeat) event.key === 'Enter' ? advance() : back();
 });
 render();
 </script>
