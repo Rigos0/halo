@@ -2,7 +2,7 @@
 
 Run Cisco’s APT29 Day 1 investigation on a CPU VM in the `era-compute` Modal workspace and `halo-competition` environment. Cisco grades six questions against recorded Windows events. Inference uses `openai/gpt-oss-120b` through OpenRouter. The pilot measures the evaluation setup before training.
 
-Open `explorer/index.html` in a browser. Press Enter anywhere to advance through the prompt, each selected shell command, its recorded output and the graded answer for each of the six questions. The presentation works offline.
+Open `explorer/index.html` in a browser. Press Enter to advance and the left arrow to go back. The terminal replay shows the system prompt excerpt, the available tools, selected commands and their output, and the graded answer for each question. The presentation works offline.
 
 From the competition checkout, prepare the verified dataset and investigator image with this command.
 

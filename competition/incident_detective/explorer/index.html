@@ -5,23 +5,56 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sec-ACE · APT29 Day 1</title>
 <style>
-:root {color-scheme:dark;font:17px/1.5 "Inter",system-ui,sans-serif;background:#101414;color:#eef3ed}
+:root {color-scheme:dark;--ink:#d8dfdf;--muted:#a2b1b2;--line:#354245;--green:#a4e7b6;--cyan:#8adbe1;--violet:#d9b8ff;font:15px/1.55 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;background:#0b0e10;color:var(--ink)}
 * {box-sizing:border-box}
-body {margin:0}
-main {max-width:900px;margin:auto;padding:clamp(28px,8vh,84px) 24px 96px}
-h1 {font-size:clamp(26px,4vw,42px);line-height:1.13;font-weight:600;letter-spacing:-.03em;margin:0 0 24px;text-wrap:balance}
-p,blockquote,pre {margin:16px 0}
-blockquote {border-left:2px solid #99c9a8;padding:4px 16px;font-size:1.12rem}
-pre {font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:4px;padding:12px 16px;background:#1a2220}
-.command {color:#b6edc9}
-.note,footer {color:#b6c3bc;font-size:.86rem}
-footer {position:fixed;bottom:0;left:0;width:100%;background:#101414;border-top:1px solid #36403b}
-footer div {max-width:900px;margin:auto;padding:10px 24px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+body {margin:0;padding:clamp(12px,4vw,55px)}
+.window {max-width:1060px;margin:auto;border:1px solid #435055;border-radius:10px;background:#111719;box-shadow:0 20px 60px #0006;overflow:hidden}
+header,footer {background:#1b2225;color:var(--muted);font-size:12px}
+header {display:flex;align-items:center;gap:14px;padding:11px 18px;border-bottom:1px solid var(--line)}
+.lights {display:flex;gap:5px}
+.lights i {width:9px;height:9px;border-radius:50%;background:#c78681}
+.lights i:nth-child(2) {background:#cbaf75}
+.lights i:last-child {background:#87ae89}
+#counter {margin-left:auto;font-variant-numeric:tabular-nums}
+main {min-height:min(65vh,620px);padding:clamp(20px,4.5vw,56px)}
+h1 {color:#eef2f1;max-width:36ch;margin:0 0 24px;font:550 clamp(21px,3vw,34px)/1.22 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:-.04em;text-wrap:balance}
+p,blockquote,pre,dl,dd {margin:0}
+main > * + * {margin-top:16px}
+pre,code {font:inherit}
+pre,code,dd {overflow-wrap:anywhere;white-space:pre-wrap}
+.panel {padding:16px 19px;border:1px solid var(--line);border-radius:5px}
+.panel > * + * {margin-top:10px}
+.panel h2,.shell h2 {margin:0;line-height:1.4;font-family:inherit;font-size:13px;font-weight:600}
+.system {background:#211c2b;border-color:#625274;box-shadow:0 8px 20px #0004}
+.system h2 {color:var(--violet)}
+.system blockquote {max-width:80ch}
+.tools {background:#142226;border-color:#3e6167}
+.tools h2,.tools dt {color:var(--cyan)}
+dl {display:grid;grid-template-columns:max-content 1fr;gap:8px 24px}
+dt {font-weight:600}
+.path {font-size:13px;color:var(--muted)}
+.intent,.note {color:var(--muted);font-size:13px}
+.shell {background:#090d0e;border:1px solid #34413e;border-radius:5px;overflow:hidden}
+.shell h2 {background:#18201f;border-bottom:1px solid #2a3835;padding:7px 15px;color:#bed3c9}
+.shell pre,.shell p {padding:12px 15px}
+.command {color:var(--green)}
+.pending::after {content:"";display:inline-block;width:.58em;height:1.04em;vertical-align:-.13em;margin-left:.4em;background:var(--green)}
+.output {border-top:1px dashed #293332;color:#e5e9e9}
+.caption {max-width:84ch;line-height:1.65}
+.grade {border-left:3px solid #d5b178;background:#262219;padding:12px 16px;color:#f1d29e}
+footer {padding:11px 18px;display:flex;gap:8px 18px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--line)}
+footer nav {display:flex;gap:18px;flex-wrap:wrap}
+kbd {font:inherit;color:#edf4f2}
+[hidden] {display:none!important}
+@media (max-width:620px) {body{padding:8px} main{padding:20px 13px} dl{grid-template-columns:1fr;gap:0} dd + dt{margin-top:8px} footer{align-items:flex-start} header,footer{padding:9px 12px}}
 </style>
 </head>
 <body>
+<div class="window">
+<header><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>sec-ace · /workspace</span><span id="counter"></span></header>
 <main id="slide" aria-live="polite" aria-atomic="true"></main>
-<footer><div><span id="position"></span><span id="hint"></span></div></footer>
+<footer><span id="position"></span><nav aria-label="Keyboard shortcuts"><span id="back"><kbd>←</kbd> Back</span><span><kbd>Enter</kbd> <span id="hint"></span></span></nav></footer>
+</div>
 <script type="application/json" id="recording">[
   {
     "id": "q3",
@@ -211,57 +244,88 @@ footer div {max-width:900px;margin:auto;padding:10px 24px;display:flex;justify-c
 ]</script>
 <script>
 const questions = JSON.parse(document.getElementById('recording').textContent);
-const slide = document.getElementById('slide');
 const deck = [];
-const text = (tag, value, style = '') => {
+
+function element(tag, value = '', className = '') {
   const node = document.createElement(tag);
-  node.className = style;
+  node.className = className;
   node.textContent = value;
   return node;
-};
+}
 
-for (const q of questions) {
+function panel(style, title, ...children) {
+  const box = element('section', '', style);
+  box.append(element('h2', title), ...children);
+  return box;
+}
+
+function toolPanel() {
+  const list = element('dl');
+  for (const [name, description] of [
+    ['bash_exec(command, timeout)', 'Run a shell command and return its output.'],
+    ['file_read(path)', 'Read a file in the workspace.'],
+    ['file_write(path, content)', 'Write a file in the workspace.'],
+    ['submit(answer)', 'Send the final answer for grading.']
+  ]) {
+    list.append(element('dt', name), element('dd', description));
+  }
+  return panel('panel tools', 'Available tools', list);
+}
+
+function shell(step, revealed) {
+  const command = element('pre', '$ ' + step.command, revealed ? 'command' : 'command pending');
+  const box = panel('shell', 'bash_exec', command);
+  if (revealed) {
+    box.append(step.output ? element('pre', step.output, 'output') : element('p', 'No output.', 'output note'));
+    if (step.excerpt) box.append(element('p', 'First line of recorded output.', 'note'));
+  }
+  return box;
+}
+
+for (const question of questions) {
   function frame(hint, ...content) {
-    deck.push({question:q, hint, content});
+    deck.push({question, hint, content});
   }
-  const prompt = [];
-  if (q === questions[0]) {
-    prompt.push(
-      text('p', 'The system prompt tells gpt-oss-120b'),
-      text('blockquote', '“You are a threat hunter analyzing host telemetry from an APT29 (Cozy Bear) attack simulation based on MITRE ATT&CK Evaluations Round 1.”'),
-      text('pre', '/workspace/data/apt29_evals_day1_manual_2020-05-01225525.json'),
-      text('p', 'The prompt identifies this file as Sysmon, Windows Security and PowerShell logs. Each question starts a fresh conversation. The agent can search the file and submit one answer.')
-    );
+  if (question === questions[0]) {
+    frame('Show tools',
+      panel('panel system', 'System prompt · excerpt',
+        element('blockquote', '“You are a threat hunter analyzing host telemetry from an APT29 (Cozy Bear) attack simulation based on MITRE ATT&CK Evaluations Round 1.”')),
+      element('p', 'The prompt points gpt-oss-120b to one file of Sysmon, Windows Security and PowerShell logs.'),
+      element('pre', '/workspace/data/apt29_evals_day1_manual_2020-05-01225525.json', 'path'));
+    frame('First command', toolPanel(), element('p', 'Each question starts a fresh conversation and allows one final answer.', 'note'),
+      element('p', question.brief, 'caption'));
+  } else {
+    frame(question.steps.length ? 'First command' : 'Reveal answer', element('p', question.brief, 'caption'));
   }
-  frame(q.steps.length ? 'Enter · first recorded command' : 'Enter · reveal answer',
-    ...prompt, text('p', q.brief));
-  for (const step of q.steps) {
-    const command = () => text('pre', '$ ' + step.command, 'command');
-    const intent = () => text('p', 'Turn ' + step.turn + ' · ' + step.intent);
-    frame('Enter · reveal output', intent(), command());
-    const response = [intent(), command(), step.output ? text('pre', step.output) : text('p', 'The shell returned no output.', 'note')];
-    if (step.excerpt) response.push(text('p', 'First line of the recorded output.', 'note'));
-    response.push(text('p', step.caption));
-    frame(step === q.steps.at(-1) ? 'Enter · reveal result' : 'Enter · next command', ...response);
+  for (const step of question.steps) {
+    const intent = () => element('p', 'Turn ' + step.turn + ' · ' + step.intent, 'intent');
+    frame('Reveal output', intent(), shell(step, false));
+    frame(step === question.steps.at(-1) ? 'Reveal result' : 'Next command',
+      intent(), shell(step, true), element('p', step.caption, 'caption'));
   }
-  const result = q.answer === null ? 'No answer submitted' : 'Agent submitted “' + q.answer + '”';
-  frame(q === questions.at(-1) ? 'Enter · replay from start' : 'Enter · next question',
-    text('p', result + ' · ' + q.score + '/1'), text('p', q.finding),
-    text('p', q.calls ? q.steps.length + ' of ' + q.calls + ' recorded shell calls shown.' : 'Case complete · 2 of 6 questions correct.', 'note'));
+  const answer = question.answer === null ? 'No answer submitted' : 'Agent submitted “' + question.answer + '”';
+  frame(question === questions.at(-1) ? 'Replay from start' : 'Next question',
+    element('p', answer + ' · ' + question.score + '/1', 'grade'), element('p', question.finding),
+    element('p', question.calls ? question.steps.length + ' of ' + question.calls + ' recorded shell calls shown.' : 'Case complete · 2 of 6 questions correct.', 'note'));
 }
 
 let index = 0;
 function render() {
   const {question, hint, content} = deck[index];
-  slide.replaceChildren(text('h1', question.question), ...content);
-  document.getElementById('position').textContent = 'APT29 Day 1 · Question ' + question.id.slice(1) + ' of 6 · Recorded replay';
+  document.getElementById('slide').replaceChildren(element('h1', question.question), ...content);
+  document.getElementById('position').textContent = 'APT29 Day 1 · Q' + question.id.slice(1) + '/6 · Recorded replay';
+  document.getElementById('counter').textContent = (index + 1) + ' / ' + deck.length;
   document.getElementById('hint').textContent = hint;
+  document.getElementById('back').hidden = index === 0;
   window.scrollTo(0, 0);
 }
+
 document.addEventListener('keydown', event => {
-  if (event.key !== 'Enter' || event.repeat || event.isComposing || event.metaKey || event.altKey || event.ctrlKey) return;
+  if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+  if (!['Enter', 'ArrowLeft', 'Backspace'].includes(event.key)) return;
   event.preventDefault();
-  index = (index + 1) % deck.length;
+  if (event.repeat) return;
+  index = event.key === 'Enter' ? (index + 1) % deck.length : Math.max(0, index - 1);
   render();
 });
 render();
