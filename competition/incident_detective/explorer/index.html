@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Defense Casebook · Sec-ACE, 37 cases, 325 scored questions</title>
+<style>
+:root{
+  --paper:#f6f1e6;
+  --paper-2:#ebe3d2;
+  --card:#fffcf5;
+  --ink:#1e1a15;
+  --muted:#574e45;
+  --rule:#cdbfa6;
+  --accent:#9e2f1d;
+  --focus:#1b4fa0;
+  --c-th:#1f5f5b;
+  --c-cc:#5a3d78;
+  --c-sp:#9e2f1d;
+  --c-ni:#b5821c;
+  --c-ph:#5d7a2e;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --sans:"Avenir Next","Segoe UI","Helvetica Neue",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:1.0625rem/1.6 var(--serif)}
+[hidden]{display:none!important}
+.wrap{max-width:68rem;margin:0 auto;padding:0 1.25rem}
+h1,h2,h3,h4{line-height:1.15;font-weight:700}
+h1{font-size:clamp(2.1rem,6vw,3.6rem);margin:.25em 0 .3em;letter-spacing:-.015em;max-width:18ch}
+h2{font-size:clamp(1.55rem,3.6vw,2.2rem);margin:.2rem 0 .75rem;max-width:30ch}
+h3{font-size:1.25rem;margin:1.5rem 0 .5rem}
+h4{font-size:1.05rem;margin:1.25rem 0 .35rem}
+p,li,dd{max-width:68ch}
+a{color:var(--accent);text-underline-offset:.18em}
+a:hover{text-decoration-thickness:2px}
+code{font-family:var(--mono);font-size:.86em;overflow-wrap:anywhere}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:absolute;left:-9999px;top:.5rem}
+.skip:focus{left:.5rem;background:var(--ink);color:var(--paper);padding:.5rem 1rem;z-index:5}
+.kicker{font:700 .76rem/1.3 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0}
+.small{font-size:.9rem;color:var(--muted)}
+.masthead{border-bottom:4px double var(--ink);padding:2rem 0 1.25rem}
+.dek{font-size:clamp(1.1rem,2.2vw,1.3rem);color:var(--muted);margin:0}
+.exhibit{padding:2.75rem 0;border-bottom:1px solid var(--rule)}
+.btn{font:600 1rem/1.2 var(--sans);padding:.7rem 1.1rem;border:2px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer;border-radius:2px}
+.btn:hover{background:#3a332b}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.ghost:hover{background:var(--paper-2)}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}
+
+.jump{display:flex;flex-wrap:wrap;gap:.45rem 1.4rem;margin-top:1rem;font:600 .94rem/1.5 var(--sans)}
+.primer{padding:1.5rem 0 2rem;border-bottom:1px solid var(--rule)}
+.primer h2{font-size:1.1rem;font-family:var(--sans);text-transform:uppercase;letter-spacing:.1em;margin-bottom:.6rem}
+.tabs{display:flex;flex-wrap:wrap;gap:.25rem;border-bottom:2px solid var(--ink)}
+[role=tab]{font:600 .95rem/1.2 var(--sans);background:transparent;color:var(--ink);border:2px solid transparent;border-bottom:0;padding:.65rem .9rem;cursor:pointer;border-radius:3px 3px 0 0}
+[role=tab]:hover{background:var(--paper-2)}
+[role=tab][aria-selected=true]{background:var(--ink);color:var(--paper)}
+[role=tab] span{color:var(--accent);margin-right:.35rem}
+[role=tab][aria-selected=true] span{color:#f0b9a8}
+[role=tabpanel]{padding:1.1rem 0 0;min-height:11rem}
+.big{font-size:clamp(1.3rem,3vw,1.6rem);font-weight:700;margin:0 0 .4rem}
+.envs{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1rem;margin-top:.75rem;font-family:var(--sans);font-size:.92rem}
+.envs>div{border:1px solid var(--ink);padding:.75rem;background:var(--card)}
+.dots{display:flex;flex-wrap:wrap;gap:3px;margin-top:.5rem}
+.dots span{width:9px;height:9px;background:var(--c-sp)}
+.dots.th span{background:var(--c-th)}
+
+.stamp{display:inline-block;font:700 .74rem/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);border:2px solid var(--accent);padding:.3rem .55rem;transform:rotate(-1.2deg);margin:0 0 .75rem}
+.lead{background:var(--paper-2);border-left:4px solid var(--ink);padding:1rem 1.25rem;margin:1.25rem 0;max-width:none}
+.lead p{margin:.2rem 0}
+.lead q{font-style:italic}
+.rec-head,.records dl{display:grid;grid-template-columns:6rem 5.4rem minmax(7rem,1.1fr) minmax(8rem,1.1fr) minmax(9rem,1.3fr) 5.2rem;gap:.2rem .9rem}
+.rec-head{font:700 .7rem/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:.4rem .5rem;border-bottom:2px solid var(--ink)}
+.records{list-style:none;margin:0;padding:0;font-family:var(--mono);font-size:.84rem;line-height:1.45}
+.records li{max-width:none;border-bottom:1px solid var(--rule);padding:.55rem .5rem}
+.records dl{margin:0}
+.records dd{margin:0;overflow-wrap:anywhere}
+.records .det{grid-column:2/-1;color:var(--muted)}
+.records .rid{font-weight:700}
+.ok{color:var(--c-th);font-weight:700}
+.no{color:var(--accent);font-weight:700}
+.records li.picked{background:#fbf0c8;box-shadow:inset 0 0 0 2px var(--ink)}
+.records li.keyed{box-shadow:inset 5px 0 0 var(--c-th)}
+.records li.picked.keyed{box-shadow:inset 5px 0 0 var(--c-th),inset 0 0 0 2px var(--ink)}
+.flag{display:none;font:700 .68rem/1 var(--sans);text-transform:uppercase;letter-spacing:.06em;color:var(--c-th);margin-top:.25rem}
+.keyed .flag{display:block}
+@media (min-width:48rem){.records dt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+@media (max-width:47.99rem){
+  .rec-head{display:none}
+  .records dl{grid-template-columns:1fr 1fr;gap:.35rem .9rem}
+  .records dt{font:700 .66rem/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .records .det{grid-column:1/-1}
+}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));gap:1rem;margin-top:1.5rem}
+fieldset{border:2px solid var(--ink);background:var(--card);padding:.9rem 1.1rem 1rem;margin:0;min-width:0}
+legend{font-weight:700;padding:0 .4rem;font-size:1.05rem}
+.opt{display:flex;gap:.65rem;align-items:flex-start;padding:.4rem .3rem;border-radius:2px;cursor:pointer}
+.opt:hover{background:var(--paper-2)}
+.opt input{width:1.15rem;height:1.15rem;margin:.2rem 0 0;accent-color:var(--ink);flex:none}
+.opt code{font-size:.9rem}
+.mapnote{font-size:.95rem;color:var(--muted);margin-top:1.25rem}
+.verdict{border:2px solid var(--ink);background:var(--card);padding:1.25rem 1.25rem .5rem;margin-top:1.5rem}
+.verdict:focus{outline:3px solid var(--focus);outline-offset:3px}
+.verdict h3{margin-top:0}
+.sheet{border-collapse:collapse;width:100%;max-width:42rem;font:.95rem/1.4 var(--sans)}
+.sheet th,.sheet td{border-bottom:1px solid var(--rule);padding:.5rem .4rem;text-align:left;vertical-align:top}
+.sheet thead th{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--ink)}
+.sheet tfoot th,.sheet tfoot td{border-bottom:0;font-weight:700;font-size:1.05rem}
+.pts{text-align:right!important;white-space:nowrap;font-variant-numeric:tabular-nums}
+.partial{display:flex;gap:4px;margin:.9rem 0 .2rem;max-width:20rem}
+.partial span{flex:1;height:.8rem;border:2px solid var(--ink)}
+.partial span.on{background:var(--c-th)}
+.claim{border-left:4px solid var(--accent);padding:.2rem 0 .2rem 1rem;margin:.5rem 0 1rem}
+.claim blockquote{margin:0 0 .5rem;font-style:italic}
+
+.loop{list-style:none;counter-reset:step;padding:0;margin:1.25rem 0 .5rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(11.5rem,1fr));gap:1.1rem}
+.loop li{counter-increment:step;border-top:3px solid var(--ink);padding-top:.4rem}
+.loop li::before{content:counter(step);display:block;font:700 2rem/1 var(--serif);color:var(--accent)}
+.loop h3{margin:.35rem 0 .3rem;font-size:1.1rem}
+.loop p{margin:.3rem 0;font-size:.97rem}
+.eg{font:.8rem/1.45 var(--mono);background:var(--paper-2);padding:.45rem .6rem;border-left:3px solid var(--rule)}
+.eg b{font-family:var(--sans);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block}
+.calls{margin:2rem 0 0;border:1px solid var(--ink);padding:1rem;background:var(--card)}
+.calls figcaption{margin-bottom:.8rem}
+.calls-body{display:grid;grid-template-columns:minmax(9rem,14rem) 1fr;gap:1rem;align-items:stretch;font-family:var(--sans);font-size:.9rem}
+.evbox{border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;text-align:center;padding:.75rem;background:var(--paper-2);font-weight:600}
+.calllist{list-style:none;margin:0;padding:0;display:grid;gap:.3rem}
+.calllist li{border-left:3px solid var(--c-cc);padding:.2rem .6rem;background:var(--paper)}
+@media (max-width:36rem){.calls-body{grid-template-columns:1fr}}
+
+.defs{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:1rem;margin:1rem 0}
+.defs div{border-top:3px solid var(--ink);padding-top:.4rem}
+.defs dt{font-weight:700;font-size:1.1rem}
+.defs dd{margin:.2rem 0 0}
+.bars{margin:1.5rem 0;padding:0}
+.barrow{display:grid;grid-template-columns:10rem 1fr;gap:.4rem 1rem;align-items:center;margin:.9rem 0}
+.barrow .lab{font:600 .9rem/1.3 var(--sans)}
+.stack{display:flex;height:2.4rem;border:2px solid var(--ink);background:var(--paper-2)}
+.seg{display:block;height:100%;opacity:.42}
+.seg.hot{opacity:1}
+.barnote{grid-column:2;font:.88rem/1.4 var(--sans);color:var(--muted);margin:0}
+.barnote strong{color:var(--accent)}
+@media (max-width:36rem){.barrow{grid-template-columns:1fr}.barnote{grid-column:1}}
+.table-wrap{overflow-x:auto;margin:1rem 0}
+.data{border-collapse:collapse;width:100%;min-width:34rem;font:.93rem/1.4 var(--sans)}
+.data th,.data td{padding:.5rem .55rem;border-bottom:1px solid var(--rule);text-align:left}
+.data thead th{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--ink)}
+.data td.n,.data th.n{text-align:right;font-variant-numeric:tabular-nums}
+.data tfoot th,.data tfoot td{font-weight:700;border-bottom:0;border-top:2px solid var(--ink)}
+.data tr.hot th,.data tr.hot td{background:#f5e1da}
+.sw{display:inline-block;width:.8rem;height:.8rem;margin-right:.45rem;vertical-align:-.05rem}
+.whatif{margin-top:1.5rem}
+.whatif label{display:block;font:600 .92rem/1.3 var(--sans);margin-top:.6rem}
+.whatif input[type=range]{width:100%;max-width:26rem;accent-color:var(--ink)}
+.whatif output{font-variant-numeric:tabular-nums;color:var(--accent)}
+.whatif .res{font-family:var(--sans);font-size:1.05rem;margin:.9rem 0 .3rem}
+
+.filters{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-end;padding:1rem;background:var(--paper-2);border:1px solid var(--rule);margin:1.25rem 0 .5rem}
+.filters label{display:block;font:700 .74rem/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;margin-bottom:.3rem}
+.filters input,.filters select{font:1rem/1.2 var(--sans);padding:.55rem .6rem;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:2px;width:100%}
+.filters>div{flex:1 1 14rem}
+.filters .btn{flex:none}
+.count{font:600 .95rem/1.4 var(--sans);margin:.5rem 0 0}
+.group{max-width:52rem}
+.group h3{display:flex;align-items:center;flex-wrap:wrap;gap:.2rem .6rem;font-size:1.4rem;border-bottom:2px solid var(--ink);padding-bottom:.35rem;margin-top:2.25rem}
+.group h3 .sw{width:1rem;height:1rem;margin:0}
+.gmeta{font:600 .88rem/1.4 var(--sans);color:var(--muted);margin:.4rem 0 .2rem}
+.about{margin:.2rem 0 .6rem}
+.cases{list-style:none;margin:0;padding:0}
+.cases>li{border-bottom:1px solid var(--rule);max-width:none}
+summary{display:grid;grid-template-columns:1.2rem 1fr auto;gap:.6rem;align-items:baseline;padding:.6rem .3rem;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";font:700 1.1rem/1 var(--sans);color:var(--accent)}
+details[open]>summary::before{content:"\2013"}
+summary:hover{background:var(--paper-2)}
+.cq{font:600 .82rem/1.2 var(--sans);white-space:nowrap;display:flex;align-items:center;gap:.5rem;color:var(--muted)}
+.meter{display:inline-block;width:4rem;height:.45rem;background:var(--paper-2);border:1px solid var(--rule)}
+.meter i{display:block;height:100%;background:var(--c)}
+.cdetail{margin:0 0 .5rem 1.8rem;font:.92rem/1.45 var(--sans);padding:.25rem 0 .75rem}
+.cdetail div{display:grid;grid-template-columns:11rem 1fr;gap:.2rem 1rem;padding:.3rem 0;border-top:1px dotted var(--rule)}
+.cdetail dt{font-weight:700;color:var(--muted)}
+.cdetail dd{margin:0}
+.withheld{font:italic .88rem/1.4 var(--sans);color:var(--muted);margin:0 0 1rem 1.8rem}
+@media (max-width:36rem){.cdetail{margin-left:.3rem}.cdetail div{grid-template-columns:1fr}.withheld{margin-left:.3rem}.cq .u{display:none}}
+
+.sources{padding-left:1.25rem}
+.sources li{margin:.9rem 0}
+.sources a{font-weight:700}
+.sources p{margin:.2rem 0}
+footer{padding:2rem 0 3rem;font-size:.95rem;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+html{scroll-behavior:smooth}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="wrap">
+    <p class="kicker">Cisco Sec-ACE · Defense</p>
+    <h1>The Defense Casebook</h1>
+    <p class="dek">37 investigations and 325 scored questions. Search the evidence, identify what changed, and see how Cisco grades each answer.</p>
+    <nav class="jump" aria-label="Explore the benchmark">
+      <a href="#practice">Try an investigation</a><a href="#catalog">Browse 37 cases</a><a href="#weight">Explore scoring</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="primer" aria-labelledby="primer-h">
+    <div class="wrap">
+      <h2 id="primer-h">How the evaluation works</h2>
+      <div class="tabs" role="tablist" aria-label="How the evaluation works">
+        <button role="tab" id="t-evidence" aria-controls="p-evidence" aria-selected="true">The evidence</button>
+        <button role="tab" id="t-agent" aria-controls="p-agent" aria-selected="false" tabindex="-1">What the agent does</button>
+        <button role="tab" id="t-unit" aria-controls="p-unit" aria-selected="false" tabindex="-1">Unit of grading</button>
+        <button role="tab" id="t-env" aria-controls="p-env" aria-selected="false" tabindex="-1">Environment vs question</button>
+      </div>
+      <div role="tabpanel" id="p-evidence" aria-labelledby="t-evidence" tabindex="0">
+        <p class="big">A fixed set of recorded security data.</p>
+        <p>The release includes Windows event logs, network records and phishing data. In 34 cases the model inspects files offline. In three cases it searches historical records through a running Splunk service.</p>
+      </div>
+      <div role="tabpanel" id="p-agent" aria-labelledby="t-agent" tabindex="0" hidden>
+        <p class="big">It investigates, then answers.</p>
+        <p>The agent reads a question, asks for searches over the evidence, reads the records that come back, searches again if it needs to, and submits a short answer. <a href="#loop">See the loop</a>.</p>
+      </div>
+      <div role="tabpanel" id="p-unit" aria-labelledby="t-unit" tabindex="0" hidden>
+        <p class="big">Each question earns its own point.</p>
+        <p>Cisco counts correct answers across all 325 scored questions. A case is a container, so when questions are pooled a 58-question case weighs about 19 times as much as a 3-question one. <a href="#weight">See what that does to the headline</a>.</p>
+      </div>
+      <div role="tabpanel" id="p-env" aria-labelledby="t-env" tabindex="0" hidden>
+        <p class="big">An environment holds many questions.</p>
+        <p>The environment is the case: its evidence, its search tools and the setup they run in. A question is one prompt asked inside it, with one expected answer.</p>
+        <div class="envs">
+          <div><strong>BOTS v3</strong>: one environment, <span id="n-big"></span> questions<span class="dots" id="dots-big" aria-hidden="true"></span></div>
+          <div><strong>Access to Microphone Device</strong>: one environment, <span id="n-small"></span> questions<span class="dots th" id="dots-small" aria-hidden="true"></span></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="exhibit" id="practice" aria-labelledby="practice-h">
+    <div class="wrap">
+      <p class="kicker">Practice case</p>
+      <h2 id="practice-h">Did the ledger bucket change?</h2>
+      <p class="stamp">Fictional practice case</p>
+      <p>Inspect six audit records from Larkspur Freight and answer two questions. Each correct answer earns one point.</p>
+
+      <div class="lead">
+        <p><strong>Lead</strong>, on-call channel, Tue 14 May, 23:40</p>
+        <p><q>Alerts say someone tried to change access on the ledger buckets around 22:00. Did anything actually change, and can you show me the record?</q></p>
+      </div>
+
+      <h3 id="records-h">Cloud audit log, 14 May (UTC)</h3>
+      <div class="rec-head" aria-hidden="true"><span>Record</span><span>Time</span><span>Actor</span><span>Action</span><span>Resource</span><span>Result</span></div>
+      <ol class="records" id="records" aria-labelledby="records-h"></ol>
+
+      <form id="drill" novalidate>
+        <div class="qgrid">
+          <fieldset>
+            <legend>Q1 · Which resource had its access policy changed?</legend>
+            <label class="opt"><input type="radio" name="q1" value="bucket/ledger-archive"><code>bucket/ledger-archive</code></label>
+            <label class="opt"><input type="radio" name="q1" value="bucket/ledger-exports"><code>bucket/ledger-exports</code></label>
+            <label class="opt"><input type="radio" name="q1" value="role/release-admin"><code>role/release-admin</code></label>
+            <label class="opt"><input type="radio" name="q1" value="none">Nothing changed</label>
+          </fieldset>
+          <fieldset>
+            <legend>Q2 · Which record establishes that change?</legend>
+            <label class="opt"><input type="radio" name="q2" value="AUD-0413"><code>AUD-0413</code> 22:04:58</label>
+            <label class="opt"><input type="radio" name="q2" value="AUD-0414"><code>AUD-0414</code> 22:06:30</label>
+            <label class="opt"><input type="radio" name="q2" value="AUD-0415"><code>AUD-0415</code> 22:07:12</label>
+            <label class="opt"><input type="radio" name="q2" value="AUD-0416"><code>AUD-0416</code> 22:09:40</label>
+          </fieldset>
+        </div>
+        <div class="actions">
+          <button class="btn" type="submit">Submit to the grader</button>
+          <button class="btn ghost" type="button" id="half">Show a half-credit answer</button>
+          <button class="btn ghost" type="reset">Replay</button>
+        </div>
+      </form>
+      <p class="mapnote">How this maps to the benchmark: Cisco's official score is per-question correctness. In this teaching example, citing the evidence is its own question (Q2), so you can watch evidence earn or lose a point.</p>
+
+      <div class="verdict" id="verdict" role="region" aria-label="Grader's sheet" tabindex="-1" hidden></div>
+    </div>
+  </section>
+
+  <section class="exhibit" id="loop" aria-labelledby="loop-h">
+    <div class="wrap">
+      <h2 id="loop-h">What happens during one question</h2>
+      <p>The same five steps run for every question. The grey examples use the invented practice case, not benchmark data.</p>
+      <ol class="loop">
+        <li>
+          <h3>Prompt plus evidence</h3>
+          <p>The agent gets one question and access to the case's evidence.</p>
+          <p class="eg"><b>Practice example</b>Q1 + six audit records</p>
+        </li>
+        <li>
+          <h3>Model asks for a search</h3>
+          <p>It decides what to look for and requests a search.</p>
+          <p class="eg"><b>Practice example</b>action = SetAccessPolicy</p>
+        </li>
+        <li>
+          <h3>Tools return records</h3>
+          <p>Matching records come back. Steps 2 and 3 repeat as often as the agent needs.</p>
+          <p class="eg"><b>Practice example</b>AUD-0413 Denied<br>AUD-0415 Success</p>
+        </li>
+        <li>
+          <h3>Model submits</h3>
+          <p>It commits to one short answer.</p>
+          <p class="eg"><b>Practice example</b>bucket/ledger-exports</p>
+        </li>
+        <li>
+          <h3>Grader checks</h3>
+          <p>The answer is compared with the expected one: correct or not. Some official cases ask for a detection query instead; the grader runs it on stored events and checks what it returns.</p>
+        </li>
+      </ol>
+      <figure class="calls">
+        <figcaption><strong>One case, separate calls.</strong> Some multi-question cases give each question its own agent call on the same evidence. APT29 Day 1 is one of them: 6 questions, 6 separate runs of the loop, one shared evidence set.</figcaption>
+        <div class="calls-body">
+          <div class="evbox">APT29 Day 1 evidence<br>(one set)</div>
+          <ol class="calllist" aria-label="Six separate agent calls">
+            <li>Question 1 · own agent call · own answer</li>
+            <li>Question 2 · own agent call · own answer</li>
+            <li>Question 3 · own agent call · own answer</li>
+            <li>Question 4 · own agent call · own answer</li>
+            <li>Question 5 · own agent call · own answer</li>
+            <li>Question 6 · own agent call · own answer</li>
+          </ol>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="exhibit" id="weight" aria-labelledby="weight-h">
+    <div class="wrap">
+      <h2 id="weight-h">Why three cases carry about 42% of the headline</h2>
+      <p>There are two reasonable ways to average over this subset, and they disagree.</p>
+      <dl class="defs">
+        <div><dt>Question-weighted</dt><dd>Pool all 325 scored questions; each is worth 1/325. Per-question correctness pooled across the subset gives this average. Big cases weigh more.</dd></div>
+        <div><dt>Case-weighted</dt><dd>Score each case first, then average the 37 case scores; each case is worth 1/37 however many questions it holds.</dd></div>
+      </dl>
+      <figure class="bars" aria-labelledby="bars-cap">
+        <div class="barrow">
+          <span class="lab">Weight by question<br>325 scored questions</span>
+          <div class="stack" id="bar-q" aria-hidden="true"></div>
+          <p class="barnote" id="note-q"></p>
+        </div>
+        <div class="barrow">
+          <span class="lab">Weight by case<br>37 cases</span>
+          <div class="stack" id="bar-c" aria-hidden="true"></div>
+          <p class="barnote" id="note-c"></p>
+        </div>
+        <figcaption id="bars-cap" class="small">Splunk BOTS is the solid segment at the left of each bar; the faded segments are the other four sources, in the order of the table below.</figcaption>
+      </figure>
+      <div class="table-wrap" role="region" aria-labelledby="src-table-cap" tabindex="0">
+        <table class="data">
+          <caption id="src-table-cap" class="sr-only">Cases and scored questions by source, with share of each weighting</caption>
+          <thead><tr><th scope="col">Source</th><th scope="col">Evidence</th><th scope="col" class="n">Cases</th><th scope="col" class="n">Scored questions</th><th scope="col" class="n">Share of questions</th><th scope="col" class="n">Share of cases</th></tr></thead>
+          <tbody id="src-body"></tbody>
+          <tfoot id="src-foot"></tfoot>
+        </table>
+      </div>
+      <p>The OTRF Threat Hunter catalog lists 99 question entries; one, a detection-query entry in the SAM Registry Hive Handle Request case, is excluded from scoring, which leaves 98.</p>
+
+      <fieldset class="whatif">
+        <legend>Try it with hypothetical accuracy, not a result</legend>
+        <label for="acc-s">Share of Splunk questions answered correctly: <output id="out-s" for="acc-s"></output></label>
+        <input type="range" id="acc-s" min="0" max="100" step="5" value="20">
+        <label for="acc-o">Share of all other questions answered correctly: <output id="out-o" for="acc-o"></output></label>
+        <input type="range" id="acc-o" min="0" max="100" step="5" value="80">
+        <p class="res" aria-live="polite">Question-weighted: <strong id="res-q"></strong> · Case-weighted: <strong id="res-c"></strong></p>
+        <p class="small">Assumes every case within each group scores the same; real case scores vary. Move the Splunk slider and watch the question-weighted number swing far more.</p>
+      </fieldset>
+    </div>
+  </section>
+
+  <section class="exhibit" id="catalog" aria-labelledby="catalog-h">
+    <div class="wrap">
+      <h2 id="catalog-h">All <span id="cat-cases"></span> cases, <span id="cat-q"></span> scored questions</h2>
+      <p>Browse all 37 public Defense cases. Open a title to see its evidence type, question count and share of the benchmark score.</p>
+      <p><strong>A real task from BOTS v3.</strong> The analyst knows an employee made a storage bucket public. Two questions ask which bucket changed and which API event recorded the change. The agent can search the indexed records to establish both. <a href="https://github.com/cisco-foundation-ai/Sec-ACE/blob/42492585352c91c528fed11d6b99a0b3e963ed29/environments/splunk-bots/docs/botsv3_questions.md">Original Splunk questions and answer reference</a>.</p>
+      <p>Cases can share a source and even a campaign: APT29 Day 1 and Day 2 are stages of one evaluation, and BOTS v2 and v3 share a fictional company. Read 37 as 37 graded packages, not 37 independent attacks.</p>
+      <form class="filters" id="filters" role="search" aria-label="Filter cases">
+        <div>
+          <label for="f-text">Filter by name or source</label>
+          <input id="f-text" type="search" placeholder="e.g. WMI, LSASS, splunk" autocomplete="off">
+        </div>
+        <div>
+          <label for="f-source">Source</label>
+          <select id="f-source"><option value="">All sources</option></select>
+        </div>
+        <button class="btn ghost" type="reset">Clear</button>
+      </form>
+      <p class="count" id="count" aria-live="polite"></p>
+      <div id="groups"></div>
+    </div>
+  </section>
+
+  <section class="exhibit" id="sources" aria-labelledby="sources-h">
+    <div class="wrap">
+      <h2 id="sources-h">Sources</h2>
+      <ol class="sources">
+        <li>
+          <a href="https://cisco-foundation-ai.github.io/sec-ace/#dataset">Sec-ACE project page, Dataset section</a>
+          <p>Cisco's own overview of the benchmark: what the dataset contains and how its cases are organized.</p>
+        </li>
+        <li>
+          <a href="https://github.com/cisco-foundation-ai/Sec-ACE/blob/42492585352c91c528fed11d6b99a0b3e963ed29/leaderboard/subsets/DEFENSE.md">DEFENSE leaderboard subset, GitHub (pinned commit 4249258)</a>
+          <p>The definition of the Defense subset used on the leaderboard: which cases it includes and how it is counted.</p>
+        </li>
+        <li>
+          <a href="https://huggingface.co/datasets/fdtn-ai/Sec-ACE-release-dataset/tree/2760e51fab39e7d29df5f0bc6278ccaaec72f7b2">Sec-ACE release dataset, Hugging Face (pinned revision 2760e51)</a>
+          <p>The published dataset files and folder layout, where the case IDs used in this catalog come from.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+
+
+<script type="application/json" id="case-data">
+[
+{"id":"defense/OTRFCompoundChains/otrf-apt29-day1","name":"APT29 Evals Day 1 — Initial Access through Persistence","question_entries":6},
+{"id":"defense/OTRFCompoundChains/otrf-apt29-day2","name":"APT29 Evals Day 2 — Lateral Movement and Exfiltration","question_entries":6},
+{"id":"defense/OTRFCompoundChains/otrf-golden-saml-adfs","name":"Golden SAML ADFS Mail Access Attack","question_entries":4},
+{"id":"defense/OTRFCompoundChains/otrf-log4shell-attack","name":"Log4Shell (CVE-2021-44228) Full Attack Chain","question_entries":5},
+{"id":"defense/OTRFCompoundChains/otrf-lsass-mimikatz-dump","name":"LSASS Credential Dump (Mimikatz) — Campaign 01","question_entries":5},
+{"id":"defense/OTRFCompoundChains/otrf-windows-apt3-emulation","name":"APT3 (Gothic Panda) ATT&CK Evaluation Emulation","question_entries":5},
+{"id":"defense/OTRFThreatHunter/thp-access-to-microphone-device","name":"Access to Microphone Device","question_entries":3},
+{"id":"defense/OTRFThreatHunter/thp-active-directory-object-access-via-replication-services","name":"Active Directory Object Access via Replication Services","question_entries":3},
+{"id":"defense/OTRFThreatHunter/thp-active-directory-root-domain-modification-for-replication-services","name":"Active Directory Root Domain Modification for Replication Services","question_entries":3},
+{"id":"defense/OTRFThreatHunter/thp-alternate-powershell-hosts","name":"Alternate PowerShell Hosts","question_entries":3},
+{"id":"defense/OTRFThreatHunter/thp-dll-process-injection-via-createremotethread-and-loadlibrary","name":"DLL Process Injection via CreateRemoteThread and LoadLibrary","question_entries":4},
+{"id":"defense/OTRFThreatHunter/thp-domain-dpapi-backup-key-extraction","name":"Domain DPAPI Backup Key Extraction","question_entries":3},
+{"id":"defense/OTRFThreatHunter/thp-local-powershell-execution","name":"Local PowerShell Execution","question_entries":5},
+{"id":"defense/OTRFThreatHunter/thp-lsass-memory-read-access","name":"LSASS Memory Read Access","question_entries":6},
+{"id":"defense/OTRFThreatHunter/thp-powershell-remote-session","name":"PowerShell Remote Session","question_entries":7},
+{"id":"defense/OTRFThreatHunter/thp-registry-modification-for-extended-netntlm-downgrade","name":"Registry Modification for Extended NetNTLM Downgrade","question_entries":3},
+{"id":"defense/OTRFThreatHunter/thp-registry-modification-to-enable-remote-desktop-conections","name":"Registry Modification to Enable Remote Desktop Conections","question_entries":3},
+{"id":"defense/OTRFThreatHunter/thp-remote-dcom-iertutil-dll-hijack","name":"Remote DCOM IErtUtil DLL Hijack","question_entries":3},
+{"id":"defense/OTRFThreatHunter/thp-remote-interactive-task-manager-lsass-dump","name":"Remote Interactive Task Manager LSASS Dump","question_entries":5},
+{"id":"defense/OTRFThreatHunter/thp-remote-service-control-manager-handle","name":"Remote Service Control Manager Handle","question_entries":5},
+{"id":"defense/OTRFThreatHunter/thp-remote-service-creation","name":"Remote Service creation","question_entries":3},
+{"id":"defense/OTRFThreatHunter/thp-remote-wmi-activescripteventconsumers","name":"Remote WMI ActiveScriptEventConsumers","question_entries":6},
+{"id":"defense/OTRFThreatHunter/thp-remote-wmi-wbemcomn-dll-hijack","name":"Remote WMI Wbemcomn DLL Hijack","question_entries":3},
+{"id":"defense/OTRFThreatHunter/thp-sam-registry-hive-handle-request","name":"SAM Registry Hive Handle Request","question_entries":3},
+{"id":"defense/OTRFThreatHunter/thp-service-creation","name":"Service Creation","question_entries":3},
+{"id":"defense/OTRFThreatHunter/thp-smb-create-remote-file","name":"SMB Create Remote File","question_entries":3},
+{"id":"defense/OTRFThreatHunter/thp-syskey-registry-keys-access","name":"SysKey Registry Keys Access","question_entries":3},
+{"id":"defense/OTRFThreatHunter/thp-wdigest-downgrade","name":"WDigest Downgrade","question_entries":3},
+{"id":"defense/OTRFThreatHunter/thp-wmi-eventing","name":"WMI Eventing","question_entries":3},
+{"id":"defense/OTRFThreatHunter/thp-wmi-module-load","name":"WMI Module Load","question_entries":3},
+{"id":"defense/OTRFThreatHunter/thp-wmi-win32_process-class-and-create-method-for-remote-execution","name":"WMI Win32_Process Class and Create Method for Remote Execution","question_entries":5},
+{"id":"defense/OTRFThreatHunter/thp-wuauclt-createremotethread-execution","name":"Wuauclt CreateRemoteThread Execution","question_entries":5},
+{"id":"defense/splunk-bots/botsv1","name":"BOTS v1: Wayne Enterprises — 2016","question_entries":29},
+{"id":"defense/splunk-bots/botsv2","name":"BOTS v2: Frothly Brewery — 2017","question_entries":49},
+{"id":"defense/splunk-bots/botsv3","name":"BOTS v3: Frothly + AWS — 2018","question_entries":58},
+{"id":"defense/network-ids","name":"SOC Analyst: Network Intrusion Detection","question_entries":30},
+{"id":"defense/phishing-investigation","name":"SOC Analyst: Phishing Email Triage","question_entries":30}
+]
+</script>
+<script>
+const UNSCORED_ENTRIES = {"defense/OTRFThreatHunter/thp-sam-registry-hive-handle-request": 1};
+
+const SOURCES = {
+  "OTRFThreatHunter": {
+    label: "OTRF Threat Hunter",
+    color: "var(--c-th)",
+    splunk: false,
+    about: "Short hunts named after Threat Hunter Playbook entries from the Open Threat Research Forge (OTRF). Each centers on one attacker technique in recorded event data."
+  },
+  "OTRFCompoundChains": {
+    label: "OTRF Compound Chains",
+    color: "var(--c-cc)",
+    splunk: false,
+    about: "Multi-step attack chains built on OTRF data. Questions follow a campaign from stage to stage, so one chain can span several techniques."
+  },
+  "splunk-bots": {
+    label: "Splunk BOTS",
+    color: "var(--c-sp)",
+    splunk: true,
+    about: "Boss of the SOC, Splunk's capture-the-flag datasets about incidents at fictional organizations. The only cases searched through a running Splunk, and the largest by question count."
+  },
+  "network-ids": {
+    label: "Network IDS",
+    color: "var(--c-ni)",
+    splunk: false,
+    about: "A single SOC-analyst case built around network intrusion detection."
+  },
+  "phishing-investigation": {
+    label: "Phishing investigation",
+    color: "var(--c-ph)",
+    splunk: false,
+    about: "A single SOC-analyst case built around triaging phishing email."
+  }
+};
+const ORDER = ["OTRFThreatHunter", "OTRFCompoundChains", "splunk-bots", "network-ids", "phishing-investigation"];
+const BAR_ORDER = ["splunk-bots", "OTRFThreatHunter", "OTRFCompoundChains", "network-ids", "phishing-investigation"];
+
+const NOTES = {
+  "defense/OTRFThreatHunter/thp-sam-registry-hive-handle-request": "The catalog lists 3 question entries. One is a detection-query entry that is excluded from scoring, so 2 count.",
+  "defense/OTRFCompoundChains/otrf-apt29-day1": "Each of its 6 questions is run as a separate agent call on the same evidence. Shares the APT29 evaluation campaign with Day 2.",
+  "defense/OTRFCompoundChains/otrf-apt29-day2": "Same APT29 evaluation campaign as Day 1, at a later stage; not a separate attack.",
+  "defense/splunk-bots/botsv2": "Same fictional company, Frothly, as BOTS v3.",
+  "defense/splunk-bots/botsv3": "Same fictional company, Frothly, as BOTS v2, with AWS data added."
+};
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;"}[c]));
+const pct = x => (x * 100).toFixed(1) + "%";
+const $ = id => document.getElementById(id);
+
+const rows = JSON.parse($("case-data").textContent).map(c => ({
+  id: c.id,
+  name: c.name,
+  entries: c.question_entries,
+  source: c.id.split("/")[1],
+  scored: c.question_entries - (UNSCORED_ENTRIES[c.id] || 0)
+}));
+const totalQ = rows.reduce((a, r) => a + r.scored, 0);
+const totalC = rows.length;
+const maxQ = Math.max(...rows.map(r => r.scored));
+const agg = Object.fromEntries(ORDER.map(k => {
+  const list = rows.filter(r => r.source === k);
+  return [k, {cases: list.length, q: list.reduce((a, r) => a + r.scored, 0)}];
+}));
+
+const tabs = [...document.querySelectorAll("[role=tab]")];
+function selectTab(tab) {
+  tabs.forEach(t => {
+    const on = t === tab;
+    t.setAttribute("aria-selected", on);
+    t.tabIndex = on ? 0 : -1;
+    $(t.getAttribute("aria-controls")).hidden = !on;
+  });
+}
+tabs.forEach((t, i) => {
+  t.addEventListener("click", () => selectTab(t));
+  t.addEventListener("keydown", e => {
+    const step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key];
+    let next = null;
+    if (step) next = tabs[(i + step + tabs.length) % tabs.length];
+    if (e.key === "Home") next = tabs[0];
+    if (e.key === "End") next = tabs[tabs.length - 1];
+    if (next) { e.preventDefault(); selectTab(next); next.focus(); }
+  });
+});
+const big = rows.find(r => r.id === "defense/splunk-bots/botsv3");
+const small = rows.find(r => r.id === "defense/OTRFThreatHunter/thp-access-to-microphone-device");
+$("n-big").textContent = big.scored;
+$("n-small").textContent = small.scored;
+$("dots-big").innerHTML = "<span></span>".repeat(big.scored);
+$("dots-small").innerHTML = "<span></span>".repeat(small.scored);
+
+const RECORDS = [
+  ["AUD-0411", "21:58:40", "m.reyes", "ReadAccessPolicy", "bucket/ledger-exports", "Success", "read only"],
+  ["AUD-0412", "22:03:11", "j.okafor", "ReadAccessPolicy", "bucket/ledger-archive", "Success", "read only"],
+  ["AUD-0413", "22:04:58", "j.okafor", "SetAccessPolicy", "bucket/ledger-archive", "Denied", "requested grant: read → all-authenticated-users · reason: role analyst lacks policy write"],
+  ["AUD-0414", "22:06:30", "svc-deploy", "AssumeRole", "role/release-admin", "Success", "session rs-58c1 opened"],
+  ["AUD-0415", "22:07:12", "svc-deploy (as release-admin)", "SetAccessPolicy", "bucket/ledger-exports", "Success", "added grant: read → all-authenticated-users · session rs-58c1"],
+  ["AUD-0416", "22:09:40", "j.okafor", "ListObjects", "bucket/ledger-exports", "Success", "214 object keys listed"]
+];
+const FIELDS = ["Record", "Time", "Actor", "Action", "Resource", "Result"];
+$("records").innerHTML = RECORDS.map(r => `<li data-id="${r[0]}"><dl>${FIELDS.map((f, i) => {
+  const v = i === 5 ? `<span class="${r[5] === "Success" ? "ok" : "no"}">${r[5]}</span>` : esc(r[i]);
+  const extra = i === 0 ? `<span class="flag">Establishes the change</span>` : "";
+  return `<div${i === 0 ? ' class="rid"' : ""}><dt>${f}</dt><dd>${v}${extra}</dd></div>`;
+}).join("")}<div class="det"><dt>Detail</dt><dd>${esc(r[6])}</dd></div></dl></li>`).join("");
+
+const KEY = {q1: "bucket/ledger-exports", q2: "AUD-0415"};
+const FEEDBACK = {
+  q1: {
+    "bucket/ledger-archive": "AUD-0413 targeted ledger-archive, but its result is Denied. A refused request changes nothing.",
+    "role/release-admin": "AUD-0414 shows the deploy account taking on this role. Using a role is not changing its access.",
+    "none": "AUD-0415 is an access-policy change with result Success, so something did change."
+  },
+  q2: {
+    "AUD-0413": "The denied attempt. Same action, the same grant, a near-identical bucket name, but it proves only that a change was refused.",
+    "AUD-0414": "Shows the deploy account gaining the role that could make the change, not the change itself.",
+    "AUD-0416": "A listing of the bucket after the change. Aftermath, not the change."
+  }
+};
+const form = $("drill");
+const verdict = $("verdict");
+const recordItems = () => [...$("records").children];
+const markPicked = id => recordItems().forEach(li => li.classList.toggle("picked", li.dataset.id === id));
+const label = v => v === "" ? "No answer" : v === "none" ? "Nothing changed" : `<code>${esc(v)}</code>`;
+
+function grade() {
+  const a = {q1: form.elements.q1.value, q2: form.elements.q2.value};
+  const pts = {q1: +(a.q1 === KEY.q1), q2: +(a.q2 === KEY.q2)};
+  const total = pts.q1 + pts.q2;
+  const summary = total === 2
+    ? "Full credit. Both questions are correct, so the case earns 2 of 2."
+    : total === 1
+      ? "Partial credit. One question is right and one is not. Each question is graded on its own, so the case earns 1 of 2, or 50%."
+      : "No credit this time. Each question is graded on its own; getting either one right would have earned half.";
+  const notes = ["q1", "q2"].filter(q => !pts[q]).map(q =>
+    `<li><strong>${q.toUpperCase()}:</strong> ${a[q] === "" ? "No answer was submitted, which scores 0." : FEEDBACK[q][a[q]]}</li>`).join("");
+  const row = (q, name) => `<tr><th scope="row">${q.toUpperCase()} · ${name}</th><td>${label(a[q])}</td><td>${pts[q] ? "Correct" : "Not credited"}</td><td class="pts">${pts[q]} / 1</td></tr>`;
+  verdict.innerHTML = `
+    <h3>Grader's sheet</h3>
+    <table class="sheet">
+      <thead><tr><th scope="col">Question</th><th scope="col">Your answer</th><th scope="col">Mark</th><th scope="col" class="pts">Points</th></tr></thead>
+      <tbody>${row("q1", "resource")}${row("q2", "evidence")}</tbody>
+      <tfoot><tr><th scope="row" colspan="3">Case score</th><td class="pts">${total} / 2 · ${total * 50}%</td></tr></tfoot>
+    </table>
+    <div class="partial" aria-hidden="true"><span class="${pts.q1 ? "on" : ""}"></span><span class="${pts.q2 ? "on" : ""}"></span></div>
+    <p>${summary}</p>
+    ${notes ? `<ul>${notes}</ul>` : ""}
+    <h4>Why the keyed answer earns credit</h4>
+    <p><code>bucket/ledger-exports</code>, established by <code>AUD-0415</code>. It is the only access-policy change whose result is Success, and it names both the resource and the grant it added. <code>AUD-0413</code> asks for the same grant on a look-alike bucket but was denied, so nothing changed there. <code>AUD-0414</code> is a precondition and <code>AUD-0416</code> is aftermath.</p>
+    <h4>A stronger claim this evidence cannot establish</h4>
+    <div class="claim">
+      <blockquote><p>“j.okafor was refused at 22:04, so they switched to the deploy account and opened the exports bucket.”</p></blockquote>
+      <p>Every piece sits close together: j.okafor's denial, the same grant three minutes later, j.okafor listing the exports bucket afterwards. But <code>AUD-0415</code> attributes the change to svc-deploy in session rs-58c1, and no record links j.okafor to that session. The records establish what changed and when. They do not establish who was behind svc-deploy, or why.</p>
+    </div>
+    <div class="actions"><button class="btn ghost" type="button" id="replay2">Replay the case</button></div>`;
+  verdict.hidden = false;
+  recordItems().forEach(li => li.classList.toggle("keyed", li.dataset.id === KEY.q2));
+  $("replay2").addEventListener("click", () => form.reset());
+  verdict.focus();
+}
+
+form.addEventListener("change", e => { if (e.target.name === "q2") markPicked(e.target.value); });
+form.addEventListener("submit", e => { e.preventDefault(); grade(); });
+form.addEventListener("reset", () => {
+  verdict.hidden = true;
+  verdict.innerHTML = "";
+  markPicked(null);
+  recordItems().forEach(li => li.classList.remove("keyed"));
+  setTimeout(() => form.querySelector("input").focus());
+});
+$("half").addEventListener("click", () => {
+  form.elements.q1.value = KEY.q1;
+  form.elements.q2.value = "AUD-0413";
+  markPicked("AUD-0413");
+  grade();
+});
+
+const fillStack = (id, field, total) => {
+  $(id).innerHTML = BAR_ORDER.map(k => `<span class="seg${k === "splunk-bots" ? " hot" : ""}" style="width:${agg[k][field] / total * 100}%;background:${SOURCES[k].color}"></span>`).join("");
+};
+const sp = agg["splunk-bots"];
+fillStack("bar-q", "q", totalQ);
+fillStack("bar-c", "cases", totalC);
+$("note-q").innerHTML = `Splunk BOTS: <strong>${sp.q} of ${totalQ} questions = ${pct(sp.q / totalQ)}</strong> of a question-weighted headline.`;
+$("note-c").innerHTML = `Splunk BOTS: <strong>${sp.cases} of ${totalC} cases = ${pct(sp.cases / totalC)}</strong> of a case-weighted headline.`;
+$("src-body").innerHTML = ORDER.map(k => {
+  const s = SOURCES[k], g = agg[k];
+  return `<tr${s.splunk ? ' class="hot"' : ""}><th scope="row"><span class="sw" style="background:${s.color}" aria-hidden="true"></span>${s.label}</th><td>${s.splunk ? "Splunk" : "Offline"}</td><td class="n">${g.cases}</td><td class="n">${g.q}</td><td class="n">${pct(g.q / totalQ)}</td><td class="n">${pct(g.cases / totalC)}</td></tr>`;
+}).join("");
+$("src-foot").innerHTML = `<tr><th scope="row">All sources</th><td>${totalC - sp.cases} offline, ${sp.cases} Splunk</td><td class="n">${totalC}</td><td class="n">${totalQ}</td><td class="n">100%</td><td class="n">100%</td></tr>`;
+
+const accS = $("acc-s"), accO = $("acc-o");
+function whatIf() {
+  const x = accS.value / 100, y = accO.value / 100;
+  $("out-s").textContent = accS.value + "%";
+  $("out-o").textContent = accO.value + "%";
+  $("res-q").textContent = pct((sp.q * x + (totalQ - sp.q) * y) / totalQ);
+  $("res-c").textContent = pct((sp.cases * x + (totalC - sp.cases) * y) / totalC);
+}
+accS.addEventListener("input", whatIf);
+accO.addEventListener("input", whatIf);
+whatIf();
+
+$("cat-cases").textContent = totalC;
+$("cat-q").textContent = totalQ;
+$("f-source").insertAdjacentHTML("beforeend", ORDER.map(k => `<option value="${k}">${SOURCES[k].label}</option>`).join(""));
+
+const caseItem = r => {
+  const s = SOURCES[r.source];
+  const note = NOTES[r.id];
+  const text = [r.name, r.id, s.label, r.source].join(" ").toLowerCase();
+  return `<li data-text="${esc(text)}" data-scored="${r.scored}">
+    <details>
+      <summary><span>${esc(r.name)}</span><span class="cq"><span class="meter" aria-hidden="true"><i style="width:${r.scored / maxQ * 100}%"></i></span>${r.scored}<span class="u">&nbsp;questions</span><span class="sr-only"> scored questions</span></span></summary>
+      <dl class="cdetail">
+        <div><dt>Case ID</dt><dd><code>${esc(r.id)}</code></dd></div>
+        <div><dt>Source</dt><dd>${s.label}</dd></div>
+        <div><dt>Evidence</dt><dd>${s.splunk ? "Splunk: the agent searches a Splunk index of the BOTS data." : "Offline: stored evidence, no live service."}</dd></div>
+        <div><dt>Question entries listed</dt><dd>${r.entries}</dd></div>
+        <div><dt>Scored questions</dt><dd>${r.scored}</dd></div>
+        <div><dt>Weight</dt><dd>${pct(r.scored / totalQ)} of a question-weighted headline; ${pct(1 / totalC)} of a case-weighted one.</dd></div>
+        ${note ? `<div><dt>Note</dt><dd>${note}</dd></div>` : ""}
+      </dl>
+
+    </details>
+  </li>`;
+};
+$("groups").innerHTML = ORDER.map(k => {
+  const s = SOURCES[k], g = agg[k];
+  return `<section class="group" data-source="${k}" aria-labelledby="g-${k}" style="--c:${s.color}">
+    <h3 id="g-${k}"><span class="sw" style="background:${s.color}" aria-hidden="true"></span>${s.label}</h3>
+    <p class="gmeta">${g.cases} ${g.cases === 1 ? "case" : "cases"} · ${g.q} scored questions · ${s.splunk ? "Splunk" : "offline"}</p>
+    <p class="about">${s.about}</p>
+    <ul class="cases">${rows.filter(r => r.source === k).map(caseItem).join("")}</ul>
+  </section>`;
+}).join("");
+
+const fText = $("f-text"), fSource = $("f-source");
+function applyFilter() {
+  const q = fText.value.trim().toLowerCase();
+  const src = fSource.value;
+  let n = 0, m = 0;
+  document.querySelectorAll("#groups .group").forEach(g => {
+    let any = false;
+    g.querySelectorAll(".cases > li").forEach(li => {
+      const show = (!src || g.dataset.source === src) && li.dataset.text.includes(q);
+      li.hidden = !show;
+      if (show) { any = true; n++; m += +li.dataset.scored; }
+    });
+    g.hidden = !any;
+  });
+  $("count").textContent = n
+    ? `Showing ${n} of ${totalC} cases · ${m} of ${totalQ} scored questions`
+    : `No case matches. Clear the filter to see all ${totalC}.`;
+}
+fText.addEventListener("input", applyFilter);
+fSource.addEventListener("change", applyFilter);
+$("filters").addEventListener("submit", e => e.preventDefault());
+$("filters").addEventListener("reset", () => setTimeout(() => { applyFilter(); fText.focus(); }));
+applyFilter();
+</script>
+</body>
+</html>
