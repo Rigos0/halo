@@ -2,7 +2,9 @@
 
 Run Cisco’s APT29 Day 1 investigation on a CPU VM in the `era-compute` Modal workspace and `halo-competition` environment. Cisco grades six questions against recorded Windows events. Inference uses `openai/gpt-oss-120b` through OpenRouter. The pilot measures the evaluation setup before training.
 
-Open `explorer/index.html` in a browser. Press Enter to advance and the left arrow to go back. The terminal replay shows the system prompt excerpt, the available tools, selected commands and their output, and the graded answer for each question. The presentation works offline.
+Open `explorer/index.html` in a browser. Enter advances and the left arrow goes back. The walkthrough starts with Splunk BOTS v1 question 206, then replays selected commands from the six APT29 questions. Both examples work offline.
+
+The Splunk search, time range and field counts come from a published analyst walkthrough. The page reconstructs its two field summaries. We checked the IPv4 answer against Cisco’s question file. Only the APT29 section comes from our model run. [Destination IP screenshot](https://github.com/cisco-foundation-ai/Sec-ACE/blob/42492585352c91c528fed11d6b99a0b3e963ed29/environments/splunk-bots/docs/official_questions/botsv1/Screenshots/s2_smbip.png) · [Hostname screenshot](https://github.com/cisco-foundation-ai/Sec-ACE/blob/42492585352c91c528fed11d6b99a0b3e963ed29/environments/splunk-bots/docs/official_questions/botsv1/Screenshots/s2_smbsvr.png) · [Cisco question and answer](https://github.com/cisco-foundation-ai/Sec-ACE/blob/42492585352c91c528fed11d6b99a0b3e963ed29/environments/splunk-bots/botsv1/challenge.yaml#L323)
 
 From the competition checkout, prepare the verified dataset and investigator image with this command.
 

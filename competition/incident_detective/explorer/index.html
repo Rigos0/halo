@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sec-ACE · APT29 Day 1</title>
+<title>Sec-ACE · Defense investigations</title>
 <style>
 :root {font:16px/1.5 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#242b28;background:#f3f2ed;--mono:Menlo,Consolas,"Liberation Mono",monospace}
 * {box-sizing:border-box}
@@ -30,6 +30,16 @@ p,blockquote {margin:0}
 .lights i:nth-child(2) {background:#e5b853}
 .lights i:last-child {background:#7cbd80}
 #screen {margin:0;height:clamp(420px,65vh,760px);overflow:auto;scrollbar-color:#555a5c #101214;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 var(--mono);tab-size:4}
+.splunk {min-width:0;min-height:clamp(420px,65vh,760px);background:#fff;border:1px solid #c5cdc8;border-radius:6px;overflow:hidden}
+.splunk header {display:block;background:#252b2a;color:#fff;padding:11px 16px}
+.search-body {padding:18px}
+.search-time {font-size:13px;color:#516157}
+.spl {font:14px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #89958b;border-left:4px solid #4d8045;padding:12px;margin:6px 0}
+#match-count {margin:18px 0 8px;color:#36623a;font-weight:600}
+.splunk table {width:100%;border-collapse:collapse;font:14px/1.5 var(--mono)}
+.splunk th,.splunk td {text-align:left;padding:9px 5px;border-bottom:1px solid #dfe4df}
+.splunk th {font-size:12px;background:#eff3ef}
+#field-name {margin:22px 0 6px}
 .prompt {color:#a1daa9}
 .cursor {display:inline-block;width:.58em;height:1.04em;vertical-align:-.15em;background:#dce1de}
 footer {padding-top:12px;border-top:1px solid #cacdc4}
@@ -38,6 +48,7 @@ kbd {font:600 13px var(--mono);color:#29332e}
 [hidden] {display:none!important}
 @media (max-width:790px) {
   #layout {grid-template-columns:1fr;padding:18px 0;gap:16px}
+  .splunk {min-height:240px}
   #screen {height:clamp(240px,44vh,450px)}
   h1 {margin-bottom:14px}
 }
@@ -45,10 +56,18 @@ kbd {font:600 13px var(--mono);color:#29332e}
 </head>
 <body>
 <main>
-<header><span>Sec-ACE / APT29 Day 1</span><span id="counter"></span></header>
+<header><span id="case-name"></span><span id="counter"></span></header>
 <div id="layout">
 <section aria-live="polite" aria-atomic="true"><h1 id="question"></h1><div id="notes"></div></section>
-<section class="terminal" aria-label="Recorded terminal">
+<section hidden id="splunk" class="splunk" aria-label="Splunk search and results">
+<header>Splunk · Search &amp; Reporting</header>
+<div class="search-body">
+<pre class="spl">index=botsv1 host=we8105desk DestinationPort=445</pre>
+<p class="search-time">Aug 24, 2016, midnight to Aug 25, midnight</p>
+<div id="search-results" aria-live="polite"></div>
+</div>
+</section>
+<section id="terminal" class="terminal" aria-label="Recorded terminal">
 <div class="titlebar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>Terminal — /workspace</span></div>
 <pre id="screen" tabindex="0" aria-label="Shell commands and output"></pre>
 </section>
@@ -271,6 +290,41 @@ function toolsPanel() {
   return section('tools', 'Available tools', list);
 }
 
+const splunkQuestion = 'Bob Smith’s workstation connected to a file server during the ransomware outbreak. What was the server’s IPv4 address?';
+const splunkFrames = [
+  ['Run search',
+    section('system', 'Investigation brief', text('p', 'The workstation is we8105desk. Find the file server it reached.')),
+    section('tools', 'Available Splunk tools', text('p', 'splunk_search finds events by keyword. splunk_query runs a search written in SPL.')),
+    text('p', 'This search selects the BOTS v1 logs for that workstation and port 445, which Windows uses for file sharing. Enter reveals the published result.')],
+  ['Inspect hostname', text('p', 'All 25 matching events have the same destination IP. The search has narrowed the answer to one machine.'),
+    text('p', 'Next, inspect the hostname field on those same events.', 'note')],
+  ['Check answer', text('p', 'All 25 events also name we9041srv as their destination. The IP and the hostname identify the same server in these results.')],
+  ['Continue to APT29', text('p', 'Benchmark answer · 192.168.250.20', 'grade'),
+    text('p', 'The search establishes which server the workstation contacted. Deciding whether files were encrypted would require file activity from the server.')]
+];
+for (const [phase, [hint, ...notes]] of splunkFrames.entries()) {
+  deck.push({splunkPhase:phase, hint, notes});
+}
+
+function showSplunkResults(phase) {
+  const results = document.getElementById('search-results');
+  results.replaceChildren();
+  if (phase === 0) return;
+  const hostname = phase >= 2;
+  const field = hostname ? 'DestinationHostname' : 'DestinationIp';
+  const table = document.createElement('table');
+  table.setAttribute('aria-label', field + ' field summary');
+  const head = table.createTHead().insertRow();
+  for (const label of ['Value', 'Count', '%']) head.append(text('th', label));
+  const row = table.createTBody().insertRow();
+  for (const value of [hostname ? 'we9041srv' : '192.168.250.20', '25', '100%']) row.insertCell().textContent = value;
+  const count = text('p', '25 events');
+  count.id = 'match-count';
+  const title = text('h2', field);
+  title.id = 'field-name';
+  results.append(count, title, table);
+}
+
 for (const question of questions) {
   const steps = question.steps;
   function frame(completed, pending, hint, ...notes) {
@@ -316,13 +370,18 @@ function drawTerminal({question, completed, pending}) {
 let index = 0;
 function render() {
   const frame = deck[index];
-  document.getElementById('question').textContent = frame.question.question;
+  const splunk = frame.splunkPhase !== undefined;
+  document.getElementById('case-name').textContent = splunk ? 'Sec-ACE / Splunk BOTS v1' : 'Sec-ACE / APT29 Day 1';
+  document.getElementById('terminal').hidden = splunk;
+  document.getElementById('splunk').hidden = !splunk;
+  document.getElementById('question').textContent = splunk ? splunkQuestion : frame.question.question;
   document.getElementById('notes').replaceChildren(...frame.notes);
-  document.getElementById('position').textContent = 'Question ' + frame.question.id.slice(1) + ' of 6 · Recorded replay';
+  document.getElementById('position').textContent = splunk ? 'Q206 · Published analyst search' : 'Question ' + frame.question.id.slice(1) + ' of 6 · Recorded replay';
   document.getElementById('counter').textContent = (index + 1) + ' / ' + deck.length;
   document.getElementById('hint').textContent = frame.hint;
   document.getElementById('back').hidden = index === 0;
-  drawTerminal(frame);
+  if (splunk) showSplunkResults(frame.splunkPhase);
+  else drawTerminal(frame);
 }
 document.addEventListener('keydown', event => {
   if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
