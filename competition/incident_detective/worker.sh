@@ -47,13 +47,28 @@ if [[ "$stage" == prepare ]]; then
     exit 0
 fi
 image_id=$(docker image inspect "$image" --format '{{.Id}}')
-export OPENROUTER_PROVIDER=CoreWeave
+if [[ "$stage" == pilot ]]; then
+    export OPENROUTER_PROVIDER=CoreWeave
+fi
 mkdir -p "/state/results/$stage"
 RESUME_DIR=$(mktemp -d "/state/results/$stage/$(date -u +%Y%m%dT%H%M%SZ).XXXXXX")
 export RESUME_DIR
 export SLOT_CAP=1 MODEL="$model"
-printf '%s\n' "Cisco $build" "Dataset $revision" "Model $model" "Provider $OPENROUTER_PROVIDER" "Investigator image $image_id" > "$RESUME_DIR/protocol.txt"
-if [[ "$stage" == defense ]]; then
+printf '%s\n' "Cisco $build" "Dataset $revision" "Model $model" "Provider ${OPENROUTER_PROVIDER:-Modal H100}" "Checkpoint ${CHECKPOINT:-hosted} ${REVISION:-}" "Server ${SERVER_IMAGE:-hosted}" "Investigator image $image_id" > "$RESUME_DIR/protocol.txt"
+if [[ "$stage" != pilot ]]; then
+    if [[ "$stage" != defense ]]; then
+        export SCENARIOS_FROM="$RESUME_DIR/cases.jsonl"
+        python - "$stage" > "$SCENARIOS_FROM" <<'PYTHON'
+import json
+import os
+import sys
+from infra.orchestration.runner import discover_tasks
+
+for case in discover_tasks(os.environ["DATA_ROOT"], family="defense"):
+    if case.challenge_id.startswith("defense/splunk-bots/") == (sys.argv[1] == "splunk"):
+        print(json.dumps({"challenge_id": case.challenge_id}))
+PYTHON
+    fi
     SLOT_CAP=8 bash scripts/run_eval.sh defense
 else
     bash scripts/run_eval.sh defense "SCENARIO=$scenario"
@@ -65,14 +80,20 @@ from pathlib import Path
 
 directory = Path(sys.argv[1])
 rows = [json.loads(line) for line in (directory / "results.jsonl").read_text().splitlines()]
-if sys.argv[3] == "defense":
+if sys.argv[3] != "pilot":
+    expected = {"defense": 37, "offline": 34, "splunk": 3}[sys.argv[3]]
     ids = {row["challenge_id"] for row in rows}
-    if len(rows) != 37 or len(ids) != 37 or not all(case.startswith("defense/") for case in ids):
+    if len(rows) != expected or len(ids) != expected or not all(case.startswith("defense/") for case in ids):
         raise SystemExit(f"Incomplete Defense coverage in {directory}")
     errors = [row["challenge_id"] for row in rows if row["outcome"] in {"env_error", "agent_error"}]
     if errors:
         raise SystemExit(f"Review infrastructure or API errors in {directory}: {errors}")
-    print(f"37 case results in {directory}")
+    questions = [item for row in rows for item in (row.get("graded_per_item") or {}).values()]
+    total = {"defense": 325, "offline": 189, "splunk": 136}[sys.argv[3]]
+    if len(questions) != total:
+        raise SystemExit(f"Grader returned {len(questions)} of {total} questions in {directory}")
+    correct = sum(bool(item.get("correct")) for item in questions)
+    print(f"{correct}/{total} correct across {expected} cases in {directory}")
     sys.exit(0)
 if len(rows) != 1 or rows[0]["challenge_id"] != sys.argv[2]:
     raise SystemExit(f"Unexpected pilot rows in {directory}")

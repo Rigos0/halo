@@ -1,6 +1,6 @@
-# Sec-ACE Defense pilot
+# Sec-ACE Defense evaluation
 
-Run Cisco’s APT29 Day 1 investigation on a CPU VM in the `era-compute` Modal workspace and `halo-competition` environment. Cisco grades six questions against recorded Windows events. Inference uses `openai/gpt-oss-120b` through OpenRouter. The pilot measures the evaluation setup before training.
+Cisco scores 325 questions across 37 investigations. The benchmark runner uses CPU sandboxes in the `era-compute` Modal workspace and `halo-competition` environment. The full baseline serves NVIDIA’s Nemotron 3.5 Lightning 30B-A3B BF16 checkpoint on one H100. The smaller pilot uses hosted Lightning through OpenRouter. The explorer replays an earlier gpt-oss-120b pilot.
 
 Open `explorer/index.html` in a browser. Open **Browse challenges** to jump to either case or any of the six APT29 questions. Each shell command types itself. Enter submits the completed command and reveals the recorded output. Enter again shows the explanation. Pressing Enter during typing finishes the line, and the left arrow goes back. Every question opens on its brief. APT29 questions run from Q1 through Q6, followed by Splunk Q206. The last step of each question names the next one. Green terminal commands came from gpt-oss-120b, light text came from the shell, and the walkthrough notes are our explanations. The Splunk view reconstructs a human analyst’s search. Both examples work offline.
 
@@ -16,9 +16,9 @@ MODAL_PROFILE=era-compute uv run --no-project --python 3.12 \
 
 Set `OPENROUTER_API_KEY` in the checkout’s ignored `.env`. Replace `prepare` with `pilot` to run the one-case evaluation. Each invocation of `pilot` starts a new paid attempt. The launcher passes the key to the harness as an ephemeral secret. Only Cisco’s staged evidence goes into the investigator containers.
 
-The `defense` command requests the full 37-case run. It uses a larger CPU VM for the three Splunk cases and writes to `results/defense/`. Review the Splunk license in Cisco’s release. To acknowledge it for a full run, set `SEC_ACE_ACCEPT_SPLUNK_LICENSE=1` when invoking the launcher. Each full invocation incurs inference and compute costs.
+Use `offline` for the 34 investigations with local evidence (189 questions). Use `splunk` for the three Splunk investigations (136 questions), or `defense` for all 325 questions together. The `splunk` and `defense` commands require the operator’s acceptance of the Splunk license. Set `SEC_ACE_ACCEPT_SPLUNK_LICENSE=1` after reviewing Cisco’s license acknowledgement. Running a stage again starts a new paid attempt.
 
-In Modal, select `era-compute → halo-competition → sec-ace-defense` for the CPU sandbox. The launcher streams its output to the terminal. Open the `sec-ace-defense-data` volume for the pinned Defense data, cached investigator image, and individual runs under `results/pilot/`. Each run records the harness and data revisions, provider, per-question grades in `results.jsonl`, and the interaction in `trajectories/`.
+The baseline pins the model and tokenizer to Hub revision `a9904d24bcc1d289a1950fa9d2b978c47cf903b9` and vLLM 0.27.1 to its image digest. The launcher shuts down inference and evaluation sandboxes after the stage. To inspect a live run in Modal, select `era-compute → halo-competition → sec-ace-defense`. The launcher prints the sandbox IDs. The `sec-ace-defense-data` volume holds the transcripts, per-question grades and protocol under `results/<stage>/<run>/`.
 
 Cisco’s detection and scoping questions, their answers, and these traces are held out of training. Report this pilot separately from any future 37-case baseline. The archived results may contain answer keys.
 
