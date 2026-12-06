@@ -90,14 +90,23 @@ def main():
                 encrypted_ports=[8000],
                 secrets=[modal.Secret.from_dict({"VLLM_API_KEY": token})],
                 timeout=86400,
-                readiness_probe=modal.Probe.with_exec(
-                    "curl", "-fsS", "http://localhost:8000/health", interval_ms=5000
-                ),
             )
             cleanup.callback(server.terminate, wait=True)
             sys.stdout.write(f"Modal H100 {server.object_id}, checkpoint {CHECKPOINT}@{REVISION}\n")
             sys.stdout.flush()
-            server.wait_until_ready(timeout=1800)
+            probe = server.exec(
+                "curl",
+                "-fsS",
+                "--retry",
+                "360",
+                "--retry-all-errors",
+                "--retry-delay",
+                "5",
+                "http://localhost:8000/health",
+                timeout=1800,
+            )
+            if probe.wait():
+                raise RuntimeError("The inference server failed its HTTP health check")
             model = "openai/nemotron-lightning"
             credentials = {"OPENAI_API_KEY": token}
             env = {
