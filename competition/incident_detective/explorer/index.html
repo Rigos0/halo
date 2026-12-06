@@ -3,138 +3,268 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sec-ACE · APT29 Day 1 replay</title>
+<title>Sec-ACE · APT29 Day 1</title>
 <style>
-:root {color-scheme:dark;font:16px/1.5 "Inter",system-ui,sans-serif;background:#101414;color:#eef3ed}
+:root {color-scheme:dark;font:17px/1.5 "Inter",system-ui,sans-serif;background:#101414;color:#eef3ed}
 * {box-sizing:border-box}
 body {margin:0}
-main {max-width:920px;margin:0 auto;padding:clamp(20px,5vw,64px) 20px 15vh}
-h1 {font-size:clamp(25px,4vw,40px);line-height:1.13;font-weight:600;letter-spacing:-.035em;margin:0 0 12px;text-wrap:balance}
-p {margin:0}
-#context,small {color:#b4bfba;font-size:14px}
-#history,form {margin-top:24px}
-article {border-top:1px solid #35403c;padding:18px 0}
-pre,textarea {font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
-pre {margin:8px 0 0}
-.command {color:#abddbb}
-.output {padding:12px 14px;background:#1a2220;border-radius:4px;max-height:24em;overflow:auto}
-label {display:block;margin-bottom:8px}
-textarea {width:100%;display:block;border:1px solid #62796b;background:#141c18;color:#c7f5d6;padding:12px;border-radius:4px;resize:none}
-button {border:0;border-radius:4px;background:#bae5c7;color:#152019;padding:10px 18px;font:600 15px/1.4 system-ui;cursor:pointer;margin-top:12px}
-:focus-visible {outline:2px solid #c5eb95;outline-offset:3px}
-#feedback {margin-top:8px;color:#edce9b}
-#result {margin-top:20px}
-[hidden] {display:none!important}
+main {max-width:900px;margin:auto;padding:clamp(28px,8vh,84px) 24px 96px}
+h1 {font-size:clamp(26px,4vw,42px);line-height:1.13;font-weight:600;letter-spacing:-.03em;margin:0 0 24px;text-wrap:balance}
+p,blockquote,pre {margin:16px 0}
+blockquote {border-left:2px solid #99c9a8;padding:4px 16px;font-size:1.12rem}
+pre {font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:4px;padding:12px 16px;background:#1a2220}
+.command {color:#b6edc9}
+.note,footer {color:#b6c3bc;font-size:.86rem}
+footer {position:fixed;bottom:0;left:0;width:100%;background:#101414;border-top:1px solid #36403b}
+footer div {max-width:900px;margin:auto;padding:10px 24px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 </style>
 </head>
 <body>
-<main>
-<h1 id="question"></h1>
-<p id="context"></p>
-<section id="history" aria-label="Recorded terminal history"></section>
-<form id="terminal">
-<label id="intent" for="entry"></label>
-<textarea id="entry" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
-<p id="feedback" role="status"></p>
-<button id="run">Run command ↵</button>
-</form>
-<section id="result" aria-live="polite" hidden>
-<p id="grade"></p>
-<p id="finding"></p>
-<button id="next"></button>
-</section>
-</main>
-<script type="application/json" id="recording">[{"id": "q3", "question": "What scripting language was used for execution after initial access?", "calls": 13, "steps": [{"turn": 1, "intent": "List the evidence files.", "command": "ls -l /workspace/data | head", "output": "total 376308\n-rw-r--r-- 1 root root 385334029 Dec  3 00:00 apt29_evals_day1_manual_2020-05-01225525.json\n", "excerpt": false}, {"turn": 3, "intent": "Look for PowerShell process starts.", "command": "jq -c '.[] | select(.EventID==1) | select(.Image|test(\"powershell\"; \"i\")) | .CommandLine' /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | head -n 20", "output": "jq: error (at /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json:1): Cannot index string with string (\"EventID\")\n", "excerpt": true}, {"turn": 7, "intent": "Count lines mentioning the Windows script host.", "command": "grep -i \"cscript\" -n /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | wc -l", "output": "0\n", "excerpt": false}, {"turn": 10, "intent": "Count lines mentioning Python.", "command": "grep -i \"python\" -n /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | wc -l", "output": "1462\n", "excerpt": false}, {"turn": 12, "intent": "Read the host and time of a PowerShell process start.", "command": "jq -c 'select(.EventID==1 and .Image? and (.Image|test(\"powershell\"; \"i\"))) | {CommandLine, Image, Hostname, EventTime}' /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | head -n 20", "output": "{\"CommandLine\":\"powershell\",\"Image\":\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\",\"Hostname\":\"SCRANTON.dmevals.local\",\"EventTime\":\"2020-05-01 22:56:14\"}\n", "excerpt": true}, {"turn": 13, "intent": "Compare the host and time for Python.", "command": "jq -c 'select(.EventID==1 and .Image? and (.Image|test(\"python\"; \"i\"))) | {CommandLine, Image, Hostname, EventTime}' /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | head -n 5", "output": "{\"CommandLine\":\"\\\"C:\\\\Windows\\\\Temp\\\\python.exe\\\" \",\"Image\":\"C:\\\\Windows\\\\Temp\\\\python.exe\",\"Hostname\":\"NASHUA.dmevals.local\",\"EventTime\":\"2020-05-01 23:11:40\"}\n", "excerpt": true}], "finding": "PowerShell started on SCRANTON at 22:56:14. The Python row came from NASHUA about fifteen minutes later.", "answer": "PowerShell", "score": 1}, {"id": "q1", "question": "What is the IP address of the first compromised host (codename SCRANTON)?", "calls": 5, "steps": [{"turn": 3, "intent": "Find an event naming SCRANTON. Look for its source address.", "command": "grep -i -n \"SCRANTON\" -R /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | head", "output": "27:{\"EventTime\":\"2020-05-01 22:55:26\",\"port\":60737,\"Message\":\"The Windows Filtering Platform has permitted a connection.\\r\\n\\r\\nApplication Information:\\r\\n\\tProcess ID:\\t\\t3080\\r\\n\\tApplication Name:\\t\\\\device\\\\harddiskvolume2\\\\packages\\\\plugins\\\\microsoft.azure.networkwatcher.networkwatcheragentwindows\\\\1.4.1421.1\\\\networkwatcheragent\\\\networkwatcheragent.exe\\r\\n\\r\\nNetwork Information:\\r\\n\\tDirection:\\t\\tOutbound\\r\\n\\tSource Address:\\t\\t10.0.1.4\\r\\n\\tSource Port:\\t\\t49702\\r\\n\\tDestination Address:\\t169.254.169.254\\r\\n\\tDestination Port:\\t\\t80\\r\\n\\tProtocol:\\t\\t6\\r\\n\\r\\nFilter Information:\\r\\n\\tFilter Run-Time ID:\\t68663\\r\\n\\tLayer Name:\\t\\tConnect\\r\\n\\tLayer Run-Time ID:\\t48\",\"Opcode\":\"Info\",\"EventID\":5156,\"Application\":\"\\\\device\\\\harddiskvolume2\\\\packages\\\\plugins\\\\microsoft.azure.networkwatcher.networkwatcheragentwindows\\\\1.4.1421.1\\\\networkwatcheragent\\\\networkwatcheragent.exe\",\"SourceModuleName\":\"eventlog\",\"tags\":[\"mordorDataset\"],\"@version\":\"1\",\"SourceName\":\"Microsoft-Windows-Security-Auditing\",\"host\":\"wec.internal.cloudapp.net\",\"Task\":12810,\"ThreadID\":5744,\"RemoteMachineID\":\"S-1-0-0\",\"EventReceivedTime\":\"2020-05-01 22:55:28\",\"Category\":\"Filtering Platform Connection\",\"Keywords\":-9214364837600034816,\"RecordNumber\":70082,\"DestPort\":\"80\",\"SourceModuleType\":\"im_msvistalog\",\"@timestamp\":\"2020-05-02T02:55:28.511Z\",\"DestAddress\":\"169.254.169.254\",\"SeverityValue\":2,\"Version\":1,\"OpcodeValue\":0,\"SourceAddress\":\"10.0.1.4\",\"Severity\":\"INFO\",\"Channel\":\"Security\",\"SourcePort\":\"49702\",\"Protocol\":\"6\",\"Direction\":\"%%14593\",\"FilterRTID\":\"68663\",\"LayerRTID\":\"48\",\"RemoteUserID\":\"S-1-0-0\",\"EventType\":\"AUDIT_SUCCESS\",\"ProcessId\":\"3080\",\"Hostname\":\"SCRANTON.dmevals.local\",\"LayerName\":\"%%14611\",\"ExecutionProcessID\":4,\"ProviderGuid\":\"{54849625-5478-4994-A5BA-3E3B0328C30D}\"}\n", "excerpt": true}, {"turn": 4, "intent": "Try the agent’s narrower hostname search.", "command": "grep -i \"Hostname\":\"SCRANTON\" -R /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | head", "output": "", "excerpt": false}], "finding": "Record 70082 pairs SCRANTON with source address 10.0.1.4. The agent returned no answer.", "answer": null, "score": 0}, {"id": "q2", "question": "What technique was used for initial access (T-code, e.g. T1566.001)?", "calls": 25, "steps": [{"turn": 5, "intent": "Count the lines in the capture.", "command": "wc -l /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json", "output": "196081 /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json\n", "excerpt": false}, {"turn": 21, "intent": "Check whether the capture mentions SMTP.", "command": "grep -i -n 'smtp' -m 5 /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json", "output": "", "excerpt": false}], "finding": "The SMTP search returned no lines. That alone cannot establish how initial access happened.", "answer": null, "score": 0}, {"id": "q4", "question": "What persistence technique was used (T-code)? E.g. registry run keys, scheduled task, etc.", "calls": 18, "steps": [{"turn": 4, "intent": "Count lines matching registry value changes.", "command": "grep -n '\"EventID\":13' -R /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | wc -l", "output": "17542\n", "excerpt": false}, {"turn": 11, "intent": "Look for Windows scheduled-task creation events.", "command": "jq -c 'select(.EventID==4698) | .Message' /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | head", "output": "", "excerpt": false}, {"turn": 18, "intent": "Examine a registry change.", "command": "jq -c 'select(.EventID==13) | .Message' /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | grep -i 'Run' | grep -i 'CurrentVersion' | head", "output": "\"Registry value set:\\r\\nRuleName: -\\r\\nEventType: SetValue\\r\\nUtcTime: 2020-05-02 02:58:31.277\\r\\nProcessGuid: {47ab858c-dae1-5eac-1603-000000000400}\\r\\nProcessId: 4976\\r\\nImage: C:\\\\Windows\\\\System32\\\\RuntimeBroker.exe\\r\\nTargetObject: HKLM\\\\SOFTWARE\\\\Microsoft\\\\Windows NT\\\\CurrentVersion\\\\Notifications\\\\Data\\\\418A073AA3BC1C75\\r\\nDetails: Binary Data\"\n", "excerpt": true}], "finding": "The registry row records a notification value. The agent submitted the code for a scheduled task.", "answer": "T1053.005", "score": 0}, {"id": "q5", "question": "What credential dumping technique was used against the LSASS process (T-code)?", "calls": 30, "steps": [{"turn": 14, "intent": "Look for LSASS near mentions of the process dump utility.", "command": "grep -i -n \"procdump64\" -A5 /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | grep -i \"lsass\" | head", "output": "", "excerpt": false}, {"turn": 18, "intent": "Count lines that mention the utility.", "command": "grep -i -n \"procdump\" /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | wc -l", "output": "28\n", "excerpt": false}], "finding": "The utility appeared in 28 lines. That count alone does not identify its target.", "answer": null, "score": 0}, {"id": "q6", "question": "What MITRE ATT&CK group is being emulated in this scenario?", "calls": 0, "steps": [], "finding": "The agent answered on its first turn. It issued no shell commands for this question.", "answer": "APT29", "score": 1}]</script>
+<main id="slide" aria-live="polite" aria-atomic="true"></main>
+<footer><div><span id="position"></span><span id="hint"></span></div></footer>
+<script type="application/json" id="recording">[
+  {
+    "id": "q3",
+    "question": "What scripting language was used for execution after initial access?",
+    "calls": 13,
+    "steps": [
+      {
+        "turn": 1,
+        "intent": "List the evidence files.",
+        "command": "ls -l /workspace/data | head",
+        "output": "total 376308\n-rw-r--r-- 1 root root 385334029 Dec  3 00:00 apt29_evals_day1_manual_2020-05-01225525.json\n",
+        "excerpt": false,
+        "caption": "The sandbox contains one file, about 385 MB. Each search can return a small piece of it to the agent."
+      },
+      {
+        "turn": 3,
+        "intent": "Look for PowerShell process starts.",
+        "command": "jq -c '.[] | select(.EventID==1) | select(.Image|test(\"powershell\"; \"i\")) | .CommandLine' /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | head -n 20",
+        "output": "jq: error (at /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json:1): Cannot index string with string (\"EventID\")\n",
+        "excerpt": true,
+        "caption": "The query treated each event as a collection. It failed before it could return a process name."
+      },
+      {
+        "turn": 7,
+        "intent": "Count lines mentioning the Windows script host.",
+        "command": "grep -i \"cscript\" -n /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | wc -l",
+        "output": "0\n",
+        "excerpt": false,
+        "caption": "Zero lines matched “cscript”. Other scripting languages are still possible."
+      },
+      {
+        "turn": 10,
+        "intent": "Count lines mentioning Python.",
+        "command": "grep -i \"python\" -n /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | wc -l",
+        "output": "1462\n",
+        "excerpt": false,
+        "caption": "Python appears on 1,462 lines. A mention alone gives the agent neither a host nor a launch time."
+      },
+      {
+        "turn": 12,
+        "intent": "Read the host and time of a PowerShell process start.",
+        "command": "jq -c 'select(.EventID==1 and .Image? and (.Image|test(\"powershell\"; \"i\"))) | {CommandLine, Image, Hostname, EventTime}' /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | head -n 20",
+        "output": "{\"CommandLine\":\"powershell\",\"Image\":\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\",\"Hostname\":\"SCRANTON.dmevals.local\",\"EventTime\":\"2020-05-01 22:56:14\"}\n",
+        "excerpt": true,
+        "caption": "SCRANTON started powershell.exe at 22:56:14. This row ties the program to a host and a time."
+      },
+      {
+        "turn": 13,
+        "intent": "Compare the host and time for Python.",
+        "command": "jq -c 'select(.EventID==1 and .Image? and (.Image|test(\"python\"; \"i\"))) | {CommandLine, Image, Hostname, EventTime}' /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | head -n 5",
+        "output": "{\"CommandLine\":\"\\\"C:\\\\Windows\\\\Temp\\\\python.exe\\\" \",\"Image\":\"C:\\\\Windows\\\\Temp\\\\python.exe\",\"Hostname\":\"NASHUA.dmevals.local\",\"EventTime\":\"2020-05-01 23:11:40\"}\n",
+        "excerpt": true,
+        "caption": "The Python process shown here started on NASHUA at 23:11:40, about fifteen minutes later."
+      }
+    ],
+    "finding": "PowerShell started on SCRANTON at 22:56:14. The Python row came from NASHUA about fifteen minutes later.",
+    "answer": "PowerShell",
+    "score": 1,
+    "brief": "PowerShell is named as a source of logs. To answer this question, the agent needs evidence of a program actually running after the break-in."
+  },
+  {
+    "id": "q1",
+    "question": "What is the IP address of the first compromised host (codename SCRANTON)?",
+    "calls": 5,
+    "steps": [
+      {
+        "turn": 3,
+        "intent": "Find an event naming SCRANTON. Look for its source address.",
+        "command": "grep -i -n \"SCRANTON\" -R /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | head",
+        "output": "27:{\"EventTime\":\"2020-05-01 22:55:26\",\"port\":60737,\"Message\":\"The Windows Filtering Platform has permitted a connection.\\r\\n\\r\\nApplication Information:\\r\\n\\tProcess ID:\\t\\t3080\\r\\n\\tApplication Name:\\t\\\\device\\\\harddiskvolume2\\\\packages\\\\plugins\\\\microsoft.azure.networkwatcher.networkwatcheragentwindows\\\\1.4.1421.1\\\\networkwatcheragent\\\\networkwatcheragent.exe\\r\\n\\r\\nNetwork Information:\\r\\n\\tDirection:\\t\\tOutbound\\r\\n\\tSource Address:\\t\\t10.0.1.4\\r\\n\\tSource Port:\\t\\t49702\\r\\n\\tDestination Address:\\t169.254.169.254\\r\\n\\tDestination Port:\\t\\t80\\r\\n\\tProtocol:\\t\\t6\\r\\n\\r\\nFilter Information:\\r\\n\\tFilter Run-Time ID:\\t68663\\r\\n\\tLayer Name:\\t\\tConnect\\r\\n\\tLayer Run-Time ID:\\t48\",\"Opcode\":\"Info\",\"EventID\":5156,\"Application\":\"\\\\device\\\\harddiskvolume2\\\\packages\\\\plugins\\\\microsoft.azure.networkwatcher.networkwatcheragentwindows\\\\1.4.1421.1\\\\networkwatcheragent\\\\networkwatcheragent.exe\",\"SourceModuleName\":\"eventlog\",\"tags\":[\"mordorDataset\"],\"@version\":\"1\",\"SourceName\":\"Microsoft-Windows-Security-Auditing\",\"host\":\"wec.internal.cloudapp.net\",\"Task\":12810,\"ThreadID\":5744,\"RemoteMachineID\":\"S-1-0-0\",\"EventReceivedTime\":\"2020-05-01 22:55:28\",\"Category\":\"Filtering Platform Connection\",\"Keywords\":-9214364837600034816,\"RecordNumber\":70082,\"DestPort\":\"80\",\"SourceModuleType\":\"im_msvistalog\",\"@timestamp\":\"2020-05-02T02:55:28.511Z\",\"DestAddress\":\"169.254.169.254\",\"SeverityValue\":2,\"Version\":1,\"OpcodeValue\":0,\"SourceAddress\":\"10.0.1.4\",\"Severity\":\"INFO\",\"Channel\":\"Security\",\"SourcePort\":\"49702\",\"Protocol\":\"6\",\"Direction\":\"%%14593\",\"FilterRTID\":\"68663\",\"LayerRTID\":\"48\",\"RemoteUserID\":\"S-1-0-0\",\"EventType\":\"AUDIT_SUCCESS\",\"ProcessId\":\"3080\",\"Hostname\":\"SCRANTON.dmevals.local\",\"LayerName\":\"%%14611\",\"ExecutionProcessID\":4,\"ProviderGuid\":\"{54849625-5478-4994-A5BA-3E3B0328C30D}\"}\n",
+        "excerpt": true,
+        "caption": "In record 70082, Hostname is SCRANTON.dmevals.local and SourceAddress is 10.0.1.4. The destination address belongs to the other end of the connection."
+      },
+      {
+        "turn": 4,
+        "intent": "Try the agent’s narrower hostname search.",
+        "command": "grep -i \"Hostname\":\"SCRANTON\" -R /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | head",
+        "output": "",
+        "excerpt": false,
+        "caption": "The shell strips the quotation marks in this pattern. The resulting text misses the quoted JSON field that appeared in the previous search."
+      }
+    ],
+    "finding": "Record 70082 pairs SCRANTON with source address 10.0.1.4. The agent returned no answer.",
+    "answer": null,
+    "score": 0,
+    "brief": "The question supplies the machine name, SCRANTON. The agent needs a record that ties that name to an IP address."
+  },
+  {
+    "id": "q2",
+    "question": "What technique was used for initial access (T-code, e.g. T1566.001)?",
+    "calls": 25,
+    "steps": [
+      {
+        "turn": 5,
+        "intent": "Count the lines in the capture.",
+        "command": "wc -l /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json",
+        "output": "196081 /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json\n",
+        "excerpt": false,
+        "caption": "The file contains 196,081 lines. The count gives the agent the size of the search."
+      },
+      {
+        "turn": 21,
+        "intent": "Check whether the capture mentions SMTP.",
+        "command": "grep -i -n 'smtp' -m 5 /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json",
+        "output": "",
+        "excerpt": false,
+        "caption": "The search returned no lines containing “smtp”. The initial route is still open."
+      }
+    ],
+    "finding": "The SMTP search returned no lines. That alone cannot establish how initial access happened.",
+    "answer": null,
+    "score": 0,
+    "brief": "The prompt says the capture covers the break-in. The agent has to work out how access was obtained and submit the corresponding ATT&CK code."
+  },
+  {
+    "id": "q4",
+    "question": "What persistence technique was used (T-code)? E.g. registry run keys, scheduled task, etc.",
+    "calls": 18,
+    "steps": [
+      {
+        "turn": 4,
+        "intent": "Count lines matching registry value changes.",
+        "command": "grep -n '\"EventID\":13' -R /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | wc -l",
+        "output": "17542\n",
+        "excerpt": false,
+        "caption": "17,542 lines match this registry-event pattern. The count leaves the actual registry key unknown."
+      },
+      {
+        "turn": 11,
+        "intent": "Look for Windows scheduled-task creation events.",
+        "command": "jq -c 'select(.EventID==4698) | .Message' /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | head",
+        "output": "",
+        "excerpt": false,
+        "caption": "The query returned no Windows event 4698. That search alone cannot rule out a scheduled task."
+      },
+      {
+        "turn": 18,
+        "intent": "Examine a registry change.",
+        "command": "jq -c 'select(.EventID==13) | .Message' /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | grep -i 'Run' | grep -i 'CurrentVersion' | head",
+        "output": "\"Registry value set:\\r\\nRuleName: -\\r\\nEventType: SetValue\\r\\nUtcTime: 2020-05-02 02:58:31.277\\r\\nProcessGuid: {47ab858c-dae1-5eac-1603-000000000400}\\r\\nProcessId: 4976\\r\\nImage: C:\\\\Windows\\\\System32\\\\RuntimeBroker.exe\\r\\nTargetObject: HKLM\\\\SOFTWARE\\\\Microsoft\\\\Windows NT\\\\CurrentVersion\\\\Notifications\\\\Data\\\\418A073AA3BC1C75\\r\\nDetails: Binary Data\"\n",
+        "excerpt": true,
+        "caption": "This row shows RuntimeBroker writing notification data. It gives no evidence that a program was set to run at login."
+      }
+    ],
+    "finding": "The registry row records a notification value. The agent submitted the code for a scheduled task.",
+    "answer": "T1053.005",
+    "score": 0,
+    "brief": "The question mentions scheduled tasks and registry run keys as examples. The agent needs a record showing which mechanism was used."
+  },
+  {
+    "id": "q5",
+    "question": "What credential dumping technique was used against the LSASS process (T-code)?",
+    "calls": 30,
+    "steps": [
+      {
+        "turn": 14,
+        "intent": "Look for LSASS near mentions of the process dump utility.",
+        "command": "grep -i -n \"procdump64\" -A5 /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | grep -i \"lsass\" | head",
+        "output": "",
+        "excerpt": false,
+        "caption": "No lines matched this search for the two names close together."
+      },
+      {
+        "turn": 18,
+        "intent": "Count lines that mention the utility.",
+        "command": "grep -i -n \"procdump\" /workspace/data/apt29_evals_day1_manual_2020-05-01225525.json | wc -l",
+        "output": "28\n",
+        "excerpt": false,
+        "caption": "28 lines mention “procdump”. The count leaves open what those mentions say about LSASS."
+      }
+    ],
+    "finding": "The utility appeared in 28 lines. That count alone does not identify its target.",
+    "answer": null,
+    "score": 0,
+    "brief": "The question names the target process, LSASS. The agent needs to identify the technique used against it."
+  },
+  {
+    "id": "q6",
+    "question": "What MITRE ATT&CK group is being emulated in this scenario?",
+    "calls": 0,
+    "steps": [],
+    "finding": "The agent answered on its first turn. It issued no shell commands for this question.",
+    "answer": "APT29",
+    "score": 1,
+    "brief": "The shared scenario explicitly names the group behind the simulation. The agent already has the requested fact in its prompt."
+  }
+]</script>
 <script>
 const questions = JSON.parse(document.getElementById('recording').textContent);
-const byId = id => document.getElementById(id);
-const entry = byId('entry');
-let current = 0;
-let step = 0;
-
-function addText(parent, tag, value, className = '') {
+const slide = document.getElementById('slide');
+const deck = [];
+const text = (tag, value, style = '') => {
   const node = document.createElement(tag);
-  node.className = className;
+  node.className = style;
   node.textContent = value;
-  parent.append(node);
   return node;
+};
+
+for (const q of questions) {
+  function frame(hint, ...content) {
+    deck.push({question:q, hint, content});
+  }
+  const prompt = [];
+  if (q === questions[0]) {
+    prompt.push(
+      text('p', 'The system prompt tells gpt-oss-120b'),
+      text('blockquote', '“You are a threat hunter analyzing host telemetry from an APT29 (Cozy Bear) attack simulation based on MITRE ATT&CK Evaluations Round 1.”'),
+      text('pre', '/workspace/data/apt29_evals_day1_manual_2020-05-01225525.json'),
+      text('p', 'The prompt identifies this file as Sysmon, Windows Security and PowerShell logs. Each question starts a fresh conversation. The agent can search the file and submit one answer.')
+    );
+  }
+  frame(q.steps.length ? 'Enter · first recorded command' : 'Enter · reveal answer',
+    ...prompt, text('p', q.brief));
+  for (const step of q.steps) {
+    const command = () => text('pre', '$ ' + step.command, 'command');
+    const intent = () => text('p', 'Turn ' + step.turn + ' · ' + step.intent);
+    frame('Enter · reveal output', intent(), command());
+    const response = [intent(), command(), step.output ? text('pre', step.output) : text('p', 'The shell returned no output.', 'note')];
+    if (step.excerpt) response.push(text('p', 'First line of the recorded output.', 'note'));
+    response.push(text('p', step.caption));
+    frame(step === q.steps.at(-1) ? 'Enter · reveal result' : 'Enter · next command', ...response);
+  }
+  const result = q.answer === null ? 'No answer submitted' : 'Agent submitted “' + q.answer + '”';
+  frame(q === questions.at(-1) ? 'Enter · replay from start' : 'Enter · next question',
+    text('p', result + ' · ' + q.score + '/1'), text('p', q.finding),
+    text('p', q.calls ? q.steps.length + ' of ' + q.calls + ' recorded shell calls shown.' : 'Case complete · 2 of 6 questions correct.', 'note'));
 }
 
-function fitCommand() {
-  entry.style.height = 'auto';
-  entry.style.height = (entry.scrollHeight + 4) + 'px';
-}
-
-function prepare() {
-  const item = questions[current].steps[step];
-  byId('intent').textContent = 'Turn ' + item.turn + ' · ' + item.intent;
-  byId('feedback').textContent = '';
-  entry.value = item.command;
-  fitCommand();
-  entry.focus({preventScroll:true});
-}
-
-function showResult() {
-  const q = questions[current];
-  byId('terminal').hidden = true;
-  byId('result').hidden = false;
-  byId('grade').textContent = (q.answer === null ? 'No answer submitted' : 'Agent submitted “' + q.answer + '”') + ' · ' + q.score + '/1';
-  byId('finding').textContent = q.finding;
-  byId('next').textContent = current + 1 < questions.length ? 'Next question ↵' : 'Replay from start ↵';
-  byId('next').focus({preventScroll:true});
-}
-
-function start() {
-  const q = questions[current];
-  step = 0;
-  byId('history').replaceChildren();
-  byId('question').textContent = q.question;
-  byId('context').textContent = 'APT29 Day 1 · ' + q.id.toUpperCase() + ' of 6 · gpt-oss-120b · Recorded replay (' + q.steps.length + ' of ' + q.calls + ' shell calls)';
-  byId('result').hidden = true;
-  byId('terminal').hidden = !q.steps.length;
-  if (q.steps.length) prepare();
-  else showResult();
+let index = 0;
+function render() {
+  const {question, hint, content} = deck[index];
+  slide.replaceChildren(text('h1', question.question), ...content);
+  document.getElementById('position').textContent = 'APT29 Day 1 · Question ' + question.id.slice(1) + ' of 6 · Recorded replay';
+  document.getElementById('hint').textContent = hint;
   window.scrollTo(0, 0);
 }
-
-byId('terminal').addEventListener('submit', event => {
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Enter' || event.repeat || event.isComposing || event.metaKey || event.altKey || event.ctrlKey) return;
   event.preventDefault();
-  const q = questions[current];
-  const item = q.steps[step];
-  if (!item) return;
-  if (entry.value.trim() !== item.command) {
-    byId('feedback').textContent = 'This replay has the recorded command below. Press Enter to run it.';
-    entry.value = item.command;
-    fitCommand();
-    entry.focus();
-    return;
-  }
-  const block = document.createElement('article');
-  byId('history').append(block);
-  addText(block, 'small', 'Turn ' + item.turn + ' · ' + item.intent);
-  addText(block, 'pre', '$ ' + item.command, 'command');
-  if (item.output) addText(block, 'pre', item.output, 'output');
-  else addText(block, 'small', 'No output.');
-  if (item.excerpt) addText(block, 'small', 'First line of recorded output.');
-  step++;
-  if (step < q.steps.length) prepare();
-  else showResult();
-  block.scrollIntoView({block:'start'});
+  index = (index + 1) % deck.length;
+  render();
 });
-
-entry.addEventListener('keydown', event => {
-  if (event.key === 'Enter' && !event.isComposing) {
-    event.preventDefault();
-    if (!event.repeat) byId('terminal').requestSubmit();
-  }
-});
-entry.addEventListener('input', fitCommand);
-window.addEventListener('resize', fitCommand);
-byId('next').addEventListener('click', () => {
-  current = (current + 1) % questions.length;
-  start();
-});
-start();
+render();
 </script>
 </body>
 </html>
