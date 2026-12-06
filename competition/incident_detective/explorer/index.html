@@ -26,7 +26,7 @@ select {width:100%;margin-top:3px;padding:8px;color:#232b24;background:white;bor
 #sheet header {padding:clamp(18px,3vw,34px) clamp(20px,4vw,46px) 0}
 #location {font-size:13px;color:var(--muted);margin:0 0 12px;font-weight:600}
 h1 {margin:0;font-size:clamp(25px,2.9vw,38px);line-height:1.16;letter-spacing:-.035em;text-wrap:pretty}
-#sheet.replay h1,#sheet.result h1 {font-size:clamp(19px,2vw,26px)}
+#sheet.replay h1 {font-size:clamp(19px,2vw,26px)}
 #given,#answer {padding:22px clamp(20px,4vw,46px) 26px}
 #given h2 {margin:0 0 6px;font-size:14px;color:#655172}
 #given p,#given blockquote,#answer p {margin:0}
@@ -62,13 +62,13 @@ code {font:13px/1.55 var(--mono);overflow-wrap:anywhere}
 .splunk table {width:100%;border-collapse:collapse;font:14px var(--mono)}
 .splunk td,.splunk th {text-align:left;padding:10px;border-bottom:1px solid var(--border)}
 .splunk th {background:#f1f3ef}
-#answer {padding-top:22px}
-#answer h2 {margin:0 0 4px;font-size:14px;color:var(--muted)}
-#answer .value {font:650 clamp(32px,5vw,52px)/1.15 var(--mono);color:#15281d;overflow-wrap:anywhere}
-#answer .grade {font-size:14px;font-weight:650;margin:10px 0 16px}
+#answer {padding:clamp(26px,4vw,48px)}
+#answer h1 {display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;margin:0 0 12px}
+#answer .value {font:600 clamp(28px,4vw,44px)/1.15 var(--mono);letter-spacing:-.04em;color:#15281d;overflow-wrap:anywhere}
+#answer .grade {font:600 14px/1.5 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:normal;color:var(--muted)}
 #answer .correct {color:#216842}
 #answer .wrong {color:#8e382f}
-#answer .small {margin-top:8px}
+#answer p {max-width:60ch;color:#49544e}
 .controls {display:flex;align-items:center;gap:12px;border-top:1px solid #e6e8e1;padding:13px clamp(16px,3vw,32px)}
 button {border:0;border-radius:6px;min-height:40px;padding:8px 14px}
 #back {background:transparent;color:var(--muted);padding-left:0}
@@ -95,7 +95,7 @@ button {border:0;border-radius:6px;min-height:40px;padding:8px 14px}
 <label>Question<select id="question-picker"></select></label>
 </nav></details></div>
 <article id="sheet" tabindex="-1" class="reading">
-<header><p id="location"></p><h1 id="question"></h1></header>
+<header id="question-heading"><p id="location"></p><h1 id="question"></h1></header>
 <section id="given" aria-label="Question brief">
 <div id="model-brief">
 <h2>System prompt · excerpt</h2>
@@ -178,7 +178,7 @@ button {border:0;border-radius:6px;min-height:40px;padding:8px 14px}
         ]
       }
     ],
-    "finding": "PowerShell started on SCRANTON at 22:56:14. The Python row came from NASHUA about fifteen minutes later.",
+    "finding": "PowerShell started on SCRANTON at 22:56:14, about fifteen minutes before Python started on NASHUA.",
     "answer": "PowerShell",
     "score": 1,
     "brief": "PowerShell is named as a source of logs. To answer this question, the agent needs evidence of a program actually running after the break-in."
@@ -210,7 +210,7 @@ button {border:0;border-radius:6px;min-height:40px;padding:8px 14px}
         "caption": "The shell strips the quotation marks in this pattern. The resulting text misses the quoted JSON field that appeared in the previous search."
       }
     ],
-    "finding": "Record 70082 pairs SCRANTON with source address 10.0.1.4. The agent returned no answer.",
+    "finding": "Record 70082 gave SCRANTON’s source address as 10.0.1.4.",
     "answer": null,
     "score": 0,
     "brief": "The question supplies the machine name, SCRANTON. The agent needs a record that ties that name to an IP address."
@@ -237,7 +237,7 @@ button {border:0;border-radius:6px;min-height:40px;padding:8px 14px}
         "caption": "The search returned no lines containing “smtp”. The initial route is still open."
       }
     ],
-    "finding": "The SMTP search returned no lines. That alone cannot establish how initial access happened.",
+    "finding": "The SMTP search returned no evidence of how the attacker first gained access.",
     "answer": null,
     "score": 0,
     "brief": "The prompt says the capture covers the break-in. The agent has to work out how access was obtained and submit the corresponding ATT&CK code."
@@ -272,7 +272,7 @@ button {border:0;border-radius:6px;min-height:40px;padding:8px 14px}
         "caption": "This row shows RuntimeBroker writing notification data. It gives no evidence that a program was set to run at login."
       }
     ],
-    "finding": "The registry row records a notification value. The agent submitted the code for a scheduled task.",
+    "finding": "The model chose scheduled tasks after finding a registry notification value.",
     "answer": "T1053.005",
     "score": 0,
     "brief": "The question mentions scheduled tasks and registry run keys as examples. The agent needs a record showing which mechanism was used."
@@ -299,7 +299,7 @@ button {border:0;border-radius:6px;min-height:40px;padding:8px 14px}
         "caption": "28 lines mention “procdump”. The count leaves open what those mentions say about LSASS."
       }
     ],
-    "finding": "The utility appeared in 28 lines. That count alone does not identify its target.",
+    "finding": "The model found 28 mentions of the utility without establishing which process it targeted.",
     "answer": null,
     "score": 0,
     "brief": "The question names the target process, LSASS. The agent needs to identify the technique used against it."
@@ -309,7 +309,7 @@ button {border:0;border-radius:6px;min-height:40px;padding:8px 14px}
     "question": "What MITRE ATT&CK group is being emulated in this scenario?",
     "calls": 0,
     "steps": [],
-    "finding": "The agent answered on its first turn. It issued no shell commands for this question.",
+    "finding": "The system prompt named the group, and gpt-oss-120b answered without searching the logs.",
     "answer": "APT29",
     "score": 1,
     "brief": "The shared scenario explicitly names the group behind the simulation. The agent already has the requested fact in its prompt."
@@ -319,7 +319,7 @@ button {border:0;border-radius:6px;min-height:40px;padding:8px 14px}
 const byId = id => document.getElementById(id);
 const questions = JSON.parse(byId('recording').textContent).sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
 const splunkQuestion = 'Bob Smith’s workstation (we8105desk) was connected to a file server during the ransomware outbreak. What is the IPv4 address of the file server?';
-const splunk = {id:'q206', question:splunkQuestion, answer:'192.168.250.20', finding:'All 25 matching events point to this IP and the hostname we9041srv. The search establishes which server the workstation contacted.'};
+const splunk = {id:'q206', question:splunkQuestion, answer:'192.168.250.20', finding:'All 25 events in the analyst’s search point to this address and the hostname we9041srv.'};
 const cases = [...questions, splunk];
 const deck = [];
 for (const q of cases) {
@@ -424,14 +424,15 @@ function drawSplunk(view) {
 }
 
 function drawAnswer(q) {
-  const empty = q.answer === null;
-  const source = q === splunk ? 'Benchmark answer' : empty ? 'gpt-oss-120b submission' : 'gpt-oss-120b submitted';
-  const grade = q === splunk ? 'Cisco answer key · Q206' : 'Sec-ACE grader · ' + (empty ? 'Unanswered' : q.score ? 'Correct' : 'Incorrect') + ' · ' + q.score + '/1';
-  const result = byId('answer');
-  result.replaceChildren(text('h2', source), text('p', q.answer ?? 'No answer', 'value'),
-    text('p', grade, 'grade ' + (q === splunk ? '' : q.score ? 'correct' : 'wrong')), text('p', q.finding));
-  if (q !== splunk && q.calls) result.append(text('p', q.steps.length + ' of ' + q.calls + ' recorded shell calls shown.', 'small'));
-  if (q === questions.at(-1)) result.append(text('p', 'APT29 Day 1 · 2 of 6 questions correct.', 'small'));
+  const heading = document.createElement('h1');
+  heading.append(text('span', q.answer ?? 'No answer submitted', 'value'));
+  if (q.answer !== null) {
+    const grade = q === splunk ? 'Answer key' : q.score ? '✓ Correct' : '✗ Incorrect';
+    const style = q === splunk ? '' : q.score ? ' correct' : ' wrong';
+    heading.append(text('span', grade, 'grade' + style));
+  }
+  heading.title = q === splunk ? 'Cisco answer key · Q206' : 'gpt-oss-120b · Sec-ACE grade ' + q.score + '/1';
+  byId('answer').replaceChildren(heading, text('p', q.finding));
 }
 
 let index = 0;
@@ -445,7 +446,8 @@ function render() {
   const result = view === 'result';
   const challenge = analyst ? 'splunk' : 'apt29';
   const location = analyst ? 'Splunk BOTS v1  /  Q206' : 'APT29 Day 1  /  Q' + q.id.slice(1) + ' of 6';
-  byId('location').textContent = location + (brief ? '  ·  Question brief' : result ? '  ·  Result' : '');
+  byId('question-heading').hidden = result;
+  byId('location').textContent = location + (brief ? '  ·  Question brief' : '');
   byId('question').textContent = q.question;
   byId('sheet').className = brief ? 'reading' : result ? 'reading result' : 'replay';
   byId('given').hidden = !brief;
