@@ -5,33 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sec-ACE · Defense investigations</title>
 <style>
-:root {font:16px/1.5 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#242b28;background:#f3f2ed;--mono:Menlo,Consolas,"Liberation Mono",monospace}
+:root {font:16px/1.5 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#222a26;background:#eeede7;--mono:Menlo,Consolas,"Liberation Mono",monospace;--muted:#5a645f;--line:#dcdbd2;--focus:#2f6f8f}
 * {box-sizing:border-box}
 body {margin:0}
-main {max-width:1540px;margin:auto;padding:clamp(18px,3vw,48px)}
-header,footer {display:flex;align-items:center;justify-content:space-between;gap:14px;color:#515b56;font-size:13px;font-variant-numeric:tabular-nums}
-header {padding-bottom:14px;border-bottom:1px solid #cacdc4}
-#layout {display:grid;grid-template-columns:minmax(270px,0.82fr) minmax(0,1.8fr);align-items:start;gap:clamp(20px,3vw,50px);padding:28px 0}
-h1 {font-size:clamp(24px,2.1vw,36px);line-height:1.15;letter-spacing:-.04em;margin:0 0 24px;text-wrap:pretty}
+main {max-width:1480px;margin:auto;padding:clamp(16px,3vw,40px)}
+.pickers {display:grid;grid-template-columns:minmax(220px,340px) minmax(0,560px);gap:12px 18px}
+.pickers label {display:grid;gap:5px;font-size:13px;font-weight:600;color:#47514c}
+select {appearance:none;width:100%;min-height:40px;padding:8px 36px 8px 12px;font:inherit;font-size:15px;font-weight:500;color:#1c2420;text-overflow:ellipsis;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23434b47' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 13px center/12px;border:1px solid #b6b9af;border-radius:6px;cursor:pointer}
+select:disabled {color:var(--muted);background-color:#f6f5f0;cursor:default;opacity:1}
+select:focus-visible,button:focus-visible {outline:2px solid var(--focus);outline-offset:2px}
+h1 {max-width:62ch;margin:clamp(20px,2.4vw,30px) 0 clamp(16px,1.8vw,22px);font-size:clamp(22px,2.1vw,32px);line-height:1.2;letter-spacing:-.025em;text-wrap:pretty;color:#141b17}
 h2 {font-size:13px;margin:0 0 6px}
 p,blockquote {margin:0}
-#notes > * + * {margin-top:16px}
-.system {border:1px solid #d5ccdf;border-left:3px solid #986faf;border-radius:4px;padding:13px 15px;background:#fffcff;box-shadow:0 3px 9px #30203e12}
-.system h2 {color:#644079}
-.tools dl {display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;margin:0;font-size:13px}
-.tools dd {margin:0}
-.tools dt {font:13px/1.6 var(--mono);color:#205652;overflow-wrap:anywhere}
-.note {font-size:13px;color:#566159}
-.grade {font-weight:650}
-.terminal {min-width:0;border:1px solid #32373b;border-radius:8px;overflow:hidden;background:#101214;color:#e4e6e8;box-shadow:0 12px 30px #18201d23}
-.titlebar {background:#292c2f;color:#d4d7da;padding:8px 14px;display:grid;align-items:center;grid-template-columns:58px 1fr 58px;text-align:center;font:12px/1.4 var(--mono)}
+.stage {display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,27vw,390px);height:clamp(460px,68vh,820px);border:1px solid #2c3236;border-radius:10px;overflow:hidden;background:#101214;box-shadow:0 22px 44px -26px #18201d80}
+.evidence {display:flex;min-width:0;min-height:0}
+.terminal,.splunk {flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.terminal {background:#101214;color:#e4e6e8}
+.titlebar {background:#292c2f;color:#d4d7da;padding:9px 14px;display:grid;align-items:center;grid-template-columns:58px 1fr 58px;text-align:center;font:12px/1.4 var(--mono)}
 .lights {display:flex;gap:6px}
 .lights i {width:10px;height:10px;border-radius:100%;background:#e87870}
 .lights i:nth-child(2) {background:#e5b853}
 .lights i:last-child {background:#7cbd80}
-#screen {margin:0;height:clamp(420px,65vh,760px);overflow:auto;scrollbar-color:#555a5c #101214;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 var(--mono);tab-size:4}
-.splunk {min-width:0;min-height:clamp(420px,65vh,760px);background:#fff;border:1px solid #c5cdc8;border-radius:6px;overflow:hidden}
-.splunk header {display:block;background:#252b2a;color:#fff;padding:11px 16px}
+#screen {flex:1;min-height:0;margin:0;overflow:auto;scrollbar-color:#555a5c #101214;padding:18px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 var(--mono);tab-size:4}
+#screen:focus,.splunk:focus {outline:none}
+#screen:focus-visible,.splunk:focus-visible {outline:2px solid #6fa8c9;outline-offset:-4px}
+.splunk {overflow:auto;background:#fff;color:#242b28}
+.splunk-bar {background:#252b2a;color:#fff;padding:9px 16px;font-size:13px}
 .search-body {padding:18px}
 .search-time {font-size:13px;color:#516157}
 .spl {font:14px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #89958b;border-left:4px solid #4d8045;padding:12px;margin:6px 0}
@@ -42,25 +41,64 @@ p,blockquote {margin:0}
 #field-name {margin:22px 0 6px}
 .prompt {color:#a1daa9}
 .cursor {display:inline-block;width:.58em;height:1.04em;vertical-align:-.15em;background:#dce1de}
-footer {padding-top:12px;border-top:1px solid #cacdc4}
-footer span + span {margin-left:16px}
-kbd {font:600 13px var(--mono);color:#29332e}
+.rail {display:flex;flex-direction:column;min-height:0;background:#f8f7f2;border-left:1px solid #2c3236}
+#notes {flex:1;min-height:0;overflow:auto;padding:22px 22px 18px;font-size:15px;line-height:1.55}
+#notes > * + * {margin-top:14px}
+.note {font-size:13px;color:var(--muted)}
+.tools {padding-top:14px;border-top:1px solid var(--line)}
+.system {padding:12px 14px;border:1px solid #d5ccdf;border-radius:6px;background:#fffcff;box-shadow:0 2px 6px #30203e12}
+.system blockquote {padding-left:12px;border-left:2px solid #9b87ad;color:#3a4340;font-size:14px}
+.tools p {font-size:14px}
+.tools dl {display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;margin:0;font-size:13px}
+.tools dd {margin:0}
+.tools dt {font:13px/1.6 var(--mono);color:#205652;overflow-wrap:anywhere}
+.verdict {--tone:#3f6c97;padding:14px 16px 15px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--tone);border-radius:8px}
+.verdict-label {font-size:13px;font-weight:600;color:var(--muted)}
+.verdict-value {margin:3px 0 9px;font:600 clamp(20px,1.9vw,25px)/1.25 var(--mono);color:#111714;overflow-wrap:anywhere}
+.verdict-outcome {font-size:14px;font-weight:650;color:var(--tone)}
+.correct {--tone:#2c7744}
+.wrong {--tone:#b0382a}
+.none {--tone:#8a6512}
+.none .verdict-value {font-family:inherit;font-style:italic;font-weight:500;color:var(--muted)}
+.correct .verdict-outcome::before {content:"✓ "}
+.wrong .verdict-outcome::before {content:"✗ "}
+.benchmark .verdict-outcome {font-weight:500;color:var(--muted)}
+.controls {display:grid;grid-template-columns:auto 1fr;gap:8px;padding:14px 22px 18px;border-top:1px solid var(--line)}
+#progress {grid-column:1/-1;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+button {display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:40px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;border-radius:6px;cursor:pointer}
+#back {color:#2b3430;background:transparent;border:1px solid #bfc1b8}
+#back:disabled {color:#a5a9a1;border-color:#dddcd4;cursor:default}
+#next {color:#fff;background:#1f2a25;border:1px solid #1f2a25}
+#next:hover {background:#2c3a33}
+kbd {font:600 11px/1 var(--mono);padding:3px 5px;border-radius:4px;background:#ffffff26}
+#back kbd {background:#00000010}
 [hidden] {display:none!important}
-@media (max-width:790px) {
-  #layout {grid-template-columns:1fr;padding:18px 0;gap:16px}
-  .splunk {min-height:240px}
-  #screen {height:clamp(240px,44vh,450px)}
-  h1 {margin-bottom:14px}
+@media (max-width:900px) {
+  .pickers {grid-template-columns:1fr}
+  .stage {grid-template-columns:1fr;height:auto}
+  #screen {flex:none;height:clamp(260px,50vh,460px)}
+  .splunk {min-height:300px}
+  .rail {border-left:0;border-top:1px solid #2c3236}
+  #notes {overflow:visible}
 }
 </style>
 </head>
 <body>
 <main>
-<header><span id="case-name"></span><span id="counter"></span></header>
-<div id="layout">
-<section aria-live="polite" aria-atomic="true"><h1 id="question"></h1><div id="notes"></div></section>
-<section hidden id="splunk" class="splunk" aria-label="Splunk search and results">
-<header>Splunk · Search &amp; Reporting</header>
+<nav class="pickers" aria-label="Challenge and question">
+<label>Challenge
+<select id="challenge">
+<option value="splunk">Splunk BOTS v1 · published analyst search</option>
+<option value="apt29">APT29 Day 1 · recorded replay</option>
+</select>
+</label>
+<label>Question <select id="question-picker"></select></label>
+</nav>
+<h1 id="question"></h1>
+<div class="stage">
+<div class="evidence">
+<section hidden id="splunk" class="splunk" tabindex="-1" aria-label="Splunk search and results">
+<header class="splunk-bar">Splunk · Search &amp; Reporting</header>
 <div class="search-body">
 <pre class="spl">index=botsv1 host=we8105desk DestinationPort=445</pre>
 <p class="search-time">Aug 24, 2016, midnight to Aug 25, midnight</p>
@@ -72,7 +110,15 @@ kbd {font:600 13px var(--mono);color:#29332e}
 <pre id="screen" tabindex="0" aria-label="Shell commands and output"></pre>
 </section>
 </div>
-<footer><span id="position"></span><div><span id="back"><kbd>←</kbd> Back</span><span><kbd>Enter</kbd> <span id="hint"></span></span></div></footer>
+<aside class="rail" aria-label="Interpretation">
+<div id="notes" aria-live="polite"></div>
+<div class="controls">
+<span id="progress"></span>
+<button id="back" type="button"><kbd>←</kbd>Back</button>
+<button id="next" type="button"><span id="next-label"></span><kbd>Enter</kbd></button>
+</div>
+</aside>
+</div>
 </main>
 <script type="application/json" id="recording">[
   {
@@ -264,6 +310,12 @@ kbd {font:600 13px var(--mono);color:#29332e}
 <script>
 const questions = JSON.parse(document.getElementById('recording').textContent);
 const deck = [];
+const terminalScreen = document.getElementById('screen');
+const splunkPane = document.getElementById('splunk');
+const challengePicker = document.getElementById('challenge');
+const questionPicker = document.getElementById('question-picker');
+const backButton = document.getElementById('back');
+const nextButton = document.getElementById('next');
 
 function text(tag, value, style = '') {
   const node = document.createElement(tag);
@@ -290,6 +342,20 @@ function toolsPanel() {
   return section('tools', 'Available tools', list);
 }
 
+function verdict(tone, label, value, outcome) {
+  const box = document.createElement('div');
+  box.className = 'verdict ' + tone;
+  box.append(text('p', label, 'verdict-label'), text('p', value, 'verdict-value'), text('p', outcome, 'verdict-outcome'));
+  return box;
+}
+
+function gradedVerdict({answer, score}) {
+  const graded = ' · ' + score + '/1';
+  if (answer === null) return verdict('none', 'Agent submission', 'No answer', 'No submission' + graded);
+  return score ? verdict('correct', 'Agent submitted', answer, 'Graded correct' + graded)
+    : verdict('wrong', 'Agent submitted', answer, 'Graded incorrect' + graded);
+}
+
 const splunkQuestion = 'Bob Smith’s workstation connected to a file server during the ransomware outbreak. What was the server’s IPv4 address?';
 const splunkFrames = [
   ['Run search',
@@ -299,12 +365,18 @@ const splunkFrames = [
   ['Inspect hostname', text('p', 'All 25 matching events have the same destination IP. The search has narrowed the answer to one machine.'),
     text('p', 'Next, inspect the hostname field on those same events.', 'note')],
   ['Check answer', text('p', 'All 25 events also name we9041srv as their destination. The IP and the hostname identify the same server in these results.')],
-  ['Continue to APT29', text('p', 'Benchmark answer · 192.168.250.20', 'grade'),
+  ['Continue to APT29', verdict('benchmark', 'Benchmark answer', '192.168.250.20', 'Published analyst search · not an agent run'),
     text('p', 'The search establishes which server the workstation contacted. Deciding whether files were encrypted would require file activity from the server.')]
 ];
 for (const [phase, [hint, ...notes]] of splunkFrames.entries()) {
-  deck.push({splunkPhase:phase, hint, notes});
+  deck.push({challenge:'splunk', qid:'q206', splunkPhase:phase, hint, notes});
 }
+
+const questionOptions = {
+  splunk: [new Option('Q206 · ' + splunkQuestion, 'q206')],
+  apt29: [...questions].sort((a, b) => a.id.localeCompare(b.id, 'en', {numeric:true}))
+    .map(question => new Option(question.id.toUpperCase() + ' · ' + question.question, question.id))
+};
 
 function showSplunkResults(phase) {
   const results = document.getElementById('search-results');
@@ -328,18 +400,18 @@ function showSplunkResults(phase) {
 for (const question of questions) {
   const steps = question.steps;
   function frame(completed, pending, hint, ...notes) {
-    deck.push({question, completed, pending, hint, notes});
+    deck.push({challenge:'apt29', qid:question.id, question, completed, pending, hint, notes});
   }
 
   for (const [i, step] of steps.entries()) {
     const notes = [];
+    if (i === 0) notes.push(text('p', question.brief));
+    notes.push(text('p', 'Turn ' + step.turn + ' · ' + step.intent, 'note'));
     if (i === 0 && question === questions[0]) {
       notes.push(section('system', 'System prompt · excerpt', text('blockquote',
         '“You are a threat hunter analyzing host telemetry from an APT29 (Cozy Bear) attack simulation based on MITRE ATT&CK Evaluations Round 1.”')),
         toolsPanel());
     }
-    if (i === 0) notes.push(text('p', question.brief));
-    notes.push(text('p', 'Turn ' + step.turn + ' · ' + step.intent, 'note'));
     frame(i, true, 'Run command', ...notes);
     const observation = [text('p', step.caption)];
     if (step.excerpt) observation.push(text('p', 'The terminal shows the first line of this response.', 'note'));
@@ -347,14 +419,12 @@ for (const question of questions) {
   }
 
   if (!steps.length) frame(0, false, 'See result', text('p', question.brief));
-  const answer = question.answer === null ? 'No answer submitted' : 'Agent submitted “' + question.answer + '”';
   frame(steps.length, false, question === questions.at(-1) ? 'Replay from start' : 'Next question',
-    text('p', answer + ' · ' + question.score + '/1', 'grade'), text('p', question.finding),
+    gradedVerdict(question), text('p', question.finding),
     text('p', question.calls ? steps.length + ' of ' + question.calls + ' recorded shell calls shown.' : 'Case complete · 2 of 6 questions correct.', 'note'));
 }
 
 function drawTerminal({question, completed, pending}) {
-  const screen = document.getElementById('screen');
   const lines = document.createDocumentFragment();
   for (const step of question.steps.slice(0, completed)) {
     lines.append(text('span', '$ ', 'prompt'), step.command + '\n', step.output);
@@ -363,33 +433,87 @@ function drawTerminal({question, completed, pending}) {
   lines.append(text('span', '$ ', 'prompt'));
   if (pending) lines.append(question.steps[completed].command);
   lines.append(text('span', '', 'cursor'));
-  screen.replaceChildren(lines);
-  screen.scrollTop = screen.scrollHeight;
+  terminalScreen.replaceChildren(lines);
+  terminalScreen.scrollTop = terminalScreen.scrollHeight;
 }
 
 let index = 0;
 function render() {
   const frame = deck[index];
-  const splunk = frame.splunkPhase !== undefined;
-  document.getElementById('case-name').textContent = splunk ? 'Sec-ACE / Splunk BOTS v1' : 'Sec-ACE / APT29 Day 1';
+  const splunk = frame.challenge === 'splunk';
+  const group = deck.filter(other => other.qid === frame.qid);
+  const notes = document.getElementById('notes');
   document.getElementById('terminal').hidden = splunk;
-  document.getElementById('splunk').hidden = !splunk;
+  splunkPane.hidden = !splunk;
   document.getElementById('question').textContent = splunk ? splunkQuestion : frame.question.question;
-  document.getElementById('notes').replaceChildren(...frame.notes);
-  document.getElementById('position').textContent = splunk ? 'Q206 · Published analyst search' : 'Question ' + frame.question.id.slice(1) + ' of 6 · Recorded replay';
-  document.getElementById('counter').textContent = (index + 1) + ' / ' + deck.length;
-  document.getElementById('hint').textContent = frame.hint;
-  document.getElementById('back').hidden = index === 0;
+  notes.replaceChildren(...frame.notes);
+  notes.scrollTop = 0;
+  if (questionPicker.dataset.challenge !== frame.challenge) {
+    questionPicker.replaceChildren(...questionOptions[frame.challenge]);
+    questionPicker.dataset.challenge = frame.challenge;
+    questionPicker.disabled = splunk;
+  }
+  challengePicker.value = frame.challenge;
+  questionPicker.value = frame.qid;
+  document.getElementById('progress').textContent = 'Step ' + (group.indexOf(frame) + 1) + ' of ' + group.length;
+  document.getElementById('next-label').textContent = frame.hint;
+  backButton.disabled = index === 0;
   if (splunk) showSplunkResults(frame.splunkPhase);
   else drawTerminal(frame);
 }
+
+function show(target) {
+  index = target;
+  render();
+}
+
+function step(delta) {
+  show(delta > 0 ? (index + 1) % deck.length : Math.max(0, index - 1));
+}
+
+function focusEvidence() {
+  (splunkPane.hidden ? terminalScreen : splunkPane).focus({preventScroll:true});
+}
+
+let pickerKey = '';
+let browsing = false;
+function watchPicker(picker, field) {
+  picker.addEventListener('pointerdown', () => {
+    pickerKey = '';
+    browsing = false;
+  });
+  picker.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && browsing) {
+      event.preventDefault();
+      step(1);
+      focusEvidence();
+    }
+    pickerKey = event.key;
+    browsing = false;
+  });
+  picker.addEventListener('change', () => {
+    show(deck.findIndex(frame => frame[field] === picker.value));
+    browsing = (pickerKey.length === 1 && pickerKey !== ' ') || /^(Arrow|Page|Home|End)/.test(pickerKey);
+    if (!browsing) focusEvidence();
+  });
+}
+watchPicker(challengePicker, 'challenge');
+watchPicker(questionPicker, 'qid');
+
+for (const [button, delta] of [[backButton, -1], [nextButton, 1]]) {
+  button.addEventListener('click', () => {
+    step(delta);
+    focusEvidence();
+  });
+}
+
 document.addEventListener('keydown', event => {
   if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+  if (event.target.closest('select, button')) return;
   if (!['Enter', 'ArrowLeft', 'Backspace'].includes(event.key)) return;
   event.preventDefault();
   if (event.repeat) return;
-  index = event.key === 'Enter' ? (index + 1) % deck.length : Math.max(0, index - 1);
-  render();
+  step(event.key === 'Enter' ? 1 : -1);
 });
 render();
 </script>
