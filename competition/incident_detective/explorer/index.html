@@ -330,9 +330,10 @@ for (const q of cases) {
     add('ip', 'Inspect hostname');
     add('hostname', 'Check answer');
   } else {
-    for (const [i, step] of q.steps.entries()) {
-      add('command', 'Run command', i);
-      add('output', i + 1 === q.steps.length ? 'See result' : 'Next command', i);
+    for (let i = 0; i < q.steps.length; i++) {
+      add('command', 'Submit command', i);
+      add('output', 'Explain output', i);
+      add('explanation', i + 1 === q.steps.length ? 'See result' : 'Next command', i);
     }
     if (!q.steps.length) add('no-tools', 'See submission');
   }
@@ -347,14 +348,16 @@ function text(tag, value, style = '') {
   return node;
 }
 
-function callout(source, guide, reply = false) {
+function callout(source, guide = '', reply = false) {
   const bubble = text('span', '', reply ? 'callout reply' : 'callout');
   bubble.dataset.source = source;
-  const caption = text('span', '', 'caption');
-  caption.dataset.guide = 'Guide · ' + guide;
-  bubble.append(caption);
+  if (guide) {
+    const caption = text('span', '', 'caption');
+    caption.dataset.guide = 'Guide · ' + guide;
+    bubble.append(caption);
+  }
   bubble.setAttribute('role', 'note');
-  bubble.setAttribute('aria-label', source + '. Walkthrough note. ' + guide);
+  bubble.setAttribute('aria-label', guide ? source + '. Walkthrough note. ' + guide : source);
   return bubble;
 }
 
@@ -372,7 +375,36 @@ function activeOutput(step) {
   return output;
 }
 
-function drawTerminal({q, turn, view}) {
+let typing = null;
+
+function finishTyping() {
+  if (!typing) return;
+  cancelAnimationFrame(typing.frame);
+  typing.node.textContent = typing.command;
+  byId('next-label').textContent = 'Submit command';
+  typing = null;
+}
+
+function typeCommand(node, command) {
+  const started = performance.now();
+  const duration = Math.min(2300, Math.max(650, command.length * 22));
+  typing = {node, command, frame:0};
+  node.textContent = '';
+  byId('next-label').textContent = 'Finish typing';
+  function tick(now) {
+    const count = Math.floor(command.length * (now - started) / duration);
+    if (count >= command.length) {
+      finishTyping();
+    } else {
+      node.textContent = command.slice(0, count);
+      typing.frame = requestAnimationFrame(tick);
+    }
+    byId('screen').scrollTop = byId('screen').scrollHeight;
+  }
+  typing.frame = requestAnimationFrame(tick);
+}
+
+function drawTerminal({q, turn, view}, animateCommand) {
   const screen = byId('screen');
   const fragment = document.createDocumentFragment();
   for (const step of q.steps.slice(0, turn)) {
@@ -389,11 +421,15 @@ function drawTerminal({q, turn, view}) {
   } else {
     const command = text('span', step.command, 'command');
     if (view === 'command') {
-      cue = callout('Turn ' + step.turn + ' · Model command', step.intent);
+      cue = callout('Turn ' + step.turn + ' · Model command');
+      if (animateCommand && !matchMedia('(prefers-reduced-motion: reduce)').matches) typeCommand(command, step.command);
       fragment.append(cue, text('span', '$ ', 'prompt'), command);
     } else {
-      cue = callout(step.output ? 'The shell returned' : 'The shell returned no text', step.caption + (step.excerpt ? ' First line shown.' : ''), true);
-      fragment.append(text('span', '$ ', 'prompt'), command, '\n', cue, activeOutput(step));
+      const showingGuide = view === 'explanation';
+      const source = !step.output ? 'No shell output' : step.excerpt ? 'Shell output · first line' : 'Shell output';
+      cue = callout(source, showingGuide ? step.caption : '', true);
+      const output = showingGuide ? activeOutput(step) : text('span', step.output, 'shell-output');
+      fragment.append(text('span', '$ ', 'prompt'), command, '\n', cue, output);
       if (step.output && !step.output.endsWith('\n')) fragment.append('\n');
       fragment.append(text('span', '$ ', 'prompt'));
     }
@@ -438,7 +474,7 @@ function drawAnswer(q) {
 let index = 0;
 const picker = byId('question-picker');
 const browse = byId('browse');
-function render() {
+function render(animateCommand = false) {
   const frame = deck[index];
   const {q,view} = frame;
   const analyst = q === splunk;
@@ -458,10 +494,11 @@ function render() {
   byId('terminal').hidden = analyst;
   byId('splunk').hidden = !analyst;
   byId('answer').hidden = !result;
+  byId('next-label').textContent = frame.next;
   if (result) drawAnswer(q);
   else if (!brief) {
     if (analyst) drawSplunk(view);
-    else drawTerminal(frame);
+    else drawTerminal(frame, animateCommand);
   }
   byId('challenge').value = challenge;
   if (picker.dataset.challenge !== challenge) {
@@ -470,18 +507,21 @@ function render() {
     picker.disabled = analyst;
   }
   picker.value = q.id;
-  byId('next-label').textContent = frame.next;
   byId('back').hidden = index === 0;
   byId('sheet').setAttribute('aria-label', location);
 }
 
-function go(target) {
+function go(target, animateCommand = false) {
+  finishTyping();
   index = target;
   browse.open = false;
-  render();
+  render(animateCommand);
   window.scrollTo(0, 0);
 }
-function advance() { go((index + 1) % deck.length); }
+function advance() {
+  if (typing) finishTyping();
+  else go((index + 1) % deck.length, true);
+}
 function back() { go(Math.max(0, index - 1)); }
 function jump(q) {
   go(deck.findIndex(frame => frame.q === q && frame.view === 'brief'));
