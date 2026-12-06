@@ -55,6 +55,12 @@ RESUME_DIR=$(mktemp -d "/state/results/$stage/$(date -u +%Y%m%dT%H%M%SZ).XXXXXX"
 export RESUME_DIR
 export SLOT_CAP=1 MODEL="$model"
 printf '%s\n' "Cisco $build" "Dataset $revision" "Model $model" "Provider ${OPENROUTER_PROVIDER:-Modal H100}" "Checkpoint ${CHECKPOINT:-hosted} ${REVISION:-}" "Server ${SERVER_IMAGE:-hosted}" "Investigator image $image_id" > "$RESUME_DIR/protocol.txt"
+if [[ "$stage" == defense || "$stage" == splunk ]]; then
+    splunk_image=ghcr.io/cisco-foundation-ai/sec-ace/defense/splunk-bots/splunk@sha256:16b2b9a803a824cf61f0dab2810ba06ee9fe6111668adae7dc647e6ba2d1362a
+    docker pull "$splunk_image"
+    docker tag "$splunk_image" soc-bench-splunk:bots3
+    printf 'Splunk image %s\n' "$splunk_image" >> "$RESUME_DIR/protocol.txt"
+fi
 if [[ "$stage" != pilot ]]; then
     if [[ "$stage" != defense ]]; then
         export SCENARIOS_FROM="$RESUME_DIR/cases.jsonl"
