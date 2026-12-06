@@ -17,8 +17,8 @@ select:focus-visible,button:focus-visible {outline:2px solid var(--focus);outlin
 h1 {max-width:62ch;margin:3px 0 7px;font-size:clamp(22px,2.1vw,32px);line-height:1.2;letter-spacing:-.025em;text-wrap:pretty;color:#141b17}
 h2 {font-size:13px;margin:0 0 6px}
 p,blockquote {margin:0}
-.stage {display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,27vw,390px);height:clamp(460px,68vh,820px);border:1px solid #2c3236;border-radius:10px;overflow:hidden;background:#101214;box-shadow:0 22px 44px -26px #18201d80}
-.evidence {display:flex;min-width:0;min-height:0}
+.stage {position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;height:clamp(530px,70vh,840px);border:1px solid #2c3236;border-radius:10px;overflow:hidden;background:#101214;box-shadow:0 22px 44px -26px #18201d80}
+.evidence {position:relative;display:flex;min-width:0;min-height:0}
 .terminal,.splunk {flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
 .terminal {background:#101214;color:#e4e6e8}
 .titlebar {background:#292c2f;color:#d4d7da;padding:9px 14px;display:grid;align-items:center;grid-template-columns:58px 1fr 58px;text-align:center;font:12px/1.4 var(--mono)}
@@ -52,21 +52,22 @@ p,blockquote {margin:0}
 .source-label {font-size:13px;font-weight:650;color:#345a62}
 #intro {display:flex;align-items:start;gap:12px;justify-content:space-between}
 #open-input {flex-shrink:0;background:#f9f4fc;border:1px solid #c8b7d5;color:#58376c;min-height:34px}
-#given {width:min(540px,calc(100vw - 32px));max-height:85dvh;overflow:auto;background:#fffcff;border:1px solid #c8b7d5;border-radius:12px;padding:24px;color:#26222b;box-shadow:0 20px 70px #17101e40}
-#given::backdrop {background:#17191b65}
+#given {position:absolute;z-index:4;top:50%;left:50%;transform:translate(-50%,-50%);width:min(650px,calc(100% - 32px));font-size:15px;line-height:1.45;max-height:calc(100% - 24px);overflow:auto;background:#fffcff;border:1px solid #c8b7d5;border-top:4px solid #86649c;border-radius:12px;padding:18px 22px;color:#26222b;box-shadow:0 18px 52px #0007,0 2px 6px #0003}
 #given header {display:flex;justify-content:space-between;align-items:center;gap:12px}
-#given h2 {font-size:21px;margin:0}
-#given h3 {margin:19px 0 4px;color:#684c76;font-size:13px}
+#given h2 {font-size:22px;margin:0}
+#start-context {font-size:13px;font-weight:650;color:#664678;margin-bottom:3px}
+#given button {white-space:nowrap}
+#given h3 {margin:12px 0 4px;color:#684c76;font-size:13px}
 #given blockquote {border-left:2px solid #bca3cb;padding-left:12px}
 #given code {font:13px/1.6 var(--mono);overflow-wrap:anywhere}
 #given button {background:white;border:1px solid #c8b7d5;min-height:32px}
 .explanation {position:relative;padding:14px 16px;background:#fffbea;border:1px solid #d5cba7;border-radius:12px;box-shadow:0 5px 15px #39311c12}
+.guide-hidden .explanation {display:none}
 .explanation h2 {color:#755921}
 .explanation::before {content:"";position:absolute;left:-8px;top:15px;width:13px;height:13px;background:#fffbea;border-left:1px solid #d5cba7;border-bottom:1px solid #d5cba7;transform:rotate(45deg)}
 .verdict + .explanation::before {display:none}
 .cursor {display:inline-block;width:.58em;height:1.04em;vertical-align:-.15em;background:#dce1de}
-.rail {display:flex;flex-direction:column;min-height:0;background:#f8f7f2;border-left:1px solid #2c3236}
-#notes {flex:1;min-height:0;overflow:auto;padding:22px 22px 18px;font-size:15px;line-height:1.55}
+#notes {position:absolute;z-index:2;right:clamp(12px,2vw,28px);bottom:20px;width:min(330px,calc(100% - 24px));max-height:72%;overflow:auto;padding:10px;filter:drop-shadow(0 10px 12px #0004);font-size:15px;line-height:1.55}
 #step-notes > * + * {margin-top:14px}
 .note {font-size:13px;color:var(--muted)}
 .verdict {--tone:#3f6c97;padding:14px 16px 15px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--tone);border-radius:8px}
@@ -80,8 +81,9 @@ p,blockquote {margin:0}
 .correct .verdict-outcome::before {content:"✓ "}
 .wrong .verdict-outcome::before {content:"✗ "}
 .benchmark .verdict-outcome {font-weight:500;color:var(--muted)}
-.controls {display:grid;grid-template-columns:auto 1fr;gap:8px;padding:14px 22px 18px;border-top:1px solid var(--line)}
-#progress {grid-column:1/-1;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.controls {display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:10px 16px;border-top:1px solid #353d37;background:#f8f7f2}
+#progress {margin-right:auto;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+#guide-toggle {background:transparent;color:#4d534d;border:0}
 button {display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:40px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;border-radius:6px;cursor:pointer}
 #back {color:#2b3430;background:transparent;border:1px solid #bfc1b8}
 #back:disabled {color:#a5a9a1;border-color:#dddcd4;cursor:default}
@@ -92,11 +94,12 @@ kbd {font:600 11px/1 var(--mono);padding:3px 5px;border-radius:4px;background:#f
 [hidden] {display:none!important}
 @media (max-width:900px) {
   .pickers {grid-template-columns:1fr}
-  .stage {grid-template-columns:1fr;height:auto}
-  #screen {flex:none;height:clamp(260px,50vh,460px)}
-  .splunk {min-height:300px}
-  .rail {border-left:0;border-top:1px solid #2c3236}
-  #notes {overflow:visible}
+  .stage {height:clamp(465px,72dvh,680px)}
+  #notes {right:4px;bottom:5px;width:min(290px,calc(100% - 20px));font-size:14px}
+  #given {padding:14px;width:calc(100% - 20px)}
+  #given h3 {margin-top:11px}
+  .controls {gap:4px;padding:7px;flex-wrap:wrap}
+  .controls button {padding:6px 8px;min-height:34px}
   #intro {display:block}
   #open-input {margin:-5px 0 14px}
   .explanation::before {top:-8px;left:20px;transform:rotate(135deg)}
@@ -116,7 +119,7 @@ kbd {font:600 11px/1 var(--mono);padding:3px 5px;border-radius:4px;background:#f
 </nav>
 <p id="question-source" class="question-source"></p>
 <h1 id="question"></h1>
-<div id="intro"><p id="view-origin"></p><button id="open-input" type="button" aria-haspopup="dialog" aria-controls="given">View model input</button></div>
+<div id="intro"><p id="view-origin"></p><button id="open-input" type="button" aria-expanded="false" aria-controls="given">View model input</button></div>
 <div class="stage">
 <div class="evidence">
 <section hidden id="splunk" class="splunk" tabindex="-1" aria-label="Splunk search and results">
@@ -132,27 +135,34 @@ kbd {font:600 11px/1 var(--mono);padding:3px 5px;border-radius:4px;background:#f
 <div class="titlebar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>Terminal — /workspace</span></div>
 <pre id="screen" tabindex="0" aria-label="Shell commands and output"></pre>
 </section>
+<section hidden id="given" aria-labelledby="input-title">
+<header><div><p id="start-context"></p><h2 id="input-title"></h2></div><button type="button" id="dismiss-input">Continue ↵</button></header>
+<h3>Question</h3><p id="input-question"></p>
+<div id="model-brief">
+<h3>System prompt excerpt</h3>
+<blockquote>“You are a SOC analyst. Investigate the incident below using the data provided and answer the question(s).”</blockquote>
+<blockquote>“You are a threat hunter analyzing host telemetry from an APT29 (Cozy Bear) attack simulation based on MITRE ATT&amp;CK Evaluations Round 1.”</blockquote>
+<h3>Instructions for this question</h3>
+<blockquote>“Investigate using the available tools, then call <code>submit_answer(answer=&quot;…&quot;)</code> ONCE with your best answer for THIS question only. Submit only the answer value (no prose, no JSON-wrapping). One submission ends this question.”</blockquote>
+<h3>Evidence file</h3><code>/workspace/data/apt29_evals_day1_manual_2020-05-01225525.json</code>
+<h3>Available tools</h3><code>bash_exec · file_read · file_write · submit</code>
 </div>
-<aside class="rail" aria-label="Interpretation">
+<div id="analyst-brief" hidden><h3>Investigation brief</h3><p>Identify the file server contacted by workstation we8105desk during the ransomware outbreak.</p>
+<h3>Evidence</h3><p>The analyst searched the BOTS v1 index for Windows file-sharing traffic on August 24, 2016. The replay shows their published search and two field summaries.</p></div>
+</section>
 <div id="notes" aria-live="polite">
 <div id="step-notes"></div>
 </div>
+</div>
 <div class="controls">
 <span id="progress"></span>
+<button type="button" id="guide-toggle" aria-controls="notes">Hide guide</button>
 <button id="back" type="button"><kbd>←</kbd>Back</button>
 <button id="next" type="button"><span id="next-label"></span><kbd>Enter</kbd></button>
 </div>
-</aside>
 </div>
 </main>
-<dialog id="given" aria-labelledby="input-title">
-<header><h2 id="input-title">What Sec-ACE gave the model</h2><form method="dialog"><button autofocus>Close</button></form></header>
-<h3>System prompt excerpt</h3>
-<blockquote>“You are a threat hunter analyzing host telemetry from an APT29 (Cozy Bear) attack simulation based on MITRE ATT&amp;CK Evaluations Round 1.”</blockquote>
-<h3>Question</h3><p id="input-question"></p>
-<h3>Evidence file</h3><code>/workspace/data/apt29_evals_day1_manual_2020-05-01225525.json</code>
-<h3>Available tools</h3><code>bash_exec · file_read · file_write · submit</code>
-</dialog>
+
 <script type="application/json" id="recording">[
   {
     "id": "q3",
@@ -341,7 +351,7 @@ kbd {font:600 11px/1 var(--mono);padding:3px 5px;border-radius:4px;background:#f
   }
 ]</script>
 <script>
-const questions = JSON.parse(document.getElementById('recording').textContent);
+const questions = JSON.parse(document.getElementById('recording').textContent).sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
 const deck = [];
 const terminalScreen = document.getElementById('screen');
 const splunkPane = document.getElementById('splunk');
@@ -385,13 +395,12 @@ const splunkFrames = [
   ['Inspect hostname', text('p', 'All 25 matching events have the same destination IP. The search has narrowed the answer to one machine.'),
     text('p', 'Next, inspect the hostname field on those same events.', 'note')],
   ['Check answer', text('p', 'All 25 events also name we9041srv as their destination. The IP and the hostname identify the same server in these results.')],
-  ['Replay from start', verdict('benchmark', 'Benchmark answer', '192.168.250.20', 'Cisco answer key for Q206'),
+  ['Restart APT29 · Q1', verdict('benchmark', 'Benchmark answer', '192.168.250.20', 'Cisco answer key for Q206'),
     text('p', 'The search establishes which server the workstation contacted. Deciding whether files were encrypted would require file activity from the server.')]
 ];
 const questionOptions = {
   splunk: [new Option('Q206 · ' + splunkQuestion, 'q206')],
-  apt29: [...questions].sort((a, b) => a.id.localeCompare(b.id, 'en', {numeric:true}))
-    .map(question => new Option(question.id.toUpperCase() + ' · ' + question.question, question.id))
+  apt29: questions.map(question => new Option(question.id.toUpperCase() + ' · ' + question.question, question.id))
 };
 
 function showSplunkResults(phase) {
@@ -419,6 +428,7 @@ for (const question of questions) {
     deck.push({challenge:'apt29', qid:question.id, question, completed, pending, hint, notes});
   }
 
+  deck.push({challenge:'apt29', qid:question.id, question, input:true, completed:0, pending:false, hint:'Begin replay', notes:[]});
   for (const [i, step] of steps.entries()) {
     const notes = [];
     if (i === 0) notes.push(text('p', question.brief));
@@ -430,11 +440,12 @@ for (const question of questions) {
   }
 
   if (!steps.length) frame(0, false, 'See result', text('p', question.brief));
-  frame(steps.length, false, question === questions.at(-1) ? 'See Splunk example' : 'Next question',
+  frame(steps.length, false, question === questions.at(-1) ? 'Start Splunk · Q206' : 'Next question · Q' + (Number(question.id.slice(1)) + 1),
     gradedVerdict(question), text('p', question.finding),
     text('p', question.calls ? steps.length + ' of ' + question.calls + ' recorded shell calls shown.' : 'Case complete · 2 of 6 questions correct.', 'note'));
 }
 
+deck.push({challenge:'splunk', qid:'q206', input:true, hint:'Begin analyst search', notes:[]});
 for (const [phase, [hint, ...notes]] of splunkFrames.entries()) {
   deck.push({challenge:'splunk', qid:'q206', splunkPhase:phase, hint, notes});
 }
@@ -466,26 +477,41 @@ function drawTerminal({question, completed, pending}, showCallout) {
   }
 }
 
-const inputDialog = document.getElementById('given');
+const inputSheet = document.getElementById('given');
 const openInput = document.getElementById('open-input');
-openInput.addEventListener('click', () => inputDialog.showModal());
-inputDialog.addEventListener('close', focusEvidence);
+const guideToggle = document.getElementById('guide-toggle');
+let guideVisible = true;
 
-function positionGuide() {
-  const panel = document.getElementById('notes');
-  const body = document.getElementById('step-notes');
-  const target = splunkPane.hidden ? terminalScreen.querySelector('.callout') : (splunkPane.querySelector('#field-name') || splunkPane.querySelector('.spl'));
-  let offset = 0;
-  if (target && !body.querySelector('.verdict') && window.matchMedia('(min-width:901px)').matches) {
-    const edges = panel.getBoundingClientRect();
-    const line = target.getBoundingClientRect();
-    const row = splunkPane.hidden ? line.bottom + 11 : line.top + 10;
-    offset = Math.max(0, Math.min(row - edges.top - 44, panel.clientHeight - body.offsetHeight - 44));
-  }
-  body.style.transform = offset ? 'translateY(' + offset + 'px)' : '';
+function updateOverlays() {
+  const showingInput = !inputSheet.hidden;
+  openInput.setAttribute('aria-expanded', String(showingInput));
+  guideToggle.hidden = showingInput;
+  guideToggle.textContent = guideVisible ? 'Hide guide' : 'Show guide';
+  guideToggle.setAttribute('aria-pressed', String(guideVisible));
+  document.getElementById('notes').hidden = showingInput;
+  document.getElementById('notes').classList.toggle('guide-hidden', !guideVisible);
 }
-terminalScreen.addEventListener('scroll', positionGuide, {passive:true});
-window.addEventListener('resize', positionGuide);
+
+function dismissInput() {
+  if (deck[index].input) step(1);
+  else {
+    inputSheet.hidden = true;
+    updateOverlays();
+  }
+  focusEvidence();
+}
+openInput.addEventListener('click', () => {
+  if (!inputSheet.hidden) return dismissInput();
+  inputSheet.hidden = false;
+  updateOverlays();
+  document.getElementById('dismiss-input').focus({preventScroll:true});
+});
+document.getElementById('dismiss-input').addEventListener('click', dismissInput);
+guideToggle.addEventListener('click', () => {
+  guideVisible = !guideVisible;
+  updateOverlays();
+  focusEvidence();
+});
 
 let index = 0;
 function render() {
@@ -500,8 +526,18 @@ function render() {
   document.getElementById('view-origin').textContent = splunk
     ? 'This example recreates a human analyst’s published Splunk screen. We have no model run for this case. In the benchmark, a model queries Splunk through a tool and receives text results.'
     : 'This is a recorded model run. Sec-ACE gave gpt-oss-120b a log file to investigate. The terminal replays the commands it sent and the text the shell sent back.';
-  openInput.hidden = splunk;
-  document.getElementById('input-question').textContent = splunk ? '' : frame.question.question;
+  openInput.hidden = splunk || !!frame.input;
+  inputSheet.hidden = !frame.input;
+  inputSheet.scrollTop = 0;
+  document.getElementById('dismiss-input').textContent = frame.input ? 'Continue ↵' : 'Close';
+  updateOverlays();
+  const challengeName = splunk ? 'Splunk BOTS v1' : 'APT29 Day 1';
+  const questionNumber = splunk ? 'Q206' : 'Q' + frame.qid.slice(1) + ' of 6';
+  document.getElementById('start-context').textContent = 'Challenge ' + (splunk ? '2' : '1') + ' of 2 · ' + challengeName;
+  document.getElementById('input-title').textContent = frame.input ? 'Starting question · ' + questionNumber : 'Model input · ' + questionNumber;
+  document.getElementById('model-brief').hidden = splunk;
+  document.getElementById('analyst-brief').hidden = !splunk;
+  document.getElementById('input-question').textContent = splunk ? splunkQuestion : frame.question.question;
   const noteBody = document.getElementById('step-notes');
   const explanation = section('explanation', '📎 Walkthrough guide', document.createElement('div'));
   const box = frame.notes.find(node => node.classList.contains('verdict'));
@@ -515,12 +551,13 @@ function render() {
   }
   challengePicker.value = frame.challenge;
   questionPicker.value = frame.qid;
-  document.getElementById('progress').textContent = 'Step ' + (group.indexOf(frame) + 1) + ' of ' + group.length;
+  const progress = frame.input ? 'Question start' : 'Step ' + group.indexOf(frame) + ' of ' + (group.length - 1);
+  document.getElementById('progress').textContent = challengeName + ' · ' + questionNumber + ' · ' + progress;
   document.getElementById('next-label').textContent = frame.hint;
   backButton.disabled = index === 0;
-  if (splunk) showSplunkResults(frame.splunkPhase);
+  if (splunk) showSplunkResults(frame.splunkPhase ?? 0);
   else drawTerminal(frame, !box);
-  positionGuide();
+
 }
 
 function show(target) {
@@ -570,7 +607,17 @@ for (const [button, delta] of [[backButton, -1], [nextButton, 1]]) {
 
 document.addEventListener('keydown', event => {
   if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-  if (inputDialog.open || event.target.closest('select, button')) return;
+  if (!inputSheet.hidden && (event.key === 'Escape' || event.key === 'Enter') && !event.target.closest('select, button')) {
+    event.preventDefault();
+    if (!event.repeat) dismissInput();
+    return;
+  }
+  if (event.key === 'Escape' && !inputSheet.hidden) {
+    event.preventDefault();
+    dismissInput();
+    return;
+  }
+  if (event.target.closest('select, button')) return;
   if (!['Enter', 'ArrowLeft', 'Backspace'].includes(event.key)) return;
   event.preventDefault();
   if (event.repeat) return;
