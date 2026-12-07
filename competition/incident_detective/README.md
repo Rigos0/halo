@@ -20,6 +20,6 @@ Use `offline` for the 34 investigations with local evidence (189 questions). Use
 
 The baseline pins the model and tokenizer to Hub revision `a9904d24bcc1d289a1950fa9d2b978c47cf903b9` and vLLM 0.27.1 to its image digest. The launcher shuts down inference and evaluation sandboxes after the stage. To inspect a live run in Modal, select `era-compute → halo-competition → sec-ace-defense`. The launcher prints the sandbox IDs. The `sec-ace-defense-data` volume holds the transcripts, per-question grades and protocol under `results/<stage>/<run>/`.
 
-Cisco’s detection and scoping questions, their answers, and these traces are held out of training. Report this pilot separately from any future 37-case baseline. The archived results may contain answer keys.
+Cisco’s detection and scoping questions, their answers, and these traces are held out of training. `training-data.md` lists the data the model trains on. Report this pilot separately from any future 37-case baseline. The archived results may contain answer keys.
 
 The harness revision is pinned in `modal_eval.py`. The dataset hash in `worker.sh` is checked before extracting the Defense directory. [Cisco’s evaluation harness](https://github.com/cisco-foundation-ai/Sec-ACE/tree/42492585352c91c528fed11d6b99a0b3e963ed29) · [Cisco’s release data and terms](https://huggingface.co/datasets/fdtn-ai/Sec-ACE-release-dataset/tree/2760e51fab39e7d29df5f0bc6278ccaaec72f7b2)
