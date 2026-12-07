@@ -5,6 +5,17 @@ revision=$2
 scenario=$3
 model=$4
 cache=/state/data/$revision
+results=/state/results/$stage
+dataset=$revision
+slots=8
+practice=
+if [[ "$stage" == practice || "$stage" == replay ]]; then
+    practice=1
+    cache=/practice/$PRACTICE_SET
+    dataset=practice/$PRACTICE_SET
+    results=$cache/results
+    slots=4
+fi
 cd /opt/sec-ace
 image=sec-ace-agent-sandbox:latest
 build=$(git rev-parse HEAD)
@@ -21,7 +32,7 @@ if [[ ! -s "$images/$build.tar.zst" ]]; then
 elif [[ "$stage" != prepare ]]; then
     zstd -dc "$images/$build.tar.zst" | docker load
 fi
-if [[ ! -d "$cache/defense" ]]; then
+if [[ -z "$practice" && ! -d "$cache/defense" ]]; then
     work=$(mktemp -d "$cache/incoming.XXXXXX")
     (
         trap 'rm -rf "$work"' EXIT
@@ -33,6 +44,29 @@ if [[ ! -d "$cache/defense" ]]; then
     )
 fi
 export DATA_ROOT="$cache"
+splunk_practice=0
+if [[ -n "$practice" ]]; then
+    if compgen -G "$DATA_ROOT/defense/EchoLakeHunt/*/challenge.yaml" >/dev/null; then
+        PYTHONPATH=/opt/sec-ace python /opt/windows_hunt/grades.py "$DATA_ROOT"
+    fi
+    splunk_practice=${SPLUNK_PRACTICE:-0}
+    if [[ "$splunk_practice" != "1" ]]; then
+        splunk_practice=$(python - "$DATA_ROOT" <<'PYTHON'
+import sys
+from pathlib import Path
+import yaml
+
+found = False
+for path in sorted((Path(sys.argv[1]) / "defense").glob("*/*/challenge.yaml")):
+    config = yaml.safe_load(path.read_text()) or {}
+    if config.get("has_server") or config.get("env_prompt") == "splunk-bots":
+        found = True
+        break
+print("1" if found else "0")
+PYTHON
+)
+    fi
+else
 python - <<'PYTHON'
 import os
 from infra.orchestration.runner import discover_tasks
@@ -43,26 +77,85 @@ if (len(cases), splunk) != (37, 3):
     raise SystemExit(f"Unexpected catalog: {len(cases)} Defense cases including {splunk} Splunk cases")
 print("Verified 34 offline cases and 3 Splunk cases.")
 PYTHON
+fi
 if [[ "$stage" == prepare ]]; then
     exit 0
 fi
 image_id=$(docker image inspect "$image" --format '{{.Id}}')
-if [[ "$stage" == pilot ]]; then
+if [[ "$model" == openrouter/* ]]; then
     export OPENROUTER_PROVIDER=CoreWeave
 fi
-mkdir -p "/state/results/$stage"
-RESUME_DIR=$(mktemp -d "/state/results/$stage/$(date -u +%Y%m%dT%H%M%SZ).XXXXXX")
+provider=${OPENROUTER_PROVIDER:-Modal H100}
+if [[ "$stage" == replay ]]; then
+    provider="recorded attempts"
+fi
+mkdir -p "$results"
+RESUME_DIR=$(mktemp -d "$results/$(date -u +%Y%m%dT%H%M%SZ).XXXXXX")
 export RESUME_DIR
 export SLOT_CAP=1 MODEL="$model"
-printf '%s\n' "Cisco $build" "Dataset $revision" "Model $model" "Provider ${OPENROUTER_PROVIDER:-Modal H100}" "Checkpoint ${CHECKPOINT:-hosted} ${REVISION:-}" "Server ${SERVER_IMAGE:-hosted}" "Investigator image $image_id" > "$RESUME_DIR/protocol.txt"
+printf '%s\n' "Cisco $build" "Dataset $dataset" "Model $model" "Provider $provider" "Checkpoint ${CHECKPOINT:-hosted} ${REVISION:-}" "Server ${SERVER_IMAGE:-hosted}" "Investigator image $image_id" > "$RESUME_DIR/protocol.txt"
 if [[ "$stage" == defense || "$stage" == splunk ]]; then
     splunk_image=ghcr.io/cisco-foundation-ai/sec-ace/defense/splunk-bots/splunk@sha256:16b2b9a803a824cf61f0dab2810ba06ee9fe6111668adae7dc647e6ba2d1362a
     docker pull "$splunk_image"
     docker tag "$splunk_image" soc-bench-splunk:bots3
     printf 'Splunk image %s\n' "$splunk_image" >> "$RESUME_DIR/protocol.txt"
 fi
+if [[ -n "$practice" && "$splunk_practice" == "1" ]]; then
+    practice_splunk_image=splunk/splunk@sha256:46ac8d5e1fb6c15fa3abb2cf61d6571dce7d2f720574bd7ab85cb5c2fe0ecab2
+    archive=/practice/splunk-indexes/splunk-indexes.tar.zst
+    test -f "$archive"
+    rm -rf /tmp/splunk-state /tmp/splunk-etc /tmp/splunk-var
+    mkdir -p /tmp/splunk-state /tmp/splunk-etc /tmp/splunk-var
+    zstd -dc "$archive" | tar -xf - -C /tmp/splunk-state
+    docker pull "$practice_splunk_image"
+    docker run --rm --user root --entrypoint /bin/bash \
+        -v /tmp/splunk-state:/tmp/splunk-unpacked:ro \
+        -v /tmp/splunk-etc:/opt/splunk/etc \
+        -v /tmp/splunk-var:/opt/splunk/var \
+        "$practice_splunk_image" -c '
+            cp -a /opt/splunk-etc/. /opt/splunk/etc/
+            cp -a /tmp/splunk-unpacked/etc/. /opt/splunk/etc/
+            cp -a /tmp/splunk-unpacked/var/. /opt/splunk/var/
+            rm -f /opt/splunk/etc/passwd /opt/splunk/etc/auth/splunk.secret
+            chown -R splunk:splunk /opt/splunk/etc /opt/splunk/var
+        '
+    docker rm -f practice-splunk >/dev/null 2>&1 || true
+    trap 'docker rm -f practice-splunk >/dev/null 2>&1 || true' EXIT
+    docker run -d --rm --name practice-splunk --user splunk --entrypoint /bin/bash \
+        -p 127.0.0.1:18089:8089 \
+        -v /tmp/splunk-etc:/opt/splunk/etc \
+        -v /tmp/splunk-var:/opt/splunk/var \
+        "$practice_splunk_image" -c '
+            /opt/splunk/bin/splunk start --accept-license --answer-yes --no-prompt --seed-passwd socbench123
+            exec sleep infinity
+        '
+    splunk_ready=0
+    for _ in $(seq 1 90); do
+        code=$(curl -ksS -u admin:socbench123 -o /dev/null -w '%{http_code}' https://127.0.0.1:18089/services/server/info || true)
+        if [[ "$code" == "200" ]]; then
+            splunk_ready=1
+            break
+        fi
+        sleep 2
+    done
+    if [[ "$splunk_ready" != "1" ]]; then
+        docker logs practice-splunk || true
+        echo "Practice Splunk failed to respond 200 on https://127.0.0.1:18089/services/server/info" >&2
+        exit 1
+    fi
+    export MANAGE_SIDECARS=0
+    export SPLUNK_URL=https://127.0.0.1:18089
+    export SPLUNK_USER=admin
+    export SPLUNK_PASS=socbench123
+    printf 'Practice Splunk image %s\n' "$practice_splunk_image" >> "$RESUME_DIR/protocol.txt"
+fi
+if [[ "$stage" == replay ]]; then
+    python -u /opt/windows_hunt/replay_server.py "$DATA_ROOT" "$cache/attempts" "$RESUME_DIR/replay.jsonl" --port "$REPLAY_PORT" &
+    curl -fsS --retry 120 --retry-connrefused --retry-delay 1 "http://127.0.0.1:$REPLAY_PORT/"
+    echo
+fi
 if [[ "$stage" != pilot ]]; then
-    if [[ "$stage" != defense ]]; then
+    if [[ "$stage" == offline || "$stage" == splunk ]]; then
         export SCENARIOS_FROM="$RESUME_DIR/cases.jsonl"
         python - "$stage" > "$SCENARIOS_FROM" <<'PYTHON'
 import json
@@ -75,9 +168,55 @@ for case in discover_tasks(os.environ["DATA_ROOT"], family="defense"):
         print(json.dumps({"challenge_id": case.challenge_id}))
 PYTHON
     fi
-    SLOT_CAP=8 bash scripts/run_eval.sh defense
+    SLOT_CAP=$slots bash scripts/run_eval.sh defense
 else
     bash scripts/run_eval.sh defense "SCENARIO=$scenario"
+fi
+if [[ -n "$practice" ]]; then
+    if compgen -G "$DATA_ROOT/defense/EchoLakeHunt/*/challenge.yaml" >/dev/null; then
+        PYTHONPATH=/opt/sec-ace python /opt/windows_hunt/grades.py "$DATA_ROOT" "$RESUME_DIR/results.jsonl" | tee "$RESUME_DIR/grades.jsonl"
+    else
+        PYTHONPATH=/opt/sec-ace python - "$DATA_ROOT" "$RESUME_DIR/results.jsonl" <<'PYTHON' | tee "$RESUME_DIR/grades.jsonl"
+import json
+import sys
+from pathlib import Path
+import yaml
+from infra.scoring.multi_question import MultiQuestion
+
+data_root = Path(sys.argv[1])
+rows = [json.loads(line) for line in Path(sys.argv[2]).read_text().splitlines() if line.strip()]
+broken = sorted(row["challenge_id"] for row in rows if row["outcome"] in ("env_error", "agent_error"))
+if broken:
+    raise SystemExit(f"Review infrastructure or API errors before reading grades: {broken}")
+answers = {
+    row["challenge_id"]: {qid: item["submitted"] for qid, item in (row.get("graded_per_item") or {}).items()}
+    for row in rows
+}
+correct = total = 0
+for path in sorted((data_root / "defense").glob("*/*/challenge.yaml")):
+    family = path.parents[1].name
+    name = f"defense/{family}/{path.parent.name}"
+    config = yaml.safe_load(path.read_text())
+    items = MultiQuestion().grade(config | {"_challenge_dir": str(path.parent)}, answers.get(name, {})).per_item
+    for q in config["questions"]:
+        item = items[q["id"]]
+        ok = bool(item["correct"])
+        correct += ok
+        total += 1
+        print(json.dumps({
+            "case": name,
+            "question": q["id"],
+            "kind": q.get("kind", "splunk"),
+            "submitted": item["submitted"],
+            "correct": ok,
+            "precise": ok,
+            "detail": item["details"],
+        }))
+print(f"all: {correct}/{total} correct")
+PYTHON
+    fi
+    echo "Run files: $RESUME_DIR"
+    exit 0
 fi
 python - "$RESUME_DIR" "$scenario" "$stage" <<'PYTHON'
 import json

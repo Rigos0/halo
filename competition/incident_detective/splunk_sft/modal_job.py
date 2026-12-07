@@ -13,6 +13,7 @@ app = modal.App("incident-detective-splunk-sft")
 artifacts = modal.Volume.from_name("incident-detective-pilot-results")
 weights = modal.Volume.from_name("sec-ace-nemotron-weights")
 mount = Path("/artifacts")
+TRAIN_SECONDS = 7200
 code = Path(__file__).resolve().parent
 image = (
     modal.Image.from_registry("public.ecr.aws/whitecircle/halo:hopper-1.3.0")
@@ -27,7 +28,6 @@ image = (
             "PYTHONUNBUFFERED": "1",
         }
     )
-    .add_local_file(code / "train.yaml", "/opt/pilot/train.yaml")
     .add_local_file(code / "audit.py", "/opt/pilot/audit.py")
 )
 with image.imports():
@@ -59,12 +59,12 @@ def run_logged(command, log):
 
 
 @app.function(image=image, volumes=volumes, timeout=600, cpu=4, memory=16384)
-def prepare(run_id: str, data: bytes):
+def prepare(run_id: str, data: bytes, recipe: str):
     dest = mount / run_id
     dest.mkdir(exist_ok=False)
     train = dest / "train.jsonl"
     train.write_bytes(data)
-    config = yaml.safe_load(Path("/opt/pilot/train.yaml").read_text())
+    config = yaml.safe_load(recipe)
     cache = Path(os.environ["HF_HOME"]) / "hub" / ("models--" + config["model_name_or_path"].replace("/", "--"))
     snapshot = cache / "snapshots" / config["model_revision"]
     shards = set(json.loads((snapshot / "model.safetensors.index.json").read_text())["weight_map"].values())
@@ -73,10 +73,14 @@ def prepare(run_id: str, data: bytes):
             if not shard.keys():
                 raise ValueError(f"Empty base weight shard {name}")
     config.update(model_name_or_path=str(snapshot), dataset=str(train), output_dir=str(dest / "adapter"))
-    recipe = dest / "train.yaml"
-    recipe.write_text(yaml.safe_dump(config, sort_keys=False))
+    resolved = dest / "train.yaml"
+    resolved.write_text(yaml.safe_dump(config, sort_keys=False))
     result = subprocess.run(
-        ["python", "/opt/pilot/audit.py", str(recipe)], check=True, stdout=subprocess.PIPE, text=True, cwd="/workspace"
+        ["python", "/opt/pilot/audit.py", str(resolved)],
+        check=True,
+        stdout=subprocess.PIPE,
+        text=True,
+        cwd="/workspace",
     )
     audit = json.loads(result.stdout.splitlines()[-1])
     if audit["dataset_sha256"] != hashlib.sha256(data).hexdigest():
@@ -86,7 +90,14 @@ def prepare(run_id: str, data: bytes):
 
 
 @app.function(
-    image=image, volumes=volumes, gpu="H200", single_use_containers=True, timeout=3300, cpu=8, memory=98304, retries=0
+    image=image,
+    volumes=volumes,
+    gpu="H200",
+    single_use_containers=True,
+    timeout=TRAIN_SECONDS,
+    cpu=8,
+    memory=98304,
+    retries=0,
 )
 def train(run_id: str):
     dest = mount / run_id
@@ -165,14 +176,19 @@ def merge(run_id: str):
 
 
 @app.function(
-    image=modal.Image.debian_slim(python_version="3.12"), volumes={mount: artifacts}, timeout=7800, retries=0
+    image=modal.Image.debian_slim(python_version="3.12"),
+    volumes={mount: artifacts},
+    timeout=TRAIN_SECONDS + 4500,
+    retries=0,
 )
-def workflow(run_id: str, data: bytes):
+def workflow(run_id: str, data: bytes, recipe: str, audit_only: bool):
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,80}", run_id):
         raise ValueError("Invalid run ID")
     dest = mount / run_id
-    prepare.remote(run_id, data)
+    prepare.remote(run_id, data, recipe)
     artifacts.reload()
+    if audit_only:
+        return
     try:
         for label, stage in (("training", train), ("merging", merge)):
             save(dest / "status.json", {"stage": label})
@@ -186,10 +202,10 @@ def workflow(run_id: str, data: bytes):
 
 
 @app.local_entrypoint()
-def main(run_id: str, data: str):
+def main(run_id: str, data: str, recipe: str = str(code / "train.yaml"), audit_only: bool = False):
     if (
         modal.Workspace.from_context().hydrate().name != "era-compute"
         or os.environ.get("MODAL_ENVIRONMENT") != "halo-competition"
     ):
         raise RuntimeError("Run in era-compute / halo-competition")
-    workflow.remote(run_id, Path(data).read_bytes())
+    workflow.remote(run_id, Path(data).read_bytes(), Path(recipe).read_text(), audit_only)

@@ -6,14 +6,19 @@ from contextlib import ExitStack
 from pathlib import Path
 
 import modal
+import yaml
 from dotenv import dotenv_values
 
 APP = "sec-ace-defense"
 ENVIRONMENT = "halo-competition"
 VOLUME = "sec-ace-defense-data"
+PRACTICE_VOLUME = "incident-detective-practice"
+CHECKPOINT_VOLUME = "incident-detective-pilot-results"
 CISCO = "42492585352c91c528fed11d6b99a0b3e963ed29"
 DATASET = "2760e51fab39e7d29df5f0bc6278ccaaec72f7b2"
 PILOT_MODEL = "openrouter/nvidia/nemotron-3.5-lightning"
+REPLAY_MODEL = "openai/recorded-attempts"
+REPLAY_PORT = 8001
 CHECKPOINT = "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
 REVISION = "a9904d24bcc1d289a1950fa9d2b978c47cf903b9"
 SERVER = "vllm/vllm-openai@sha256:c2f3b1b964e47809b722b5e75b61b1e7b39a50f70388cf2bf2418f16a9f31da2"
@@ -21,18 +26,95 @@ CASE = "defense/OTRFCompoundChains/otrf-apt29-day1"
 HERE = Path(__file__).resolve().parent
 
 
+def has_splunk_practice_cases(cases_dir):
+    for path in sorted((cases_dir / "defense").glob("*/*/challenge.yaml")):
+        config = yaml.safe_load(path.read_text()) or {}
+        if config.get("has_server") or config.get("env_prompt") == "splunk-bots":
+            return True
+    return False
+
+
+def resolve_vllm_target(checkpoint_arg):
+    """Return (model_arg, revision, is_local_volume_path, vllm_command)."""
+    if not checkpoint_arg:
+        model_arg = CHECKPOINT
+        revision = REVISION
+        is_local = False
+    elif checkpoint_arg.startswith("/"):
+        model_arg = checkpoint_arg
+        revision = ""
+        is_local = True
+    elif "@" in checkpoint_arg:
+        model_arg, revision = checkpoint_arg.split("@", 1)
+        is_local = False
+    else:
+        model_arg = checkpoint_arg
+        revision = REVISION if checkpoint_arg == CHECKPOINT else ""
+        is_local = False
+    command = ["vllm", "serve", model_arg]
+    if revision:
+        command += ["--revision", revision, "--tokenizer-revision", revision]
+    command += [
+        "--served-model-name",
+        "nemotron-lightning",
+        "--dtype",
+        "bfloat16",
+        "--max-model-len",
+        "131072",
+        "--max-num-seqs",
+        "16",
+        "--enable-prefix-caching",
+        "--mamba-ssm-cache-dtype",
+        "float16",
+        "--reasoning-parser",
+        "nemotron_v3",
+        "--tool-call-parser",
+        "qwen3_coder",
+        "--enable-auto-tool-choice",
+    ]
+    return model_arg, revision, is_local, command
+
+
 def main():
     parser = argparse.ArgumentParser(description="Run Cisco Defense investigations on Modal")
-    parser.add_argument("stage", choices=("prepare", "pilot", "defense", "offline", "splunk"))
+    parser.add_argument("stage", choices=("prepare", "pilot", "defense", "offline", "splunk", "practice", "replay"))
+    parser.add_argument("--cases", type=Path, help="Local data root of practice cases, for practice and replay")
+    parser.add_argument("--attempts", type=Path, help="Local folder of recorded attempts, for the replay stage")
+    parser.add_argument(
+        "--checkpoint",
+        default=None,
+        help="Merged checkpoint path (e.g. /artifacts/<run-id>/merged) or HuggingFace Hub ID to serve on Modal H100",
+    )
+    parser.add_argument(
+        "--checkpoint-volume",
+        default=CHECKPOINT_VOLUME,
+        help="Modal volume holding local merged checkpoints mounted at /artifacts",
+    )
+    parser.add_argument(
+        "--splunk-practice",
+        action="store_true",
+        help="Start pre-indexed local Splunk on 127.0.0.1:18089 during practice or replay",
+    )
     args = parser.parse_args()
+    if (args.stage in {"practice", "replay"}) != bool(args.cases):
+        parser.error("Pass --cases with the practice and replay stages, and only with them")
+    if (args.stage == "replay") != bool(args.attempts):
+        parser.error("Pass --attempts with the replay stage, and only with them")
+    if args.checkpoint and args.stage in {"prepare", "replay"}:
+        parser.error("--checkpoint cannot be used with prepare or replay stages")
+    if args.cases and not (args.cases / "defense").is_dir():
+        parser.error(f"{args.cases} has no defense folder of cases")
     if args.stage in {"defense", "splunk"} and os.environ.get("SEC_ACE_ACCEPT_SPLUNK_LICENSE") != "1":
         parser.error("Review Cisco's Splunk license and set SEC_ACE_ACCEPT_SPLUNK_LICENSE=1 for the full run")
     client = modal.Client.from_env()
     workspace = modal.Workspace.from_context(client=client).hydrate().name
     if workspace != "era-compute":
         parser.error(f"Select the era-compute Modal profile. Current workspace is {workspace!r}")
-    key = dotenv_values(HERE.parents[1] / ".env").get("OPENROUTER_API_KEY") if args.stage == "pilot" else None
-    if args.stage == "pilot" and not key:
+    full = args.stage in {"defense", "offline", "splunk"}
+    serve_vllm = full or bool(args.checkpoint)
+    hosted = args.stage in {"pilot", "practice"} and not args.checkpoint
+    key = dotenv_values(HERE.parents[1] / ".env").get("OPENROUTER_API_KEY") if hosted else None
+    if hosted and not key:
         parser.error("Set OPENROUTER_API_KEY in the checkout's .env")
     app = modal.App.lookup(APP, environment_name=ENVIRONMENT, create_if_missing=True)
     volume = modal.Volume.from_name(VOLUME, environment_name=ENVIRONMENT, create_if_missing=True, version=2)
@@ -47,52 +129,55 @@ def main():
         )
         .env({"PATH": "/opt/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"})
         .add_local_file(HERE / "worker.sh", "/opt/worker.sh", copy=True)
+        .add_local_dir(HERE / "windows_hunt", "/opt/windows_hunt", copy=True, ignore=["test_*.py", "__pycache__"])
     )
-    full = args.stage in {"defense", "offline", "splunk"}
+    large = serve_vllm or bool(args.cases)
+    volumes = {"/state": volume}
+    splunk_practice = bool(args.cases) and (args.splunk_practice or has_splunk_practice_cases(args.cases))
+    if args.cases:
+        practice = modal.Volume.from_name(
+            PRACTICE_VOLUME, environment_name=ENVIRONMENT, create_if_missing=True, version=2
+        )
+        with practice.batch_upload(force=True) as upload:
+            upload.put_directory(args.cases / "defense", f"/{args.cases.name}/defense")
+            for record in sorted(args.attempts.glob("*/*/attempt.json")) if args.attempts else ():
+                upload.put_file(record, f"/{args.cases.name}/attempts/{record.relative_to(args.attempts)}")
+        volumes["/practice"] = practice
     with modal.enable_output(), ExitStack() as cleanup:
         model = PILOT_MODEL
-        env = {}
+        env = {"PRACTICE_SET": args.cases.name} if args.cases else {}
+        if splunk_practice:
+            env["SPLUNK_PRACTICE"] = "1"
         credentials = {"OPENROUTER_API_KEY": key} if key else {}
-        if full:
+        if args.stage == "replay":
+            model = REPLAY_MODEL
+            credentials = {"OPENAI_API_KEY": "replay"}
+            env["OPENAI_API_BASE"] = f"http://127.0.0.1:{REPLAY_PORT}/v1"
+            env["REPLAY_PORT"] = str(REPLAY_PORT)
+        if serve_vllm:
             token = secrets.token_urlsafe(32)
             weights = modal.Volume.from_name(
                 "sec-ace-nemotron-weights", environment_name=ENVIRONMENT, create_if_missing=True
             )
+            served_checkpoint, served_revision, is_local_ckpt, vllm_cmd = resolve_vllm_target(args.checkpoint)
+            server_volumes = {"/weights": weights}
+            if is_local_ckpt:
+                ckpt_vol = modal.Volume.from_name(args.checkpoint_volume, environment_name=ENVIRONMENT)
+                server_volumes["/artifacts"] = ckpt_vol
             server = modal.Sandbox.create(
-                "vllm",
-                "serve",
-                CHECKPOINT,
-                "--revision",
-                REVISION,
-                "--tokenizer-revision",
-                REVISION,
-                "--served-model-name",
-                "nemotron-lightning",
-                "--dtype",
-                "bfloat16",
-                "--max-model-len",
-                "131072",
-                "--max-num-seqs",
-                "16",
-                "--enable-prefix-caching",
-                "--mamba-ssm-cache-dtype",
-                "float16",
-                "--reasoning-parser",
-                "nemotron_v3",
-                "--tool-call-parser",
-                "qwen3_coder",
-                "--enable-auto-tool-choice",
+                *vllm_cmd,
                 app=app,
                 gpu="H100",
                 image=modal.Image.from_registry(SERVER).entrypoint([]),
                 env={"HF_HOME": "/weights"},
-                volumes={"/weights": weights},
+                volumes=server_volumes,
                 encrypted_ports=[8000],
                 secrets=[modal.Secret.from_dict({"VLLM_API_KEY": token})],
                 timeout=86400,
             )
             cleanup.callback(server.terminate, wait=True)
-            sys.stdout.write(f"Modal H100 {server.object_id}, checkpoint {CHECKPOINT}@{REVISION}\n")
+            label = f"{served_checkpoint}@{served_revision}" if served_revision else served_checkpoint
+            sys.stdout.write(f"Modal H100 {server.object_id}, checkpoint {label}\n")
             sys.stdout.flush()
             probe = server.exec(
                 "curl",
@@ -109,12 +194,14 @@ def main():
                 raise RuntimeError("The inference server failed its HTTP health check")
             model = "openai/nemotron-lightning"
             credentials = {"OPENAI_API_KEY": token}
-            env = {
-                "OPENAI_API_BASE": server.tunnels()[8000].url + "/v1",
-                "CHECKPOINT": CHECKPOINT,
-                "REVISION": REVISION,
-                "SERVER_IMAGE": SERVER,
-            }
+            env.update(
+                {
+                    "OPENAI_API_BASE": server.tunnels()[8000].url + "/v1",
+                    "CHECKPOINT": served_checkpoint,
+                    "REVISION": served_revision or "local",
+                    "SERVER_IMAGE": SERVER,
+                }
+            )
             if args.stage in {"defense", "splunk"}:
                 env["SEC_ACE_ACCEPT_SPLUNK_LICENSE"] = "1"
         sandbox = modal.Sandbox.create(
@@ -122,10 +209,10 @@ def main():
             app=app,
             runtime="vm",
             image=image,
-            volumes={"/state": volume},
-            cpu=16 if full else 4,
-            memory=65536 if full else 8192,
-            timeout=86400 if full else 10800,
+            volumes=volumes,
+            cpu=16 if large else 4,
+            memory=65536 if large else 8192,
+            timeout=86400 if serve_vllm else 10800,
             readiness_probe=modal.Probe.with_exec("docker", "info", interval_ms=1000),
         )
         sys.stdout.write(f"Modal sandbox {sandbox.object_id}\n")
@@ -143,7 +230,7 @@ def main():
                 secrets=[modal.Secret.from_dict(credentials)] if credentials else [],
                 stderr=modal.stream_type.StreamType.STDOUT,
                 bufsize=1,
-                timeout=86000 if full else 10000,
+                timeout=86000 if serve_vllm else 10000,
             )
             for line in process.stdout:
                 sys.stdout.write(line)

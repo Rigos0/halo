@@ -35,6 +35,7 @@ def audit(config_path):
     lengths = []
     calls = 0
     labeled = 0
+    first_target = ""
     for i, row in enumerate(rows):
         tokens = tokenize_training_row(row, tokenizer, eos, conversation_field="messages", tools_field="tools_json")
         labels = collate([tokens])["labels"][0].tolist()
@@ -43,22 +44,28 @@ def audit(config_path):
             for active, group in itertools.groupby(labels, lambda token: token != -100)
             if active
         ]
+        if row["messages"][-1]["role"] != "assistant":
+            raise ValueError(f"Row {i} does not end in an assistant turn")
         messages = [m for m in row["messages"] if m["role"] == "assistant"]
+        if config["train_on_last_assistant_only"]:
+            messages = messages[-1:]
         if len(targets) != len(messages):
             raise ValueError(f"Row {i} has {len(targets)} supervised spans for {len(messages)} assistant turns")
         for target, message in zip(targets, messages, strict=True):
             for call in message.get("tool_calls") or []:
                 args = call["function"]["arguments"]
                 args = json.loads(args) if isinstance(args, str) else args
-                if call["function"]["name"] not in target or args["query"] not in target:
+                if call["function"]["name"] not in target or not all(str(value) in target for value in args.values()):
                     raise ValueError(f"Row {i} masked the tool call or changed its arguments")
                 calls += 1
-            if message.get("content") and message["content"] not in target:
-                raise ValueError(f"Row {i} masked assistant content")
+            for part in ("content", "reasoning_content"):
+                if message.get(part) and message[part] not in target:
+                    raise ValueError(f"Row {i} masked the assistant's {part}")
+            if not (message.get("tool_calls") or (message.get("content") or "").strip()):
+                raise ValueError(f"Row {i} has an assistant turn with neither a tool call nor a reply")
             if "<tool_response>" in target or "<|im_start|>user" in target:
                 raise ValueError(f"Row {i} supervised a tool response or user prompt")
-        if not messages or not (row["messages"][-1].get("content") or "").strip():
-            raise ValueError(f"Row {i} has no final response")
+        first_target = first_target or targets[-1]
         lengths.append(len(tokens["input_ids"]))
         labeled += sum(token != -100 for token in labels)
     if not calls or not lengths or max(lengths) > config["max_length"]:
@@ -69,6 +76,7 @@ def audit(config_path):
         "tokens": sum(lengths),
         "assistant_tokens": labeled,
         "longest": max(lengths),
+        "first_target": first_target,
         "dataset_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
     }
 
