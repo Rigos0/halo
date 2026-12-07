@@ -22,3 +22,9 @@ From the checkout, compare the two downloaded result directories.
 ```bash
 python competition/incident_detective/compare_splunk.py BASE_RUN_DIRECTORY TRAINED_RUN_DIRECTORY
 ```
+
+## Pilot result
+
+The base and trained models each scored 4/10 on the frozen transfer test. The base submitted four answers in 56 searches. The trained model submitted six in 63 searches. It gained the GitHub workflow question and lost the Google Drive owner question. One answer contained the correct package and count surrounded by extra prose. Another claimed a Duo source was empty even though it held matching records. Both failed the original scorer.
+
+The paired transcripts and report are under `../incident-detective-eval/` in the team workspace. Look in `splunk-recovery-dec07-02/paired-review.md` for the ten question outcomes and in `splunk-recovery-dec07-02/training-loss.png` for the 16 training steps. The durable copy is on the private `incident-detective-pilot-results` Modal volume.
