@@ -104,10 +104,10 @@ optimization:
 finetune:
   checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
-  recipe: ""            # path of the Halo config you trained with
-  command: ""           # the training command you ran. Its seed goes in result.seed.
+  recipe: "competition/incident_detective/splunk_sft/train.yaml"            # path of the Halo config you trained with
+  command: "MODAL_PROFILE=era-compute MODAL_ENVIRONMENT=halo-competition uv run --no-project --python 3.12 --with modal==1.7.0 modal run --detach competition/incident_detective/splunk_sft/modal_job.py --run-id splunk-recovery-dec07-02 --data ../incident-detective-data/splunk-recovery/train.jsonl"           # the training command you ran. Its seed goes in result.seed.
   dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: ""      # path of the code that generated it
+  dataset_code: "competition/incident_detective/splunk_sft/data/"      # path of the code that generated it
   generated_with: []    # models that generated the data, each as "<service>: <model>"
   eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
