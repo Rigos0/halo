@@ -1,0 +1,61 @@
+{
+  "revision": "282ddc739c551822584515f10fc7849d1f736bba",
+  "sources": {
+    "2933759d957a": {
+      "file": "datasets/attack_techniques/T1110.003/aws_mulitple_failed_console_login/aws_cloudtrail.json",
+      "sha256": "2933759d957ae69868dcd693567a3ffe1d335cdf20f06fee5173249d9f171fbd",
+      "group": "aws",
+      "split": "train",
+      "events": 31
+    },
+    "3dbc91981ffc": {
+      "file": "datasets/attack_techniques/T1110.003/o365_distributed_spray/o365_distributed_spray.log",
+      "sha256": "3dbc91981ffc50b1aba5db9c5a164fa36837648674d36e4da4b1391b322a08aa",
+      "group": "o365",
+      "split": "train",
+      "events": 31
+    },
+    "6851da671a8a": {
+      "file": "datasets/attack_techniques/T1110.003/o365_multiple_users_from_ip/o365_multiple_users_from_ip.log",
+      "sha256": "6851da671a8a97adbe394ac1cafca01c013e93bc34844679f69c572f9a6fe70e",
+      "group": "o365",
+      "split": "train",
+      "events": 31
+    },
+    "7c37e04ca34e": {
+      "file": "datasets/attack_techniques/T1110.003/okta_multiple_users_from_ip/okta_multiple_users_from_ip.log",
+      "sha256": "7c37e04ca34ea47c8bc3120573bb33a767feec758aead237c58f2e1a20087ac7",
+      "group": "okta",
+      "split": "train",
+      "events": 13
+    },
+    "7d2c4716df07": {
+      "file": "datasets/attack_techniques/T1110/okta_multiple_accounts_lockout/okta_multiple_accounts_lockout.log",
+      "sha256": "7d2c4716df07ec5044ebae5f17fa81d48d3e915343ab337a5aea236e8e8bf330",
+      "group": "okta",
+      "split": "train",
+      "events": 7
+    },
+    "b55e45e59d74": {
+      "file": "datasets/attack_techniques/T1621/okta_multiple_failed_mfa_requests/okta_multiple_failed_mfa_requests.log",
+      "sha256": "b55e45e59d7458c15b42b7392f3fd0f44765c68e1a649850adeddb63e18b7ea1",
+      "group": "okta",
+      "split": "train",
+      "events": 33
+    },
+    "c0a030b82103": {
+      "file": "datasets/attack_techniques/T1110.003/aws_multiple_login_fail_per_user/cloudtrail.json",
+      "sha256": "c0a030b82103f8065913a3dd0285d0534ef421b807e06febbe73537f4f11b2e7",
+      "group": "aws",
+      "split": "train",
+      "events": 28
+    },
+    "dda3d9c1afb6": {
+      "file": "datasets/attack_techniques/T1621/okta_multiple_failed_mfa_pushes/okta_multiple_failed_mfa_pushes.log",
+      "sha256": "dda3d9c1afb6f538ffd04f666b05f1d386d38620c61cac1e6af504e625951515",
+      "group": "okta",
+      "split": "train",
+      "events": 20
+    }
+  }
+}
