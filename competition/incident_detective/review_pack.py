@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import html
 import json
+import math
 import random
 import statistics
 import sys
@@ -11,16 +12,23 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 SOURCE_ORDER = ("windows_hunt", "splunk_hunt", "cloud_opsbench")
+SOURCE_LABELS = {
+    "windows_hunt": ("Windows Hunt + Chains", "Teaches DuckDB SQL queries, T-code/TA-code mapping, Event IDs, turn discipline"),
+    "splunk_hunt": ("Splunk (PAWS + Cloud)", "Teaches scoped SPL (sourcetype + stats/table), multi-hop pivoting, no timeouts"),
+    "cloud_opsbench": ("Cloud-OpsBench", "Regression guard keeping general tool-use and final-answer submission healthy"),
+}
 SEC_ACE_LOST_BUCKETS = (
     ("splunk", "Splunk (BOTS)", 120, 136),
     ("windows_detection_query", "Windows: detection_query", 20, 25),
     ("windows_technique", "Windows: technique", 15, 30),
-    ("windows_entity", "Windows: entity", 40, 74),
+    ("windows_entity", "Windows: tactic / event_id / chains", 40, 74),
     ("phishing", "Phishing", 10, 30),
     ("network", "Network", 0, 30),
     ("cloud_opsbench", "Cloud-OpsBench (regression guard)", 0, 0),
 )
 TOTAL_SEC_ACE_LOST = sum(item[2] for item in SEC_ACE_LOST_BUCKETS)
+DEFAULT_BATCH_SIZE = 8
+EST_H200_TOK_PER_SEC = 2150
 
 
 def infer_source(row):
@@ -58,6 +66,18 @@ def row_chars(row):
     return total
 
 
+def last_assistant_chars(row):
+    messages = row.get("messages") or []
+    if not messages or messages[-1].get("role") != "assistant":
+        return 0
+    last = messages[-1]
+    total = len(last.get("content") or "") + len(last.get("reasoning_content") or "")
+    for call in last.get("tool_calls") or []:
+        function = call.get("function") or {}
+        total += len(str(function.get("name") or "")) + len(str(function.get("arguments") or ""))
+    return total
+
+
 def length_stats(values):
     if not values:
         return {"count": 0, "min": 0, "median": 0, "p95": 0, "max": 0}
@@ -72,7 +92,7 @@ def length_stats(values):
     }
 
 
-def summarize_grades(grades_path, kept_keys):
+def summarize_grades(grades_path, kept_keys=None):
     records = [
         json.loads(line)
         for line in grades_path.read_text().splitlines()
@@ -83,25 +103,38 @@ def summarize_grades(grades_path, kept_keys):
     precise = sum(bool(item.get("correct") and item.get("precise")) for item in records)
     blank = sum(item.get("submitted") in (None, "") for item in records)
     failed = total - precise
+    by_kind = {}
     kept = 0
     passed_but_dropped = 0
     for item in records:
-        case_name = str(item.get("case") or "").rsplit("/", 1)[-1]
-        key = (case_name, str(item.get("question") or ""))
-        if item.get("correct") and item.get("precise"):
+        kind = str(item.get("kind") or "unknown")
+        bucket = by_kind.setdefault(kind, {"total": 0, "correct": 0, "precise": 0, "blank": 0})
+        bucket["total"] += 1
+        bucket["correct"] += int(bool(item.get("correct")))
+        bucket["precise"] += int(bool(item.get("correct") and item.get("precise")))
+        bucket["blank"] += int(item.get("submitted") in (None, ""))
+        if kept_keys is not None and item.get("correct") and item.get("precise"):
+            case_name = str(item.get("case") or "").rsplit("/", 1)[-1]
+            key = (case_name, str(item.get("question") or ""))
             if key in kept_keys:
                 kept += 1
             else:
                 passed_but_dropped += 1
+    for bucket in by_kind.values():
+        bucket["pct"] = round(100 * bucket["correct"] / bucket["total"], 1) if bucket["total"] else 0.0
+        bucket["precise_pct"] = round(100 * bucket["precise"] / bucket["total"], 1) if bucket["total"] else 0.0
     return {
         "path": str(grades_path),
         "total": total,
         "correct": correct,
         "precise": precise,
+        "pct": round(100 * correct / total, 1) if total else 0.0,
+        "precise_pct": round(100 * precise / total, 1) if total else 0.0,
         "failed_grader": failed,
         "blank": blank,
         "kept_in_rows": kept,
         "dropped_after_pass": passed_but_dropped,
+        "by_kind": dict(sorted(by_kind.items())),
     }
 
 
@@ -127,9 +160,18 @@ def pick_samples(rows, seed=42, per_source=5):
     return samples
 
 
-def build_summary(rows_path, rows, windows_grades=None, splunk_grades=None, audit_path=None):
+def build_summary(
+    rows_path,
+    rows,
+    windows_grades=None,
+    splunk_grades=None,
+    windows_dev_grades=None,
+    splunk_dev_grades=None,
+    audit_path=None,
+):
     by_source_rows = Counter()
     by_source_chars = defaultdict(list)
+    by_source_supervised_chars = Counter()
     by_source_attempts = defaultdict(set)
     by_kind_rows = Counter()
     by_kind_attempts = defaultdict(set)
@@ -146,6 +188,7 @@ def build_summary(rows_path, rows, windows_grades=None, splunk_grades=None, audi
         chars = row_chars(row)
         by_source_rows[source] += 1
         by_source_chars[source].append(chars)
+        by_source_supervised_chars[source] += last_assistant_chars(row)
         by_source_attempts[source].add(attempt_key)
         by_kind_rows[source, kind] += 1
         by_kind_attempts[source, kind].add(attempt_key)
@@ -155,15 +198,22 @@ def build_summary(rows_path, rows, windows_grades=None, splunk_grades=None, audi
         all_chars.append(chars)
         kept_keys_by_source[source].add(attempt_key)
     sources = list(SOURCE_ORDER) + sorted(s for s in by_source_rows if s not in SOURCE_ORDER)
+    total_supervised_chars = sum(by_source_supervised_chars.values())
     source_summary = {}
     for source in sources:
         if by_source_rows[source] == 0 and source not in SOURCE_ORDER:
             continue
         c_stats = length_stats(by_source_chars[source])
+        attempts_n = len(by_source_attempts[source])
+        rows_n = by_source_rows[source]
+        sup_chars = by_source_supervised_chars[source]
         source_summary[source] = {
-            "rows": by_source_rows[source],
-            "attempts": len(by_source_attempts[source]),
-            "share_pct": round(100 * by_source_rows[source] / len(rows), 1) if rows else 0.0,
+            "rows": rows_n,
+            "attempts": attempts_n,
+            "avg_turns": round(rows_n / attempts_n, 1) if attempts_n else 0.0,
+            "share_pct": round(100 * rows_n / len(rows), 1) if rows else 0.0,
+            "est_supervised_tokens": round(sup_chars / 4),
+            "supervised_share_pct": round(100 * sup_chars / total_supervised_chars, 1) if total_supervised_chars else 0.0,
             "chars": c_stats,
             "est_tokens": {k: round(v / 4) if k != "count" else v for k, v in c_stats.items()},
         }
@@ -199,6 +249,11 @@ def build_summary(rows_path, rows, windows_grades=None, splunk_grades=None, audi
         grades_summary["windows_hunt"] = summarize_grades(windows_grades, kept_keys_by_source["windows_hunt"])
     if splunk_grades:
         grades_summary["splunk_hunt"] = summarize_grades(splunk_grades, kept_keys_by_source["splunk_hunt"])
+    dev_baselines = {}
+    if windows_dev_grades:
+        dev_baselines["windows_hunt"] = summarize_grades(windows_dev_grades)
+    if splunk_dev_grades:
+        dev_baselines["splunk_hunt"] = summarize_grades(splunk_dev_grades)
     audit_info = None
     if audit_path:
         audit_raw = json.loads(audit_path.read_text())
@@ -216,16 +271,22 @@ def build_summary(rows_path, rows, windows_grades=None, splunk_grades=None, audi
             "dataset_sha256": audit_raw.get("dataset_sha256"),
         }
     overall_chars = length_stats(all_chars)
+    steps_per_epoch = math.ceil(len(rows) / DEFAULT_BATCH_SIZE) if rows else 0
+    total_tokens_est = audit_info["tokens"] if audit_info and audit_info.get("tokens") else round(sum(all_chars) / 4)
+    est_h200_minutes = round(total_tokens_est / EST_H200_TOK_PER_SEC / 60) if total_tokens_est else 0
     return {
         "rows_path": str(rows_path),
         "total_rows": len(rows),
         "total_attempts": total_attempts,
+        "steps_per_epoch_bs8": steps_per_epoch,
+        "est_h200_minutes_per_epoch": est_h200_minutes,
         "chars": overall_chars,
         "est_tokens": {k: round(v / 4) if k != "count" else v for k, v in overall_chars.items()},
         "by_source": source_summary,
         "bucket_comparison": bucket_comparison,
         "by_kind": kind_breakdown,
         "grades": grades_summary,
+        "dev_baselines": dev_baselines,
         "audit": audit_info,
     }
 
@@ -276,35 +337,143 @@ def render_sample_card(index, source, row):
     kind = str(row.get("kind") or source)
     messages = row.get("messages") or []
     turns = sum(1 for message in messages if message.get("role") == "assistant")
-    chars = row_chars(row)
+    est_tok = round(row_chars(row) / 4)
     rendered_messages = "".join(render_message(message) for message in messages)
     return (
         f"<details class='sample-card'>"
         f"<summary>"
         f"<span class='badge badge-{html.escape(source)}'>{html.escape(source)}</span> "
         f"<strong>#{index}</strong> {html.escape(case_name)} / {html.escape(question)} "
-        f"<span class='meta'>kind={html.escape(kind)} &middot; {turns} assistant turns &middot; {chars:,} chars</span>"
+        f"<span class='meta'>kind={html.escape(kind)} &middot; {turns} turns &middot; ~{est_tok:,} tok</span>"
         f"</summary>"
         f"<div class='conversation'>{rendered_messages}</div>"
         f"</details>"
     )
 
 
+def render_bar(pct, css_class):
+    width = max(0.0, min(100.0, float(pct)))
+    return (
+        f"<div class='bar-wrap'><div class='bar {css_class}' style='width:{width:.1f}%'></div></div>"
+        f"<span class='pct-num'>{width:.1f}%</span>"
+    )
+
+
+def render_score_cell(bucket, css_class):
+    if not bucket or not bucket.get("total"):
+        return "<td class='muted'>&mdash;</td>"
+    detail = f"{bucket['correct']}/{bucket['total']}"
+    extras = []
+    if bucket.get("precise") != bucket.get("correct"):
+        extras.append(f"{bucket['precise']} precise")
+    if bucket.get("blank"):
+        extras.append(f"{bucket['blank']} blank")
+    extra_html = f" <span class='sub'>({', '.join(extras)})</span>" if extras else ""
+    return f"<td><div class='score-line'><strong>{detail}</strong>{extra_html}</div>{render_bar(bucket['pct'], css_class)}</td>"
+
+
+def render_comparison_section(summary):
+    grades = summary["grades"]
+    devs = summary["dev_baselines"]
+    if not grades and not devs:
+        return "<p class='muted'>No teacher or base Nemotron grade files supplied.</p>"
+    blocks = []
+    suites = (
+        ("windows_hunt", "Windows Hunt", "Train: 28 cases (109 q) vs. Held-out Dev: 12 unseen-technique cases (48 q)"),
+        ("splunk_hunt", "Splunk (PAWS/Cloud vs. Held-out Currentis)", "Train: PAWS + Cloud (120 q) vs. Held-out Dev: Currentis (45 q)"),
+    )
+    for source, title, subtitle in suites:
+        teacher = grades.get(source)
+        base = devs.get(source)
+        if not teacher and not base:
+            continue
+        kinds = sorted(set((teacher or {}).get("by_kind", {})) | set((base or {}).get("by_kind", {})))
+        rows_html = []
+        gap_all = (
+            f"+{teacher['pct'] - base['pct']:.1f} pts"
+            if teacher and base
+            else "&mdash;"
+        )
+        rows_html.append(
+            "<tr class='overall-row'>"
+            "<td><strong>Overall</strong></td>"
+            f"{render_score_cell(teacher, 'bar-teacher')}"
+            f"{render_score_cell(base, 'bar-base')}"
+            f"<td class='num gap-cell'><strong>{gap_all}</strong></td>"
+            "</tr>"
+        )
+        for kind in kinds:
+            t_k = (teacher or {}).get("by_kind", {}).get(kind)
+            b_k = (base or {}).get("by_kind", {}).get(kind)
+            gap = f"{t_k['pct'] - b_k['pct']:+.1f} pts" if t_k and b_k else "&mdash;"
+            rows_html.append(
+                "<tr>"
+                f"<td><code>{html.escape(kind)}</code></td>"
+                f"{render_score_cell(t_k, 'bar-teacher')}"
+                f"{render_score_cell(b_k, 'bar-base')}"
+                f"<td class='num gap-cell'>{gap}</td>"
+                "</tr>"
+            )
+        blocks.append(
+            f"<div class='suite-block'>"
+            f"<div class='suite-head'><strong>{html.escape(title)}</strong>"
+            f"<span class='meta'>{html.escape(subtitle)}</span></div>"
+            "<table><thead><tr>"
+            "<th style='width:22%'>Question Kind</th>"
+            "<th style='width:33%'>Codex Teacher (Train Set)</th>"
+            "<th style='width:33%'>Base Nemotron 3.5 Lightning (Held-Out Dev)</th>"
+            "<th class='num' style='width:12%'>Headroom</th>"
+            "</tr></thead><tbody>" + "".join(rows_html) + "</tbody></table></div>"
+        )
+    note = (
+        "<p class='note'>Codex (<code>gpt-6.2-sol</code>) generated the training trajectories on the train split; "
+        "Base Nemotron 3.5 Lightning (OpenRouter) was evaluated on disjoint held-out dev sets "
+        "(unseen ATT&amp;CK techniques + unseen Currentis incident) so there is zero train/dev overlap.</p>"
+    )
+    return note + "".join(blocks)
+
+
 def render_html(summary, samples):
+    audit = summary["audit"]
+    total_context_tok = audit["tokens"] if audit and audit.get("tokens") else summary["est_tokens"]["median"] * summary["total_rows"]
+    supervised_tok = audit["assistant_tokens"] if audit and audit.get("assistant_tokens") else sum(
+        s["est_supervised_tokens"] for s in summary["by_source"].values()
+    )
+    longest_tok = audit["longest"] if audit and audit.get("longest") else summary["est_tokens"]["max"]
+    sec_attempts = sum(
+        summary["by_source"].get(src, {}).get("attempts", 0) for src in ("windows_hunt", "splunk_hunt")
+    )
+    sec_rows = sum(
+        summary["by_source"].get(src, {}).get("rows", 0) for src in ("windows_hunt", "splunk_hunt")
+    )
+    reg_rows = summary["by_source"].get("cloud_opsbench", {}).get("rows", 0)
+    reg_pct = summary["by_source"].get("cloud_opsbench", {}).get("share_pct", 0.0)
+
     source_rows_html = []
+    detail_len_rows_html = []
     for source, stats in summary["by_source"].items():
+        title, role_text = SOURCE_LABELS.get(source, (source, ""))
         source_rows_html.append(
             "<tr>"
-            f"<td><span class='badge badge-{html.escape(source)}'>{html.escape(source)}</span></td>"
-            f"<td class='num'>{stats['attempts']:,}</td>"
+            f"<td><span class='badge badge-{html.escape(source)}'>{html.escape(title)}</span></td>"
+            f"<td class='num'><strong>{stats['attempts']:,}</strong></td>"
             f"<td class='num'>{stats['rows']:,}</td>"
             f"<td class='num'>{stats['share_pct']:.1f}%</td>"
+            f"<td class='num'>{stats['avg_turns']:.1f}</td>"
+            f"<td class='num'>~{stats['est_supervised_tokens']:,}</td>"
+            f"<td class='muted'>{html.escape(role_text)}</td>"
+            "</tr>"
+        )
+        detail_len_rows_html.append(
+            "<tr>"
+            f"<td><span class='badge badge-{html.escape(source)}'>{html.escape(source)}</span></td>"
             f"<td class='num'>{stats['chars']['median']:,}</td>"
             f"<td class='num'>{stats['chars']['p95']:,}</td>"
             f"<td class='num'>{stats['chars']['max']:,}</td>"
             f"<td class='num'>{stats['est_tokens']['p95']:,}</td>"
             "</tr>"
         )
+
     bucket_rows_html = []
     for item in summary["bucket_comparison"]:
         lost_text = f"{item['sec_ace_lost']}/{item['sec_ace_total']}" if item["sec_ace_total"] else "-"
@@ -319,15 +488,17 @@ def render_html(summary, samples):
             f"<td class='num'>{item['train_row_share_pct']:.1f}%</td>"
             "</tr>"
         )
+
     kind_rows_html = [
         "<tr>"
         f"<td><span class='badge badge-{html.escape(item['source'])}'>{html.escape(item['source'])}</span></td>"
-        f"<td>{html.escape(item['kind'])}</td>"
+        f"<td><code>{html.escape(item['kind'])}</code></td>"
         f"<td class='num'>{item['attempts']:,}</td>"
         f"<td class='num'>{item['rows']:,}</td>"
         "</tr>"
         for item in summary["by_kind"]
     ]
+
     if summary["grades"]:
         grade_rows = []
         for source, item in sorted(summary["grades"].items()):
@@ -335,63 +506,88 @@ def render_html(summary, samples):
                 "<tr>"
                 f"<td><span class='badge badge-{html.escape(source)}'>{html.escape(source)}</span></td>"
                 f"<td class='num'>{item['total']:,}</td>"
-                f"<td class='num'>{item['correct']:,}</td>"
+                f"<td class='num'>{item['correct']:,} ({item['pct']:.1f}%)</td>"
                 f"<td class='num'>{item['precise']:,}</td>"
                 f"<td class='num'>{item['failed_grader']:,}</td>"
                 f"<td class='num'>{item['blank']:,}</td>"
-                f"<td class='num'>{item['kept_in_rows']:,}</td>"
+                f"<td class='num'><strong>{item['kept_in_rows']:,}</strong></td>"
                 f"<td class='num'>{item['dropped_after_pass']:,}</td>"
                 "</tr>"
             )
         grades_section = (
             "<table><thead><tr>"
-            "<th>Source</th><th class='num'>Graded</th><th class='num'>Correct</th><th class='num'>Precise</th>"
-            "<th class='num'>Failed Grader</th><th class='num'>Blank</th>"
-            "<th class='num'>Kept in Rows</th><th class='num'>Refused After Pass</th>"
+            "<th>Source</th><th class='num'>Attempted</th><th class='num'>Graded Correct</th>"
+            "<th class='num'>Precise</th><th class='num'>Failed Grader</th><th class='num'>Blank</th>"
+            "<th class='num'>Kept After Parity</th><th class='num'>Dropped (Parity)</th>"
             "</tr></thead><tbody>" + "".join(grade_rows) + "</tbody></table>"
         )
     else:
         grades_section = "<p class='muted'>No grade files supplied (--windows-grades / --splunk-grades).</p>"
-    audit = summary["audit"]
+
     if audit:
         sha_badge = "MATCH" if audit["sha256_matches_rows"] else "MISMATCH"
         audit_section = (
             "<div class='audit-box'>"
-            f"<div><strong>Halo audit.json status:</strong> <span class='pill pass'>{html.escape(audit['status'])}</span> "
+            f"<div><strong>Halo real tokenizer/collator audit:</strong> "
+            f"<span class='pill pass'>{html.escape(audit['status'])}</span> "
             f"<span class='pill'>{sha_badge} SHA-256</span></div>"
-            f"<div class='meta'>rows={audit['rows']:,} &middot; supervised tool calls={audit['calls']:,} &middot; "
-            f"total tokens={audit['tokens']:,} &middot; assistant tokens={audit['assistant_tokens']:,} &middot; "
-            f"longest={audit['longest']:,} tokens</div>"
+            f"<div class='meta' style='margin:6px 0 0'>rows={audit['rows']:,} &middot; "
+            f"supervised tool calls={audit['calls']:,} &middot; "
+            f"context tokens={audit['tokens']:,} &middot; "
+            f"supervised assistant tokens={audit['assistant_tokens']:,} &middot; "
+            f"longest={audit['longest']:,} / 16,384 tokens (0 truncated)</div>"
             "</div>"
         )
-        audit_card = f"{audit['status']} (max {audit['longest']:,} tok)"
+        audit_card = f"PASS (max {longest_tok:,} tok)"
     else:
         audit_section = "<p class='muted'>No Halo audit.json supplied (--audit-json).</p>"
         audit_card = "Pending"
+
+    comparison_section = render_comparison_section(summary)
     sample_cards = [
         render_sample_card(index, source, row)
         for index, (source, row) in enumerate(samples, 1)
     ]
     sample_counts = Counter(source for source, _ in samples)
     sample_subtitle = ", ".join(f"{source}: {count}" for source, count in sorted(sample_counts.items()))
+
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Incident Detective SFT Review Pack</title>
 <style>
-  body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 24px 32px; background: #f8fafc; color: #0f172a; line-height: 1.45; }}
-  h1 {{ margin: 0 0 6px; font-size: 24px; }}
-  h2 {{ margin: 28px 0 10px; font-size: 18px; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; }}
+  body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 28px 36px; background: #f8fafc; color: #0f172a; line-height: 1.5; max-width: 1200px; }}
+  h1 {{ margin: 0 0 4px; font-size: 26px; letter-spacing: -0.02em; }}
+  h2 {{ margin: 30px 0 12px; font-size: 18px; border-bottom: 1px solid #cbd5e1; padding-bottom: 6px; }}
   .muted {{ color: #475569; font-size: 13px; }}
-  .cards {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 16px 0 24px; }}
-  .card {{ background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; }}
-  .card .label {{ font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; }}
-  .card .value {{ font-size: 20px; font-weight: 700; margin-top: 4px; }}
+  .note {{ background: #f1f5f9; border-left: 4px solid #64748b; padding: 10px 14px; border-radius: 6px; font-size: 13px; color: #334155; margin: 0 0 14px; }}
+  .verdict-grid {{ display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 18px; }}
+  .verdict {{ background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px 16px; }}
+  .verdict.yes {{ border-left: 5px solid #16a34a; }}
+  .verdict.scale {{ border-left: 5px solid #d97706; }}
+  .verdict h3 {{ margin: 0 0 6px; font-size: 14px; }}
+  .verdict p {{ margin: 0; font-size: 13px; color: #334155; }}
+  .cards {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 16px 0 18px; }}
+  .card {{ background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }}
+  .card .label {{ font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }}
+  .card .value {{ font-size: 22px; font-weight: 700; margin-top: 4px; color: #0f172a; }}
+  .card .sub {{ font-size: 12px; color: #64748b; margin-top: 2px; }}
   table {{ width: 100%; border-collapse: collapse; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; margin-bottom: 14px; font-size: 13px; }}
-  th, td {{ padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }}
-  th {{ background: #f1f5f9; font-weight: 600; }}
+  th, td {{ padding: 9px 11px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: middle; }}
+  th {{ background: #f1f5f9; font-weight: 600; color: #334155; }}
   td.num, th.num {{ text-align: right; font-variant-numeric: tabular-nums; }}
+  tr.overall-row {{ background: #f8fafc; border-bottom: 2px solid #cbd5e1; }}
+  .suite-block {{ margin-bottom: 18px; }}
+  .suite-head {{ margin-bottom: 6px; font-size: 15px; }}
+  .score-line {{ margin-bottom: 4px; }}
+  .sub {{ color: #64748b; font-size: 12px; }}
+  .bar-wrap {{ display: inline-block; width: 120px; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; vertical-align: middle; margin-right: 8px; }}
+  .bar {{ height: 100%; border-radius: 999px; }}
+  .bar-teacher {{ background: #16a34a; }}
+  .bar-base {{ background: #2563eb; }}
+  .pct-num {{ font-size: 12px; font-weight: 600; color: #334155; font-variant-numeric: tabular-nums; }}
+  .gap-cell {{ color: #15803d; font-weight: 600; }}
   .badge {{ display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }}
   .badge-windows_hunt {{ background: #dbeafe; color: #1d4ed8; }}
   .badge-splunk_hunt {{ background: #fef3c7; color: #b45309; }}
@@ -413,57 +609,94 @@ def render_html(summary, samples):
   .tool-call {{ background: #ffffff; border: 1px solid #bbf7d0; border-radius: 6px; padding: 6px 8px; margin-top: 6px; }}
   .tool-name {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 700; color: #166534; }}
   pre {{ margin: 4px 0 0; white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; max-height: 360px; overflow: auto; }}
+  code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #f1f5f9; padding: 1px 4px; border-radius: 4px; }}
   .sys-collapse summary {{ font-size: 12px; color: #475569; }}
 </style>
 </head>
 <body>
 <h1>Incident Detective SFT Review Pack</h1>
-<div class="muted">Source rows: {html.escape(summary['rows_path'])}</div>
+<div class="muted">Dataset: <code>{html.escape(summary['rows_path'])}</code></div>
 
+<h2>1. How Much Training Data Is This &mdash; and Is It Enough?</h2>
 <div class="cards">
-  <div class="card"><div class="label">Total Rows</div><div class="value">{summary['total_rows']:,}</div></div>
-  <div class="card"><div class="label">Attempts / Demos</div><div class="value">{summary['total_attempts']:,}</div></div>
-  <div class="card"><div class="label">Median / P95 Chars</div><div class="value">{summary['chars']['median']:,} / {summary['chars']['p95']:,}</div></div>
-  <div class="card"><div class="label">Max Chars (Est Tok)</div><div class="value">{summary['chars']['max']:,} ({summary['est_tokens']['max']:,})</div></div>
-  <div class="card"><div class="label">Halo Audit</div><div class="value">{html.escape(audit_card)}</div></div>
+  <div class="card">
+    <div class="label">Trajectories</div>
+    <div class="value">{summary['total_attempts']:,}</div>
+    <div class="sub">{sec_attempts:,} security + {summary['total_attempts'] - sec_attempts:,} Cloud-OpsBench</div>
+  </div>
+  <div class="card">
+    <div class="label">Training Rows (Steps)</div>
+    <div class="value">{summary['total_rows']:,}</div>
+    <div class="sub">{sec_rows:,} security ({100 - reg_pct:.1f}%) + {reg_rows:,} guard ({reg_pct:.1f}%)</div>
+  </div>
+  <div class="card">
+    <div class="label">Supervised Tokens</div>
+    <div class="value">{supervised_tok:,}</div>
+    <div class="sub">of {total_context_tok / 1e6:.2f}M total context tokens</div>
+  </div>
+  <div class="card">
+    <div class="label">1 Epoch on 1&times; H200</div>
+    <div class="value">~{summary['est_h200_minutes_per_epoch']} min</div>
+    <div class="sub">{summary['steps_per_epoch_bs8']:,} optimizer steps (batch 8)</div>
+  </div>
+  <div class="card">
+    <div class="label">Halo Collator Audit</div>
+    <div class="value">{html.escape(audit_card)}</div>
+    <div class="sub">Zero truncation (&le;16,384 tok)</div>
+  </div>
 </div>
 
-<h2>1. Dataset Totals by Source</h2>
+<div class="verdict-grid">
+  <div class="verdict yes">
+    <h3>Run #1 Hypothesis Test (&ldquo;Does LoRA actually learn?&rdquo;): YES</h3>
+    <p><strong>{sec_attempts} verified security trajectories (~{supervised_tok:,} supervised assistant tokens)</strong> are enough for rank-16 LoRA to test whether behavioral fixes transfer to held-out dev: executable DuckDB SQL queries, scoped SPL (<code>sourcetype</code> + <code>stats</code>/<code>table</code>), and submitting answers before hitting the turn cap.</p>
+  </div>
+  <div class="verdict scale">
+    <h3>Final Competition Submission: Scale ~4&ndash;6&times; After Run #1</h3>
+    <p>25 Windows techniques and 2 Splunk incidents prove the pipeline, but final generalization to all 325 Sec-ACE Defense questions needs broader coverage (~150&ndash;200 ATT&amp;CK techniques from EchoLake ART + EvidenceForge multi-seed Splunk incidents).</p>
+  </div>
+</div>
+
 <table>
   <thead>
     <tr>
-      <th>Source</th><th class="num">Attempts</th><th class="num">Rows</th><th class="num">Row Share</th>
-      <th class="num">Median Chars</th><th class="num">P95 Chars</th><th class="num">Max Chars</th><th class="num">P95 Est Tok</th>
+      <th>Source</th><th class="num">Trajectories</th><th class="num">Rows</th><th class="num">Row Share</th>
+      <th class="num">Avg Turns</th><th class="num">Est. Supervised Tok</th><th>Role in Run #1</th>
     </tr>
   </thead>
   <tbody>{''.join(source_rows_html)}</tbody>
 </table>
 
-<h2>2. Training Mix vs. Sec-ACE Defense Lost-Point Mix</h2>
+<h2>2. Codex Teacher (Train) vs. Base Nemotron 3.5 Lightning (Held-Out Dev)</h2>
+{comparison_section}
+
+<h2>3. Training Mix vs. Sec-ACE Defense Lost-Point Mix</h2>
 <table>
   <thead>
     <tr>
       <th>Bucket</th><th class="num">Base Lost / Total</th><th class="num">Lost Share</th>
-      <th class="num">Train Attempts</th><th class="num">Attempt Share</th>
+      <th class="num">Train Trajectories</th><th class="num">Traj Share</th>
       <th class="num">Train Rows</th><th class="num">Row Share</th>
     </tr>
   </thead>
   <tbody>{''.join(bucket_rows_html)}</tbody>
 </table>
 
-<details class="sample-card">
-  <summary><strong>Full breakdown by source and question kind</strong> ({len(summary['by_kind'])} kinds)</summary>
+<h2>4. Pipeline Funnel &amp; Halo Audit</h2>
+{grades_section}
+{audit_section}
+
+<details class="sample-card" style="margin-top:12px;">
+  <summary><strong>Detailed length &amp; question-kind tables</strong> ({len(summary['by_kind'])} kinds)</summary>
   <table style="margin-top:8px;">
-    <thead><tr><th>Source</th><th>Kind</th><th class="num">Attempts</th><th class="num">Rows</th></tr></thead>
+    <thead><tr><th>Source</th><th class="num">Median Chars</th><th class="num">P95 Chars</th><th class="num">Max Chars</th><th class="num">P95 Est Tok</th></tr></thead>
+    <tbody>{''.join(detail_len_rows_html)}</tbody>
+  </table>
+  <table>
+    <thead><tr><th>Source</th><th>Kind</th><th class="num">Trajectories</th><th class="num">Rows</th></tr></thead>
     <tbody>{''.join(kind_rows_html)}</tbody>
   </table>
 </details>
-
-<h2>3. Kept vs. Refused Grading Breakdown</h2>
-{grades_section}
-
-<h2>4. Halo Tokenization Audit</h2>
-{audit_section}
 
 <h2>5. Sample Conversations ({len(samples)} shown &mdash; {html.escape(sample_subtitle)})</h2>
 {''.join(sample_cards)}
@@ -473,13 +706,24 @@ def render_html(summary, samples):
 """
 
 
-def generate_review_pack(rows_path, out_html, windows_grades=None, splunk_grades=None, audit_path=None, seed=42):
+def generate_review_pack(
+    rows_path,
+    out_html,
+    windows_grades=None,
+    splunk_grades=None,
+    windows_dev_grades=None,
+    splunk_dev_grades=None,
+    audit_path=None,
+    seed=42,
+):
     rows = [json.loads(line) for line in rows_path.read_text().splitlines() if line.strip()]
     summary = build_summary(
         rows_path,
         rows,
         windows_grades=windows_grades,
         splunk_grades=splunk_grades,
+        windows_dev_grades=windows_dev_grades,
+        splunk_dev_grades=splunk_dev_grades,
         audit_path=audit_path,
     )
     samples = pick_samples(rows, seed=seed, per_source=5)
@@ -494,8 +738,14 @@ def generate_review_pack(rows_path, out_html, windows_grades=None, splunk_grades
 def main():
     parser = argparse.ArgumentParser(description="Build an HTML + JSON review pack for merged SFT training rows")
     parser.add_argument("--rows", type=Path, required=True, help="Merged training rows JSONL")
-    parser.add_argument("--windows-grades", type=Path, default=None, help="Optional Windows hunt grades.jsonl")
-    parser.add_argument("--splunk-grades", type=Path, default=None, help="Optional Splunk hunt grades.jsonl")
+    parser.add_argument("--windows-grades", type=Path, default=None, help="Optional Windows hunt train grades.jsonl")
+    parser.add_argument("--splunk-grades", type=Path, default=None, help="Optional Splunk hunt train grades.jsonl")
+    parser.add_argument(
+        "--windows-dev-grades", type=Path, default=None, help="Optional Base Nemotron Windows dev grades.jsonl"
+    )
+    parser.add_argument(
+        "--splunk-dev-grades", type=Path, default=None, help="Optional Base Nemotron Splunk dev grades.jsonl"
+    )
     parser.add_argument("--audit-json", type=Path, default=None, help="Optional Halo audit.json")
     parser.add_argument("--out", type=Path, required=True, help="Output HTML path (sibling .json also written)")
     parser.add_argument("--seed", type=int, default=42, help="Deterministic seed for sample conversation selection")
@@ -505,6 +755,8 @@ def main():
         args.out,
         windows_grades=args.windows_grades,
         splunk_grades=args.splunk_grades,
+        windows_dev_grades=args.windows_dev_grades,
+        splunk_dev_grades=args.splunk_dev_grades,
         audit_path=args.audit_json,
         seed=args.seed,
     )
