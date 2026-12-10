@@ -13,7 +13,7 @@ app = modal.App("incident-detective-splunk-sft")
 artifacts = modal.Volume.from_name("incident-detective-pilot-results")
 weights = modal.Volume.from_name("sec-ace-nemotron-weights")
 mount = Path("/artifacts")
-TRAIN_SECONDS = 7200
+TRAIN_SECONDS = 10800
 code = Path(__file__).resolve().parent
 image = (
     modal.Image.from_registry("public.ecr.aws/whitecircle/halo:hopper-1.3.0")
@@ -56,6 +56,52 @@ def run_logged(command, log):
             output.write(line)
         if proc.wait():
             raise RuntimeError(f"{command[0]} exited {proc.returncode}. See {log.name}")
+
+
+def folds_on_save(config):
+    return bool(config.get("merge_expert_lora_on_save"))
+
+
+def publish_folded_checkpoint(checkpoint, target, config):
+    resume = checkpoint / "resume_adapter"
+    expert_updates = []
+    for path in sorted(resume.glob("*.safetensors")):
+        with safe_open(path, framework="pt", device="cpu") as tensors:
+            names = tensors.keys()
+            expert_updates += [
+                name for name in names if "lora_B" in name and tensors.get_tensor(name).count_nonzero().item()
+            ]
+    if not expert_updates:
+        raise ValueError("Folded checkpoint has no nonzero LoRA updates in " + str(resume))
+    snapshot = Path(config["model_name_or_path"])
+    target.mkdir(exist_ok=False)
+    for item in checkpoint.iterdir():
+        if item.is_file() and not item.name.startswith(("optimizer", "scheduler", "rng_state", "trainer_state")):
+            item.rename(target / item.name)
+    for name in [
+        "config.json",
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja",
+        "generation_config.json",
+    ]:
+        if not (target / name).exists() and (snapshot / name).exists():
+            (target / name).write_bytes((snapshot / name).read_bytes())
+    for name in snapshot.glob("*.py"):
+        if not (target / name.name).exists():
+            (target / name.name).write_bytes(name.read_bytes())
+    index = json.loads((target / "model.safetensors.index.json").read_text())["weight_map"]
+    for path in set(index.values()):
+        if not (target / path).is_file():
+            raise FileNotFoundError(path)
+    if not all((target / name).is_file() for name in ["config.json", "tokenizer.json", "chat_template.jinja"]):
+        raise ValueError("Folded checkpoint lacks model configuration or tokenizer")
+    return {
+        "checkpoint": str(target),
+        "tensor_count": len(index),
+        "base_revision": config["model_revision"],
+        "nonzero_lora_tensors": len(expert_updates),
+    }
 
 
 @app.function(image=image, volumes=volumes, timeout=600, cpu=4, memory=16384)
@@ -130,8 +176,9 @@ def train(run_id: str):
     )
     if not losses or not all(map(math.isfinite, losses)) or state["global_step"] != expected_steps:
         raise ValueError(f"Incomplete training. Expected {expected_steps} steps and finite losses.")
-    if not (latest / "adapter_model.safetensors").is_file():
-        raise FileNotFoundError("Expected a trained adapter in " + str(latest))
+    expected_file = "model.safetensors.index.json" if folds_on_save(config) else "adapter_model.safetensors"
+    if not (latest / expected_file).is_file():
+        raise FileNotFoundError(f"Expected {expected_file} in {latest}")
     save(dest / "trained.json", {"adapter": str(latest.relative_to(dest)), "steps": expected_steps, "losses": losses})
 
 
@@ -142,6 +189,9 @@ def merge(run_id: str):
     state = json.loads((dest / "trained.json").read_text())
     config = yaml.safe_load((dest / "train.yaml").read_text())
     adapter = dest / state["adapter"]
+    if folds_on_save(config):
+        save(dest / "ready.json", publish_folded_checkpoint(adapter, dest / "merged", config))
+        return
     with safe_open(adapter / "adapter_model.safetensors", framework="pt", device="cpu") as tensors:
         keys = tensors.keys()
         updates = [name for name in keys if ".lora_B." in name]
