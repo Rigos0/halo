@@ -260,8 +260,22 @@ def pipeline(
     run_id: str, recipe: str, samples: int, temperature: float, per_question: int, max_cases: int, stop_after: str
 ):
     sandbox_app = modal.App.lookup(SANDBOX_APP, environment_name=ENVIRONMENT, create_if_missing=True)
-    (Path("/artifacts") / run_id).mkdir(exist_ok=False)
+    dest = Path("/artifacts") / run_id
+    owner = dest / "owner_call_id"
+    call_id = modal.current_function_call_id()
+    restarted = False
     try:
+        dest.mkdir(exist_ok=False)
+    except FileExistsError:
+        modal_job.artifacts.reload()
+        if not owner.is_file() or owner.read_text() != call_id:
+            raise
+        restarted = True
+    owner.write_text(call_id)
+    modal_job.artifacts.commit()
+    try:
+        if restarted:
+            raise RuntimeError("Restarted after a preemption. Launch again under a new run id.")
         return run_pipeline(sandbox_app, run_id, recipe, samples, temperature, per_question, max_cases, stop_after)
     except Exception as error:
         modal_job.artifacts.reload()
