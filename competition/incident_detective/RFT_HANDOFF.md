@@ -132,7 +132,9 @@ Raising `max_length` instead of dropping rows keeps the longest investigations, 
 Rules for working in parallel:
 
 - Use a new run id every time. Run folders on the volume are created with `exist_ok=False`, so a reused id fails at the start. Put your initials in it (`rft-len40k-sk-01`) if two people might pick the same name.
-- Always launch with `--detach`. Without it, a dropped connection cancels the job. In `rft_job.py` it also leaves its H100 and harness VMs running with nothing controlling them, so check the `incident-detective-rft-sandboxes` app and the dashboard's Sandboxes view after any failed sampling run. Stop a stray sandbox by id: `$M python -c "import modal; modal.Sandbox.from_id('sb-...').terminate()"`. Don't stop the whole app: teammates' sandboxes run under it too.
+- Always launch with `--detach`. Without it, a dropped connection cancels the job.
+- Sandboxes stop themselves, so nothing bills for long while unused. Every sandbox shuts down after sitting idle: 30 minutes for a vLLM server, 10 minutes for a harness VM. That applies in `rft_job.py` and in `modal_eval.py`. When an RFT run fails or is cancelled, it stops every sandbox tagged with its run id and writes `"stage": "failed"` and the error to `rft_summary.json`. To stop a run's sandboxes by hand: `$M modal run competition/incident_detective/rft/rft_job.py::stop --run-id <run-id>`. Don't stop the whole `incident-detective-rft-sandboxes` app: teammates' sandboxes run under it too.
+- Training and merging run as Modal functions, which stop when they finish or fail and bill nothing while idle.
 - Keep data out of git. Rows and captures stay on the volume and in `../incident-detective-data/`.
 - Post your result (run id, change, Splunk and Windows dev scores, final loss) where the team tracks runs, so nobody repeats it.
 

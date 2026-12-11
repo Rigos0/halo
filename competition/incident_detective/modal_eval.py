@@ -174,6 +174,7 @@ def main():
                 encrypted_ports=[8000],
                 secrets=[modal.Secret.from_dict({"VLLM_API_KEY": token})],
                 timeout=86400,
+                idle_timeout=1800,
             )
             cleanup.callback(server.terminate, wait=True)
             label = f"{served_checkpoint}@{served_revision}" if served_revision else served_checkpoint
@@ -213,6 +214,7 @@ def main():
             cpu=16 if large else 4,
             memory=65536 if large else 8192,
             timeout=86400 if serve_vllm else 10800,
+            idle_timeout=600,
             readiness_probe=modal.Probe.with_exec("docker", "info", interval_ms=1000),
         )
         sys.stdout.write(f"Modal sandbox {sandbox.object_id}\n")

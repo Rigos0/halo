@@ -32,6 +32,9 @@ TRAIN_SETS = ("run1-win-train", "run1-splunk-train")
 DEV_SETS = ("run1-win-dev", "run1-splunk-dev")
 SPLUNK_SETS = {"run1-splunk-train", "run1-splunk-dev"}
 CODE = Path("/opt/incident")
+SANDBOX_APP = "incident-detective-rft-sandboxes"
+SERVER_IDLE_SECONDS = 1800
+HARNESS_IDLE_SECONDS = 600
 
 app = modal.App("incident-detective-rft")
 app.include(modal_job.app)
@@ -71,7 +74,7 @@ def harness_image():
 class Server:
     """One H100 running vLLM behind the capture proxy, with a token per harness run."""
 
-    def __init__(self, sandbox_app, checkpoint, tags, temperature):
+    def __init__(self, sandbox_app, run_id, checkpoint, tags, temperature):
         self.tokens = {tag: secrets.token_urlsafe(24) for tag in tags}
         upstream_key = secrets.token_urlsafe(32)
         served, revision, is_local, command = modal_eval.resolve_vllm_target(checkpoint)
@@ -98,7 +101,9 @@ class Server:
             encrypted_ports=[8000],
             secrets=[modal.Secret.from_dict({"VLLM_API_KEY": upstream_key})],
             timeout=86400,
+            idle_timeout=SERVER_IDLE_SECONDS,
         )
+        self.sandbox.set_tags({"run_id": run_id})
         self.label = served if not revision else f"{served}@{revision}"
         self.served, self.revision = served, revision or "local"
         say(f"H100 {self.sandbox.object_id} serving {self.label}")
@@ -129,7 +134,7 @@ class Server:
         self.sandbox.terminate()
 
 
-def run_harness(sandbox_app, server, tag, practice_set, results):
+def run_harness(sandbox_app, run_id, server, tag, practice_set, results):
     splunk = practice_set.split("--")[-1] in SPLUNK_SETS
     sandbox = modal.Sandbox.create(
         "dockerd",
@@ -140,8 +145,10 @@ def run_harness(sandbox_app, server, tag, practice_set, results):
         cpu=16 if splunk else 8,
         memory=65536 if splunk else 32768,
         timeout=86400,
+        idle_timeout=HARNESS_IDLE_SECONDS,
         readiness_probe=modal.Probe.with_exec("docker", "info", interval_ms=1000),
     )
+    sandbox.set_tags({"run_id": run_id})
     say(f"{tag}: harness {sandbox.object_id} on {practice_set}")
     env = {
         "PRACTICE_SET": practice_set,
@@ -185,10 +192,11 @@ def run_harness(sandbox_app, server, tag, practice_set, results):
         sandbox.terminate()
 
 
-def run_all(sandbox_app, server, jobs):
+def run_all(sandbox_app, run_id, server, jobs):
     results = {}
     threads = [
-        threading.Thread(target=run_harness, args=(sandbox_app, server, tag, name, results)) for tag, name in jobs
+        threading.Thread(target=run_harness, args=(sandbox_app, run_id, server, tag, name, results))
+        for tag, name in jobs
     ]
     for thread in threads:
         thread.start()
@@ -196,6 +204,14 @@ def run_all(sandbox_app, server, jobs):
     for thread in threads:
         thread.join()
     return results
+
+
+def stop_sandboxes(sandbox_app, run_id):
+    stopped = 0
+    for sandbox in modal.Sandbox.list(app_id=sandbox_app.app_id, tags={"run_id": run_id}):
+        sandbox.terminate()
+        stopped += 1
+    return stopped
 
 
 def read_grades(run_dir):
@@ -243,11 +259,24 @@ def scenarios_of(set_names):
 def pipeline(
     run_id: str, recipe: str, samples: int, temperature: float, per_question: int, max_cases: int, stop_after: str
 ):
-    sandbox_app = modal.App.lookup(
-        "incident-detective-rft-sandboxes", environment_name=ENVIRONMENT, create_if_missing=True
-    )
+    sandbox_app = modal.App.lookup(SANDBOX_APP, environment_name=ENVIRONMENT, create_if_missing=True)
+    (Path("/artifacts") / run_id).mkdir(exist_ok=False)
+    try:
+        return run_pipeline(sandbox_app, run_id, recipe, samples, temperature, per_question, max_cases, stop_after)
+    except Exception as error:
+        modal_job.artifacts.reload()
+        path = Path("/artifacts") / run_id / "rft_summary.json"
+        summary = json.loads(path.read_text()) if path.is_file() else {"run_id": run_id}
+        summary |= {"failed_at": summary.get("stage"), "stage": "failed", "error": repr(error)[-2000:]}
+        path.write_text(json.dumps(summary, indent=2) + "\n")
+        modal_job.artifacts.commit()
+        raise
+    finally:
+        say(f"stopped {stop_sandboxes(sandbox_app, run_id)} leftover sandboxes")
+
+
+def run_pipeline(sandbox_app, run_id, recipe, samples, temperature, per_question, max_cases, stop_after):
     dest = Path("/artifacts") / run_id
-    dest.mkdir(exist_ok=False)
     summary = {"run_id": run_id, "samples": samples, "temperature": temperature, "per_question": per_question}
 
     def save():
@@ -258,9 +287,9 @@ def pipeline(
     jobs = [(f"s{index}-{name.split('--')[-1]}", name) for index in range(samples) for name in sets]
     summary["stage"] = "sampling"
     save()
-    server = Server(sandbox_app, None, [tag for tag, _ in jobs], temperature)
+    server = Server(sandbox_app, run_id, None, [tag for tag, _ in jobs], temperature)
     try:
-        results = run_all(sandbox_app, server, jobs)
+        results = run_all(sandbox_app, run_id, server, jobs)
         entries = server.capture()
     finally:
         server.stop()
@@ -314,9 +343,9 @@ def pipeline(
         return summary
 
     dev_jobs = [(f"dev-{name}", name) for name in DEV_SETS]
-    server = Server(sandbox_app, ready["checkpoint"], [tag for tag, _ in dev_jobs], None)
+    server = Server(sandbox_app, run_id, ready["checkpoint"], [tag for tag, _ in dev_jobs], None)
     try:
-        dev = run_all(sandbox_app, server, dev_jobs)
+        dev = run_all(sandbox_app, run_id, server, dev_jobs)
     finally:
         server.stop()
     summary["dev"] = {}
@@ -347,3 +376,11 @@ def main(
         raise RuntimeError("Run in era-compute / halo-competition")
     call = pipeline.spawn(run_id, Path(recipe).read_text(), samples, temperature, per_question, max_cases, stop_after)
     sys.stdout.write(f"Spawned {call.object_id}. Progress: {run_id}/rft_summary.json\n")
+
+
+@app.local_entrypoint()
+def stop(run_id: str):
+    if os.environ.get("MODAL_ENVIRONMENT") != ENVIRONMENT:
+        raise RuntimeError("Run in era-compute / halo-competition")
+    sandbox_app = modal.App.lookup(SANDBOX_APP, environment_name=ENVIRONMENT)
+    sys.stdout.write(f"Stopped {stop_sandboxes(sandbox_app, run_id)} sandboxes of {run_id}\n")
