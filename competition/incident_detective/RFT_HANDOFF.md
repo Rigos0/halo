@@ -68,22 +68,30 @@ $M modal volume get incident-detective-pilot-results rft-run2-02/rft_train.jsonl
 
 ### 2. Make your variant of the data
 
-This snippet drops rows over a character limit and can keep one family only. Characters only stand in for tokens: rows up to 40,000 characters keep 1,322 rows, 35,000 keep 1,114, 30,000 keep 870. Step 3 tells you whether a limit is short enough.
+Filter by tokens, not characters: rows capped at 40,000 characters still fail the data check. This snippet counts each row's tokens with the model's tokenizer (downloaded once, a few MB) and keeps rows at or under a cap. It can also keep one family only. A 15,000-token cap keeps 1,384 rows, and they pass the check: 11.25 million tokens, longest row 14,037. 14,000 keeps 1,289 and 13,000 keeps 1,190.
 
 ```bash
-python3 - $D/rft_train.jsonl $D/<your-run-id>.jsonl 40000 all <<'EOF'
+uv run -q --no-project --python 3.12 --with tokenizers --with huggingface_hub \
+  python - $D/rft_train.jsonl $D/<your-run-id>.jsonl 15000 all <<'EOF'
 import json, sys
-source, target, limit, family = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
+from huggingface_hub import hf_hub_download
+from tokenizers import Tokenizer
+source, target, cap, family = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
+tokenizer = Tokenizer.from_file(hf_hub_download(
+    "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16", "tokenizer.json",
+    revision="a9904d24bcc1d289a1950fa9d2b978c47cf903b9"))
 windows = ("hunt-tra", "chain-tra")
 kept = 0
 with open(target, "w") as out:
     for line in open(source):
         row = json.loads(line)
+        text = "".join(json.dumps(m) for m in row["messages"]) + row["tools_json"]
         is_windows = row["case"].startswith(windows)
-        if len(line) > limit or (family == "windows" and not is_windows) or (family == "splunk" and is_windows):
+        if (family == "windows" and not is_windows) or (family == "splunk" and is_windows):
             continue
-        out.write(line)
-        kept += 1
+        if len(tokenizer.encode(text).ids) <= cap:
+            out.write(line)
+            kept += 1
 print(kept, "rows")
 EOF
 ```
@@ -112,7 +120,7 @@ It's done when `<your-run-id>/status.json` says `complete` and `ready.json` name
 
 ### 5. Evaluate on both dev suites
 
-Use the commands in [TRAINING_GUIDE.md](TRAINING_GUIDE.md) Step 3B, using `--checkpoint /artifacts/<your-run-id>/merged`. Compare against the table at the top. Base scores don't need rerunning.
+Use the commands in [TRAINING_GUIDE.md](TRAINING_GUIDE.md) Step 3B, using `--checkpoint /artifacts/<your-run-id>/merged`. A practice evaluation now stops after 1 hour by default (`--max-hours` changes it), so a hung harness costs at most an hour of an H100. Compare against the table at the top. Base scores don't need rerunning.
 
 ## Experiments worth running side by side
 
@@ -120,21 +128,21 @@ Change one thing per run, so each result has one cause.
 
 | Run id | Change from `train-rft.yaml` and the saved rows | Question it answers |
 |---|---|---|
-| `rft-len40k-01` | Rows up to 40,000 characters, recipe unchanged | Does training on the model's own reasoning fix the Splunk collapse? Run this first: it is the baseline for the others. |
+| `rft-tok15k-01` | Rows up to 15,000 tokens, recipe unchanged. Running now, launched Dec 11. | Does training on the model's own reasoning fix the Splunk collapse? Run this first: it is the baseline for the others. |
 | `rft-epoch1-01` | Same rows, `num_train_epochs: 1` | Is 2 epochs overfitting about 90 solved questions? |
 | `rft-splunk-01` | Splunk rows only | Does Splunk improve when Windows rows don't dominate (1,229 of 1,650)? |
 | `rft-windows-01` | Windows rows only | Same question for Windows. |
 | `rft-lr5e5-01` | Same rows, `learning_rate: 0.00005` | Is the learning rate too high for this small a set? |
 | `rft-attn-01` | Same rows, recipe `train.yaml` (no expert LoRA) with 2 epochs | Does expert LoRA still help when the reasoning is the model's own? |
 
-Raising `max_length` instead of dropping rows keeps the longest investigations, but it needs more H200 memory and is a second change. Try it after `rft-len40k-01` has a result.
+Raising `max_length` instead of dropping rows keeps the longest investigations, but it needs more H200 memory and is a second change. Try it after `rft-tok15k-01` has a result.
 
 Rules for working in parallel:
 
-- Use a new run id every time. Run folders on the volume are created with `exist_ok=False`, so a reused id fails at the start. Put your initials in it (`rft-len40k-sk-01`) if two people might pick the same name.
+- Use a new run id every time. Run folders on the volume are created with `exist_ok=False`, so a reused id fails at the start. Put your initials in it (`rft-tok15k-sk-01`) if two people might pick the same name.
 - Always launch with `--detach`. Without it, a dropped connection cancels the job.
 - Sandboxes stop themselves, so nothing bills for long while unused. Every sandbox shuts down after sitting idle: 30 minutes for a vLLM server, 10 minutes for a harness VM. That applies in `rft_job.py` and in `modal_eval.py`. When an RFT run fails or is cancelled, it stops every sandbox tagged with its run id and writes `"stage": "failed"` and the error to `rft_summary.json`. To stop a run's sandboxes by hand: `$M modal run competition/incident_detective/rft/rft_job.py::stop --run-id <run-id>`. Don't stop the whole `incident-detective-rft-sandboxes` app: teammates' sandboxes run under it too.
-- Training and merging run as Modal functions, which stop when they finish or fail and bill nothing while idle.
+- Training and merging run as Modal functions, which stop when they finish or fail and cost nothing while idle.
 - Keep data out of git. Rows and captures stay on the volume and in `../incident-detective-data/`.
 - Post your result (run id, change, Splunk and Windows dev scores, final loss) where the team tracks runs, so nobody repeats it.
 

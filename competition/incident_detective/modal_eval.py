@@ -95,7 +95,14 @@ def main():
         action="store_true",
         help="Start pre-indexed local Splunk on 127.0.0.1:18089 during practice or replay",
     )
+    parser.add_argument(
+        "--max-hours",
+        type=float,
+        help="Stop the server and harness after this long. Default: 1 for practice, otherwise 24",
+    )
     args = parser.parse_args()
+    max_hours = args.max_hours or (1 if args.stage == "practice" else 24)
+    lifetime = int(max_hours * 3600)
     if (args.stage in {"practice", "replay"}) != bool(args.cases):
         parser.error("Pass --cases with the practice and replay stages, and only with them")
     if (args.stage == "replay") != bool(args.attempts):
@@ -173,7 +180,7 @@ def main():
                 volumes=server_volumes,
                 encrypted_ports=[8000],
                 secrets=[modal.Secret.from_dict({"VLLM_API_KEY": token})],
-                timeout=86400,
+                timeout=lifetime,
                 idle_timeout=1800,
             )
             cleanup.callback(server.terminate, wait=True)
@@ -213,7 +220,7 @@ def main():
             volumes=volumes,
             cpu=16 if large else 4,
             memory=65536 if large else 8192,
-            timeout=86400 if serve_vllm else 10800,
+            timeout=lifetime if serve_vllm else min(lifetime, 10800),
             idle_timeout=600,
             readiness_probe=modal.Probe.with_exec("docker", "info", interval_ms=1000),
         )
@@ -232,7 +239,7 @@ def main():
                 secrets=[modal.Secret.from_dict(credentials)] if credentials else [],
                 stderr=modal.stream_type.StreamType.STDOUT,
                 bufsize=1,
-                timeout=86000 if serve_vllm else 10000,
+                timeout=(lifetime if serve_vllm else min(lifetime, 10800)) - 120,
             )
             for line in process.stdout:
                 sys.stdout.write(line)
