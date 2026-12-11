@@ -1,0 +1,349 @@
+"""Rejection-sampling fine-tuning, run end to end inside Modal so it survives a closed laptop.
+
+Nemotron attempts the training questions several times through Cisco's harness, behind a proxy that
+records its reasoning. Conversations the grader passed become training rows, Halo trains and merges an
+adapter on them, and the merged model sits both development suites.
+"""
+
+import importlib
+import json
+import os
+import secrets
+import shutil
+import sys
+import threading
+import time
+from pathlib import Path
+
+import modal
+
+HERE = Path(__file__).resolve().parent
+for folder in (HERE, HERE.parent, HERE.parent / "windows_hunt", HERE.parent / "splunk_sft"):
+    if folder.is_dir() and str(folder) not in sys.path:
+        sys.path.insert(0, str(folder))
+
+modal_eval = importlib.import_module("modal_eval")
+modal_job = importlib.import_module("modal_job")
+replay_server = importlib.import_module("replay_server")
+rft_rows = importlib.import_module("rows")
+
+ENVIRONMENT = "halo-competition"
+TRAIN_SETS = ("run1-win-train", "run1-splunk-train")
+DEV_SETS = ("run1-win-dev", "run1-splunk-dev")
+SPLUNK_SETS = {"run1-splunk-train", "run1-splunk-dev"}
+CODE = Path("/opt/incident")
+
+app = modal.App("incident-detective-rft")
+app.include(modal_job.app)
+practice = modal.Volume.from_name(modal_eval.PRACTICE_VOLUME, version=2)
+state = modal.Volume.from_name(modal_eval.VOLUME, version=2)
+orchestrator_image = (
+    modal.Image.debian_slim(python_version="3.12")
+    .pip_install("pyyaml==6.0.2", "python-dotenv==1.2.1")
+    .add_local_python_source("modal_eval", "modal_job", "replay_server", "training_rows", "rows")
+    .add_local_file(HERE.parent / "worker.sh", str(CODE / "worker.sh"))
+    .add_local_file(HERE / "capture_proxy.py", str(CODE / "capture_proxy.py"))
+    .add_local_dir(HERE.parent / "windows_hunt", str(CODE / "windows_hunt"), ignore=["test_*.py", "__pycache__"])
+)
+
+
+def say(text):
+    sys.stdout.write(f"[{time.strftime('%H:%M:%S')}] {text}\n")
+    sys.stdout.flush()
+
+
+def harness_image():
+    return (
+        modal.Image.from_registry("ubuntu:24.04")
+        .env({"DEBIAN_FRONTEND": "noninteractive"})
+        .apt_install("ca-certificates", "curl", "docker.io", "docker-compose-v2", "git", "python3-venv", "zstd")
+        .run_commands(
+            "git init -q /opt/sec-ace && cd /opt/sec-ace && git fetch -q --depth=1 "
+            f"https://github.com/cisco-foundation-ai/Sec-ACE.git {modal_eval.CISCO} && git checkout -q FETCH_HEAD",
+            "python3 -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir /opt/sec-ace",
+        )
+        .env({"PATH": "/opt/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"})
+        .add_local_file(CODE / "worker.sh", "/opt/worker.sh", copy=True)
+        .add_local_dir(CODE / "windows_hunt", "/opt/windows_hunt", copy=True)
+    )
+
+
+class Server:
+    """One H100 running vLLM behind the capture proxy, with a token per harness run."""
+
+    def __init__(self, sandbox_app, checkpoint, tags, temperature):
+        self.tokens = {tag: secrets.token_urlsafe(24) for tag in tags}
+        upstream_key = secrets.token_urlsafe(32)
+        served, revision, is_local, command = modal_eval.resolve_vllm_target(checkpoint)
+        command = [*command, "--port", "8001"]
+        launch = " ".join(json.dumps(part) for part in command)
+        script = f"{launch} > /tmp/vllm.log 2>&1 & exec python3 /opt/capture_proxy.py"
+        volumes = {"/weights": modal.Volume.from_name("sec-ace-nemotron-weights", environment_name=ENVIRONMENT)}
+        if is_local:
+            volumes["/artifacts"] = modal.Volume.from_name(modal_eval.CHECKPOINT_VOLUME, environment_name=ENVIRONMENT)
+        env = {"HF_HOME": "/weights", "PROXY_TAGS": json.dumps({token: tag for tag, token in self.tokens.items()})}
+        if temperature is not None:
+            env["SAMPLE_TEMPERATURE"] = str(temperature)
+        self.sandbox = modal.Sandbox.create(
+            "bash",
+            "-c",
+            script,
+            app=sandbox_app,
+            gpu="H100",
+            image=modal.Image.from_registry(modal_eval.SERVER)
+            .entrypoint([])
+            .add_local_file(CODE / "capture_proxy.py", "/opt/capture_proxy.py", copy=True),
+            env=env,
+            volumes=volumes,
+            encrypted_ports=[8000],
+            secrets=[modal.Secret.from_dict({"VLLM_API_KEY": upstream_key})],
+            timeout=86400,
+        )
+        self.label = served if not revision else f"{served}@{revision}"
+        self.served, self.revision = served, revision or "local"
+        say(f"H100 {self.sandbox.object_id} serving {self.label}")
+        probe = self.sandbox.exec(
+            "curl",
+            "-fsS",
+            "--retry",
+            "360",
+            "--retry-all-errors",
+            "--retry-delay",
+            "5",
+            "http://localhost:8000/health",
+            timeout=1800,
+        )
+        if probe.wait():
+            tail = self.sandbox.exec("tail", "-50", "/tmp/vllm.log")
+            raise RuntimeError("vLLM failed its health check:\n" + tail.stdout.read())
+        self.url = self.sandbox.tunnels()[8000].url + "/v1"
+        say("vLLM is healthy")
+
+    def capture(self):
+        reader = self.sandbox.exec("cat", "/tmp/capture.jsonl")
+        text = reader.stdout.read()
+        reader.wait()
+        return [json.loads(line) for line in text.splitlines() if line.strip()]
+
+    def stop(self):
+        self.sandbox.terminate()
+
+
+def run_harness(sandbox_app, server, tag, practice_set, results):
+    splunk = practice_set.split("--")[-1] in SPLUNK_SETS
+    sandbox = modal.Sandbox.create(
+        "dockerd",
+        app=sandbox_app,
+        runtime="vm",
+        image=harness_image(),
+        volumes={"/state": state, "/practice": practice},
+        cpu=16 if splunk else 8,
+        memory=65536 if splunk else 32768,
+        timeout=86400,
+        readiness_probe=modal.Probe.with_exec("docker", "info", interval_ms=1000),
+    )
+    say(f"{tag}: harness {sandbox.object_id} on {practice_set}")
+    env = {
+        "PRACTICE_SET": practice_set,
+        "OPENAI_API_BASE": server.url,
+        "CHECKPOINT": server.served,
+        "REVISION": server.revision,
+        "SERVER_IMAGE": modal_eval.SERVER,
+    }
+    if splunk:
+        env["SPLUNK_PRACTICE"] = "1"
+    tail = []
+    try:
+        sandbox.wait_until_ready(timeout=300)
+        process = sandbox.exec(
+            "bash",
+            "/opt/worker.sh",
+            "practice",
+            modal_eval.DATASET,
+            modal_eval.CASE,
+            "openai/nemotron-lightning",
+            env=env,
+            secrets=[modal.Secret.from_dict({"OPENAI_API_KEY": server.tokens[tag]})],
+            stderr=modal.stream_type.StreamType.STDOUT,
+            bufsize=1,
+            timeout=86000,
+        )
+        run_dir = None
+        for line in process.stdout:
+            tail = (tail + [line])[-40:]
+            if line.startswith("Run files: "):
+                run_dir = line.removeprefix("Run files: ").strip()
+            if line.startswith("all: "):
+                say(f"{tag}: {line.strip()}")
+        code = process.wait()
+        results[tag] = {"set": practice_set, "run_dir": run_dir, "exit": code, "tail": "".join(tail)[-3000:]}
+        say(f"{tag}: finished with exit {code}, run files {run_dir}")
+    except Exception as error:
+        results[tag] = {"set": practice_set, "run_dir": None, "exit": -1, "tail": "".join(tail)[-3000:] + repr(error)}
+        say(f"{tag}: failed {error!r}")
+    finally:
+        sandbox.terminate()
+
+
+def run_all(sandbox_app, server, jobs):
+    results = {}
+    threads = [
+        threading.Thread(target=run_harness, args=(sandbox_app, server, tag, name, results)) for tag, name in jobs
+    ]
+    for thread in threads:
+        thread.start()
+        time.sleep(5)
+    for thread in threads:
+        thread.join()
+    return results
+
+
+def read_grades(run_dir):
+    practice.reload()
+    path = Path(run_dir) / "grades.jsonl"
+    return [json.loads(line) for line in path.read_text().splitlines() if line.startswith("{")]
+
+
+def score(grades):
+    return {
+        "correct": sum(bool(grade["correct"]) for grade in grades),
+        "total": len(grades),
+        "blank": sum(grade.get("submitted") in (None, "") for grade in grades),
+    }
+
+
+def subset(name, run_id, max_cases):
+    if not max_cases:
+        return name
+    target = f"{run_id}--{name}"
+    source = Path("/practice") / name / "defense"
+    for family in sorted(source.iterdir()):
+        for case in sorted(family.iterdir())[:max_cases]:
+            shutil.copytree(case, Path("/practice") / target / "defense" / family.name / case.name, dirs_exist_ok=True)
+    practice.commit()
+    return target
+
+
+def scenarios_of(set_names):
+    found = {}
+    for name in set_names:
+        for _, folder, config in replay_server.iter_cases(Path("/practice") / name):
+            found[config["scenario"].strip()] = folder.name
+    return found
+
+
+@app.function(
+    image=orchestrator_image,
+    volumes={"/practice": practice, "/artifacts": modal_job.artifacts},
+    timeout=86400,
+    cpu=2,
+    memory=8192,
+    retries=0,
+)
+def pipeline(
+    run_id: str, recipe: str, samples: int, temperature: float, per_question: int, max_cases: int, stop_after: str
+):
+    sandbox_app = modal.App.lookup(
+        "incident-detective-rft-sandboxes", environment_name=ENVIRONMENT, create_if_missing=True
+    )
+    dest = Path("/artifacts") / run_id
+    dest.mkdir(exist_ok=False)
+    summary = {"run_id": run_id, "samples": samples, "temperature": temperature, "per_question": per_question}
+
+    def save():
+        (dest / "rft_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+        modal_job.artifacts.commit()
+
+    sets = [subset(name, run_id, max_cases) for name in TRAIN_SETS]
+    jobs = [(f"s{index}-{name.split('--')[-1]}", name) for index in range(samples) for name in sets]
+    summary["stage"] = "sampling"
+    save()
+    server = Server(sandbox_app, None, [tag for tag, _ in jobs], temperature)
+    try:
+        results = run_all(sandbox_app, server, jobs)
+        entries = server.capture()
+    finally:
+        server.stop()
+    summary["sampling"] = {
+        tag: {key: value for key, value in result.items() if key != "tail"} for tag, result in results.items()
+    }
+    summary["captured_requests"] = len(entries)
+    with (dest / "capture.jsonl").open("w") as stream:
+        for entry in entries:
+            stream.write(json.dumps(entry) + "\n")
+    save()
+    failed = {tag: result["tail"] for tag, result in results.items() if result["exit"] != 0 or not result["run_dir"]}
+    if failed:
+        summary["sampling_failures"] = failed
+    grades_by_tag = {}
+    for tag, result in results.items():
+        if result["run_dir"]:
+            grades = read_grades(result["run_dir"])
+            grades_by_tag[tag] = grades
+            summary["sampling"][tag] |= score(grades)
+    rows, stats = rft_rows.build(entries, scenarios_of(sets), grades_by_tag, per_question=per_question)
+    summary["rows"] = stats
+    data = "".join(json.dumps(row) + "\n" for row in rows).encode()
+    (dest / "rft_train.jsonl").write_bytes(data)
+    summary["stage"] = "rows"
+    save()
+    say(f"rows: {json.dumps(stats)}")
+    if stop_after == "rows" or not rows:
+        return summary
+
+    train_id = f"{run_id}-sft"
+    summary["train_id"] = train_id
+    summary["stage"] = "training"
+    save()
+    modal_job.prepare.remote(train_id, data, recipe)
+    modal_job.train.remote(train_id)
+    modal_job.merge.remote(train_id)
+    modal_job.artifacts.reload()
+    trained = json.loads((Path("/artifacts") / train_id / "trained.json").read_text())
+    ready = json.loads((Path("/artifacts") / train_id / "ready.json").read_text())
+    summary["training"] = {
+        "steps": trained["steps"],
+        "first_loss": trained["losses"][0],
+        "last_loss": trained["losses"][-1],
+    }
+    summary["checkpoint"] = ready["checkpoint"]
+    summary["stage"] = "evaluating"
+    save()
+    say(f"merged checkpoint {ready['checkpoint']}")
+    if stop_after == "train":
+        return summary
+
+    dev_jobs = [(f"dev-{name}", name) for name in DEV_SETS]
+    server = Server(sandbox_app, ready["checkpoint"], [tag for tag, _ in dev_jobs], None)
+    try:
+        dev = run_all(sandbox_app, server, dev_jobs)
+    finally:
+        server.stop()
+    summary["dev"] = {}
+    for tag, result in dev.items():
+        summary["dev"][tag] = {"run_dir": result["run_dir"], "exit": result["exit"]}
+        if result["run_dir"]:
+            summary["dev"][tag] |= score(read_grades(result["run_dir"]))
+    summary["stage"] = "complete"
+    save()
+    say(f"dev: {json.dumps(summary['dev'])}")
+    return summary
+
+
+@app.local_entrypoint()
+def main(
+    run_id: str,
+    recipe: str = str(HERE.parent / "windows_hunt" / "train-rft.yaml"),
+    samples: int = 3,
+    temperature: float = 0.7,
+    per_question: int = 2,
+    max_cases: int = 0,
+    stop_after: str = "",
+):
+    if (
+        modal.Workspace.from_context().hydrate().name != "era-compute"
+        or os.environ.get("MODAL_ENVIRONMENT") != ENVIRONMENT
+    ):
+        raise RuntimeError("Run in era-compute / halo-competition")
+    call = pipeline.spawn(run_id, Path(recipe).read_text(), samples, temperature, per_question, max_cases, stop_after)
+    sys.stdout.write(f"Spawned {call.object_id}. Progress: {run_id}/rft_summary.json\n")

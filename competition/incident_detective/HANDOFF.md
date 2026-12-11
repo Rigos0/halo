@@ -11,6 +11,8 @@ Your first mission is **Run #1 (Hypothesis Test)**: train a rank-16 LoRA adapter
 
 For exact commands from clone to evaluation, follow [TRAINING_GUIDE.md](TRAINING_GUIDE.md).
 
+Run #2, rejection-sampling fine-tuning on the model's own passing attempts, has its state and parallel-training steps in [RFT_HANDOFF.md](RFT_HANDOFF.md).
+
 ---
 
 ## 1. Where Base Nemotron Fails on Sec-ACE Defense
