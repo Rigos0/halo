@@ -1,0 +1,380 @@
+{
+  "rm-direct-02": {
+    "status": {
+      "stage": "complete"
+    },
+    "audit": {
+      "rows": 341,
+      "calls": 341,
+      "tokens": 2020700,
+      "assistant_tokens": 44796,
+      "assistant_tokens_by_source": {
+        "background": 3932,
+        "open": 11181,
+        "hard": 9564,
+        "rft": 15641,
+        "time": 1208,
+        "repair": 3270
+      },
+      "submissions_by_source": {
+        "hard": 25,
+        "open": 42,
+        "rft": 4,
+        "time": 11,
+        "background": 12
+      },
+      "longest": 15643,
+      "dataset_sha256": "7f2816852c04397f6e8be0f713d85b690ae68ed13bf8d61072d5950c8a4c1bc1"
+    },
+    "trained": {
+      "adapter": "adapter/checkpoint-129",
+      "steps": 129,
+      "losses": [
+        2.3648316860198975,
+        1.19944167137146,
+        1.8776107788085938,
+        1.547925853729248,
+        1.0562397956848144,
+        1.0852888107299805,
+        0.8956691741943359,
+        0.969543170928955,
+        0.6957076072692872,
+        0.7789152145385743,
+        0.7123088359832763,
+        0.583148717880249,
+        0.5176037788391114,
+        0.5191696643829345,
+        0.49836978912353513,
+        0.6183077812194824,
+        0.5753861904144287,
+        0.5414643287658691,
+        0.4269267082214355,
+        0.430678129196167,
+        0.5872848987579345,
+        0.45808095932006837,
+        0.48752408027648925,
+        0.5274348258972168,
+        0.5300683975219727,
+        0.4186110973358154
+      ]
+    },
+    "ready": {
+      "checkpoint": "/artifacts/rm-direct-02/merged",
+      "tensor_count": 6243,
+      "base_revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+      "nonzero_lora_tensors": 116
+    },
+    "logged_totals": {
+      "train_runtime": "939.5",
+      "train_samples_per_second": "1.089",
+      "train_steps_per_second": "0.137",
+      "train_loss": "0.7436",
+      "parallelism/dp_size": 1,
+      "parallelism/ep_size": 1,
+      "parallelism/num_ep_groups": 1,
+      "parallelism/grouped_gemm_only": "1",
+      "num_unmasked_output_tokens_seen": 134388,
+      "num_attended_tokens_seen": "6.062e+06",
+      "mean_token_accuracy": "0.883",
+      "epoch": "3"
+    },
+    "hardware": "H200",
+    "gpus": 1,
+    "run": "rm-direct-02"
+  },
+  "rm-direct-03": {
+    "status": {
+      "stage": "complete"
+    },
+    "audit": {
+      "rows": 341,
+      "calls": 341,
+      "tokens": 2020700,
+      "assistant_tokens": 44796,
+      "assistant_tokens_by_source": {
+        "background": 3932,
+        "open": 11181,
+        "hard": 9564,
+        "rft": 15641,
+        "time": 1208,
+        "repair": 3270
+      },
+      "submissions_by_source": {
+        "hard": 25,
+        "open": 42,
+        "rft": 4,
+        "time": 11,
+        "background": 12
+      },
+      "longest": 15643,
+      "dataset_sha256": "7f2816852c04397f6e8be0f713d85b690ae68ed13bf8d61072d5950c8a4c1bc1"
+    },
+    "trained": {
+      "adapter": "adapter/checkpoint-86",
+      "steps": 86,
+      "losses": [
+        2.3648316860198975,
+        1.194978952407837,
+        1.8765790939331055,
+        1.5464673042297363,
+        1.0577070236206054,
+        1.0901071548461914,
+        0.903990364074707,
+        0.9843698501586914,
+        0.7086193561553955,
+        0.8010320663452148,
+        0.748066759109497,
+        0.6175032615661621,
+        0.5443079948425293,
+        0.5542768955230712,
+        0.5364235401153564,
+        0.6777698993682861,
+        0.6326961517333984,
+        0.6103195667266845
+      ]
+    },
+    "ready": {
+      "checkpoint": "/artifacts/rm-direct-03/merged",
+      "tensor_count": 6243,
+      "base_revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+      "nonzero_lora_tensors": 116
+    },
+    "logged_totals": {
+      "train_runtime": "893.6",
+      "train_samples_per_second": "0.763",
+      "train_steps_per_second": "0.096",
+      "train_loss": "0.8967",
+      "parallelism/dp_size": 1,
+      "parallelism/ep_size": 1,
+      "parallelism/num_ep_groups": 1,
+      "parallelism/grouped_gemm_only": "1",
+      "num_unmasked_output_tokens_seen": 89592,
+      "num_attended_tokens_seen": "4.041e+06",
+      "mean_token_accuracy": "0.8926",
+      "epoch": "2"
+    },
+    "hardware": "H200",
+    "gpus": 1,
+    "run": "rm-direct-03"
+  },
+  "rm-bridge-01": {
+    "status": {
+      "stage": "complete"
+    },
+    "audit": {
+      "rows": 341,
+      "calls": 341,
+      "tokens": 2040051,
+      "assistant_tokens": 45196,
+      "assistant_tokens_by_source": {
+        "background": 3932,
+        "open": 11181,
+        "hard": 9564,
+        "rft": 15641,
+        "time": 1208,
+        "repair": 3670
+      },
+      "submissions_by_source": {
+        "hard": 25,
+        "open": 42,
+        "rft": 4,
+        "time": 11,
+        "background": 12
+      },
+      "longest": 15643,
+      "dataset_sha256": "da6bd7697e388e9e6d98835728e72f3aa4fd9d9b04882c92c36ef60e399eb3d0"
+    },
+    "trained": {
+      "adapter": "adapter/checkpoint-86",
+      "steps": 86,
+      "losses": [
+        2.3648316860198975,
+        1.2009731531143188,
+        1.8765316009521484,
+        1.5605591773986816,
+        1.0721412658691407,
+        1.078139305114746,
+        0.9248435020446777,
+        1.008656883239746,
+        0.7134312152862549,
+        0.800903606414795,
+        0.7488869667053223,
+        0.6363986492156982,
+        0.5537591457366944,
+        0.562261438369751,
+        0.5644521236419677,
+        0.6818074703216552,
+        0.6511902332305908,
+        0.6123662948608398
+      ]
+    },
+    "ready": {
+      "checkpoint": "/artifacts/rm-bridge-01/merged",
+      "tensor_count": 6243,
+      "base_revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+      "nonzero_lora_tensors": 116
+    },
+    "logged_totals": {
+      "train_runtime": "863.6",
+      "train_samples_per_second": "0.79",
+      "train_steps_per_second": "0.1",
+      "train_loss": "0.9062",
+      "parallelism/dp_size": 1,
+      "parallelism/ep_size": 1,
+      "parallelism/num_ep_groups": 1,
+      "parallelism/grouped_gemm_only": "1",
+      "num_unmasked_output_tokens_seen": 90392,
+      "num_attended_tokens_seen": "4.08e+06",
+      "mean_token_accuracy": "0.8884",
+      "epoch": "2"
+    },
+    "hardware": "H200",
+    "gpus": 1,
+    "run": "rm-bridge-01"
+  },
+  "rm-rate-01": {
+    "status": {
+      "stage": "complete"
+    },
+    "audit": {
+      "rows": 341,
+      "calls": 341,
+      "tokens": 2020700,
+      "assistant_tokens": 44796,
+      "assistant_tokens_by_source": {
+        "background": 3932,
+        "open": 11181,
+        "hard": 9564,
+        "rft": 15641,
+        "time": 1208,
+        "repair": 3270
+      },
+      "submissions_by_source": {
+        "hard": 25,
+        "open": 42,
+        "rft": 4,
+        "time": 11,
+        "background": 12
+      },
+      "longest": 15643,
+      "dataset_sha256": "7f2816852c04397f6e8be0f713d85b690ae68ed13bf8d61072d5950c8a4c1bc1"
+    },
+    "trained": {
+      "adapter": "adapter/checkpoint-86",
+      "steps": 86,
+      "losses": [
+        2.3648316860198975,
+        1.1901133060455322,
+        1.612405014038086,
+        0.946629524230957,
+        0.6624661445617676,
+        0.7181403636932373,
+        0.6207713127136231,
+        0.6803989887237549,
+        0.4982011795043945,
+        0.5976369380950928,
+        0.4841324806213379,
+        0.39279561042785643,
+        0.36835427284240724,
+        0.37837321758270265,
+        0.3652472019195557,
+        0.4262962818145752,
+        0.40995335578918457,
+        0.4002530097961426
+      ]
+    },
+    "ready": {
+      "checkpoint": "/artifacts/rm-rate-01/merged",
+      "tensor_count": 6243,
+      "base_revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+      "nonzero_lora_tensors": 116
+    },
+    "logged_totals": {
+      "train_runtime": "617.1",
+      "train_samples_per_second": "1.105",
+      "train_steps_per_second": "0.139",
+      "train_loss": "0.6427",
+      "parallelism/dp_size": 1,
+      "parallelism/ep_size": 1,
+      "parallelism/num_ep_groups": 1,
+      "parallelism/grouped_gemm_only": "1",
+      "num_unmasked_output_tokens_seen": 89592,
+      "num_attended_tokens_seen": "4.041e+06",
+      "mean_token_accuracy": "0.9201",
+      "epoch": "2"
+    },
+    "hardware": "H200",
+    "gpus": 1,
+    "run": "rm-rate-01"
+  },
+  "rm-pure-01": {
+    "status": {
+      "stage": "complete"
+    },
+    "audit": {
+      "rows": 296,
+      "calls": 296,
+      "tokens": 1659195,
+      "assistant_tokens": 29155,
+      "assistant_tokens_by_source": {
+        "background": 3932,
+        "open": 11181,
+        "hard": 9564,
+        "time": 1208,
+        "repair": 3270
+      },
+      "submissions_by_source": {
+        "hard": 25,
+        "open": 42,
+        "time": 11,
+        "background": 12
+      },
+      "longest": 13917,
+      "dataset_sha256": "0a25076525515d0dc1759c25e9d8f8c44c6e5f587a8c7fa592ee3f3defec158a"
+    },
+    "trained": {
+      "adapter": "adapter/checkpoint-74",
+      "steps": 74,
+      "losses": [
+        2.151773691177368,
+        2.1037111282348633,
+        1.8571990966796874,
+        1.060431957244873,
+        1.00396671295166,
+        0.7717667579650879,
+        0.72846360206604,
+        0.6768982887268067,
+        0.6320823192596435,
+        0.5534555912017822,
+        0.5007803440093994,
+        0.455626392364502,
+        0.48826584815979,
+        0.4861308574676514,
+        0.5324149131774902
+      ]
+    },
+    "ready": {
+      "checkpoint": "/artifacts/rm-pure-01/merged",
+      "tensor_count": 6243,
+      "base_revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+      "nonzero_lora_tensors": 116
+    },
+    "logged_totals": {
+      "train_runtime": "510.2",
+      "train_samples_per_second": "1.16",
+      "train_steps_per_second": "0.145",
+      "train_loss": "0.8282",
+      "parallelism/dp_size": 1,
+      "parallelism/ep_size": 1,
+      "parallelism/num_ep_groups": 1,
+      "parallelism/grouped_gemm_only": "1",
+      "num_unmasked_output_tokens_seen": 58310,
+      "num_attended_tokens_seen": "3.318e+06",
+      "mean_token_accuracy": "0.8806",
+      "epoch": "2"
+    },
+    "hardware": "H200",
+    "gpus": 1,
+    "run": "rm-pure-01"
+  }
+}

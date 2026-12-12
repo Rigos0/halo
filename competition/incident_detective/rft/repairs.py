@@ -91,7 +91,17 @@ def continuations(site, entries):
         yield outcome, list(steps), list(evidence)
 
 
-def prefix(site, groups):
+def prefix(site, groups, position=None):
+    if position == 0:
+        groups = []
+    elif position is not None:
+        if len(groups) != 1 or type(position) is not int or position < 1:
+            raise ValueError("A reviewed position needs one training attempt and a positive step")
+        tag, entries = groups[0]
+        for outcome, steps, evidence in continuations(site, entries):
+            if len(steps) == position:
+                return {"outcome": outcome, "tag": tag, "steps": steps, "evidence": evidence}
+        raise ValueError("The reviewed position is outside the verified prefix")
     ranked = []
     for tag, entries in groups:
         for outcome, steps, evidence in continuations(site, entries):
@@ -123,11 +133,18 @@ def guided_steps(site, guide, answer):
     return result
 
 
-def build(practice, guides, dest, capture=None):
+def build(practice, guides, dest, capture=None, positions=None):
     cases = {case: cfg for case, _, cfg in replay_server.iter_cases(practice / investigation.TRAIN)}
     if set(cases) != {f"defense/splunk-practice/{site}" for site in fresh.SITES}:
         raise ValueError("Training cases only")
     scenarios = {cfg["scenario"].strip(): case for case, cfg in cases.items()}
+    if positions is not None:
+        positions = json.loads(positions.read_text())
+        questions = {q["id"] for cfg in cases.values() for q in cfg["questions"]}
+        if not positions or not positions.keys() <= questions or capture is None:
+            raise ValueError("Expected reviewed positions in the training capture")
+        if any(type(n) is not int or n < 1 for n in positions.values()):
+            raise ValueError("Reviewed positions must be positive integers")
     student = defaultdict(list)
     if capture is not None:
         with capture.open() as stream:
@@ -145,7 +162,7 @@ def build(practice, guides, dest, capture=None):
             raise ValueError(f"Incomplete guide for {site}")
         for task in cfg["questions"]:
             qid = task["id"]
-            before = prefix(site, student[case, qid])
+            before = prefix(site, student[case, qid], None if positions is None else positions.get(qid, 0))
             guide = book[qid]
             answer = str(task["answer"])
             steps = guided_steps(site, guide, answer)
@@ -289,6 +306,7 @@ if __name__ == "__main__":
         prepare.set_defaults(run=build)
         if action == "prepare":
             prepare.add_argument("capture", type=Path)
+            prepare.add_argument("--positions", type=Path)
         for key in ("practice", "guides", "dest"):
             prepare.add_argument(key, type=Path)
     check = commands.add_parser("verify")

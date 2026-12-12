@@ -3,6 +3,7 @@ from copy import deepcopy
 
 import direct
 import hard_cases
+import matched
 import pytest
 
 
@@ -57,3 +58,32 @@ def test_dataset_catches_duplicate_prefix_and_missing_submission():
         direct.summarize(data[:1])
     with pytest.raises(ValueError, match="Only Cloud"):
         list(direct.select({"time": [{"kind": "attack_timing", "question": "paws-001"}]}))
+
+
+def test_matched_recovery_changes_only_the_reviewed_step():
+    first, last = [r | {"source": "open", "tools_json": "[]"} for r in attempt()]
+    replacement = deepcopy(last)
+    replacement["messages"][-2]["content"] = "No results found"
+    replacement["messages"][-1] = first["messages"][-1]
+    record = {
+        "question": first["question"],
+        "prefix": "miss",
+        "tag": "s0-decision-train",
+        "steps": [1, 2],
+        "rows": [first, replacement, last],
+    }
+    original = deepcopy(replacement)
+    original["source"] = "repair"
+    original["messages"][-2]["content"] = "An empty result"
+    rows = [first, original, last]
+    pairs = list(matched.corrections([record], "early"))
+    assert matched.replace(rows, pairs) == [first, replacement | {"source": "repair"}, last]
+    assert rows[1] == original
+    with pytest.raises(ValueError, match="slot"):
+        matched.replace(rows, pairs * 2)
+    with pytest.raises(ValueError, match="task type"):
+        matched.replace(rows, [(first["question"], replacement | {"kind": "attack_entity"})])
+    with pytest.raises(ValueError, match="query target"):
+        matched.replace(rows, [(first["question"], last)])
+    with pytest.raises(ValueError, match="student history"):
+        list(matched.corrections([record | {"steps": [0]}], "early"))

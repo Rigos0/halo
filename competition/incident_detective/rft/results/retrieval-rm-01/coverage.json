@@ -1,0 +1,30 @@
+{
+  "super_teacher": {
+    "dataset": "1ff43234984c9ee86c0c1b638da834e6e70ce1225cae0e3ee702ba076e457aa7",
+    "tasks": 30,
+    "supervised_splunk_actions": 92,
+    "written_notes": 92,
+    "earliest_step_zero_based": {
+      "1": 20,
+      "2": 4,
+      "0": 6
+    },
+    "initial_calls": {
+      "splunk_search": 6
+    },
+    "byte_ranking": {
+      "tasks": 3,
+      "supervised": 10,
+      "initial_actions": 0
+    }
+  },
+  "training_set_byte_ranking": {
+    "diag-base-01": 4,
+    "diag-rm-direct-01-01": 0,
+    "diag-rm-direct-02-01": 1,
+    "diag-rm-direct-03-01": 0,
+    "diag-rm-bridge-01-01": 1,
+    "diag-rm-rate-01-01": 0,
+    "diag-rm-pure-01-01": 0
+  }
+}

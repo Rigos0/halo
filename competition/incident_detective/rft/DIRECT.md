@@ -2,6 +2,8 @@
 
 The new fit did better on Juniper and worse on Currentis. It lost four Currentis entities and one count that the base got right. It gained no answers in either category there. We kept both controls.
 
+We then [compared the untrained model and six fits on the training incidents](DIAGNOSIS.md). The base solved the most questions when it chose its own searches.
+
 | Lightning BF16 | Currentis / 45 | Entities and counts / 26 | Juniper / 15 | Windows / 48 |
 | --- | ---: | ---: | ---: | ---: |
 | Base | 18 | 17 | 7 | 11 |

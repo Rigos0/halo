@@ -2,8 +2,28 @@ import hashlib
 import json
 
 import compare_training
+import diagnose
 import hosted
 import pytest
+
+
+def test_submission_audit_keeps_official_grades_and_separates_repeated_calls():
+    call = {"function": {"name": "submit", "arguments": '{"answer":"12"}'}}
+    first = {
+        "response": {"tool_calls": [{"function": {"name": "splunk_query", "arguments": '{"query":"| stats count"}'}}]},
+        "usage": {"prompt_tokens": 4000},
+    }
+    final = {"response": {"tool_calls": [call]}, "finish_reason": "tool_calls", "usage": {"prompt_tokens": 16500}}
+    capped = final | {"response": {"tool_calls": [call, call]}, "finish_reason": "length"}
+    grades = {i: {"correct": True} for i in range(3)}
+    before = json.dumps(grades)
+    stats, clean = diagnose.behavior(grades, {0: [first, final], 1: [first, capped], 2: [final]})
+    assert stats["requests"] == 5 and stats["over_training_limit"] == 3
+    assert stats["early_stats"] == stats["query_first"] == 2
+    assert stats["correct_without_observation"] == stats["capped_last_turn"] == 1
+    assert stats["correct_single_submission"] == 2
+    assert clean[0]["correct"] and not clean[1]["correct"]
+    assert json.dumps(grades) == before
 
 
 def test_receipts_pin_input_order_and_teacher_intervention(tmp_path):

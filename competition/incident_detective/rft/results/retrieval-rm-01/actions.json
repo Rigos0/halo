@@ -1,0 +1,693 @@
+{
+  "fixed_histories": "21561f882dbb07af41be792b9d8c56dcf7c1fa62adc5c3b4baf28b9e6370bd14",
+  "guided_histories": "d145770af0d94c3a5f39ca65e01bd0c694ea75624a9f34060ee93c091edfe40b",
+  "runs": {
+    "base": {
+      "fixed": {
+        "hard-open": {
+          "n": 25,
+          "bash_exec": 13,
+          "splunk_search": 12
+        },
+        "hard-end": {
+          "n": 25,
+          "splunk_query": 12,
+          "indexed": 12,
+          "submit": 12,
+          "exact": 11,
+          "aggregation": 3,
+          "other": 1
+        },
+        "hard-pivot": {
+          "n": 21,
+          "splunk_query": 18,
+          "indexed": 18,
+          "aggregation": 4,
+          "bash_exec": 1,
+          "submit": 2,
+          "exact": 2
+        },
+        "teacher-open": {
+          "n": 30,
+          "splunk_search": 8,
+          "bash_exec": 22
+        },
+        "teacher-pivot": {
+          "n": 30,
+          "splunk_query": 25,
+          "indexed": 25,
+          "splunk_search": 5,
+          "aggregation": 11
+        },
+        "teacher-end": {
+          "n": 30,
+          "splunk_query": 20,
+          "indexed": 20,
+          "submit": 8,
+          "exact": 8,
+          "bash_exec": 2,
+          "aggregation": 10
+        }
+      },
+      "after_one_guided_result": {
+        "questions": 42,
+        "splunk_query": 41,
+        "indexed": 41,
+        "splunk_search": 1,
+        "aggregation": 10
+      },
+      "after_two_guided_results": {
+        "questions": 42,
+        "submit": 30,
+        "exact": 30,
+        "splunk_query": 11,
+        "indexed": 11,
+        "aggregation": 3,
+        "other": 1
+      },
+      "replay": "20261212T164446Z.sNAdlp",
+      "retrievals_replayed": 37,
+      "correct_single_value": 1,
+      "scoped_opens": 0,
+      "exact_closes": 19
+    },
+    "rm-direct-01": {
+      "fixed": {
+        "hard-open": {
+          "n": 25,
+          "splunk_search": 21,
+          "other": 1,
+          "bash_exec": 2,
+          "splunk_query": 1,
+          "indexed": 1,
+          "aggregation": 1
+        },
+        "hard-pivot": {
+          "n": 21,
+          "other": 1,
+          "submit": 7,
+          "exact": 5,
+          "splunk_query": 12,
+          "indexed": 12,
+          "aggregation": 4,
+          "bash_exec": 1
+        },
+        "hard-end": {
+          "n": 25,
+          "submit": 21,
+          "exact": 18,
+          "splunk_query": 4,
+          "indexed": 4,
+          "aggregation": 1
+        },
+        "teacher-open": {
+          "n": 30,
+          "splunk_search": 22,
+          "bash_exec": 7,
+          "splunk_query": 1,
+          "indexed": 1,
+          "aggregation": 1
+        },
+        "teacher-pivot": {
+          "n": 30,
+          "splunk_query": 22,
+          "indexed": 22,
+          "aggregation": 16,
+          "splunk_search": 3,
+          "submit": 5,
+          "exact": 5
+        },
+        "teacher-end": {
+          "n": 30,
+          "splunk_query": 8,
+          "indexed": 8,
+          "submit": 21,
+          "exact": 21,
+          "aggregation": 5,
+          "bash_exec": 1
+        }
+      },
+      "after_one_guided_result": {
+        "questions": 42,
+        "splunk_query": 38,
+        "indexed": 38,
+        "aggregation": 21,
+        "submit": 3,
+        "exact": 1,
+        "splunk_search": 1
+      },
+      "after_two_guided_results": {
+        "questions": 42,
+        "submit": 42,
+        "exact": 42
+      },
+      "replay": "20261212T164448Z.AC8il7",
+      "retrievals_replayed": 34,
+      "correct_single_value": 3,
+      "scoped_opens": 2,
+      "exact_closes": 39
+    },
+    "rm-direct-02": {
+      "fixed": {
+        "hard-open": {
+          "n": 25,
+          "splunk_query": 24,
+          "indexed": 24,
+          "aggregation": 12,
+          "submit": 1
+        },
+        "hard-pivot": {
+          "n": 21,
+          "splunk_query": 17,
+          "indexed": 17,
+          "aggregation": 9,
+          "submit": 4,
+          "exact": 4
+        },
+        "hard-end": {
+          "n": 25,
+          "submit": 19,
+          "exact": 16,
+          "splunk_query": 6,
+          "indexed": 6,
+          "aggregation": 1
+        },
+        "teacher-open": {
+          "n": 30,
+          "splunk_query": 14,
+          "indexed": 14,
+          "aggregation": 11,
+          "splunk_search": 15,
+          "submit": 1
+        },
+        "teacher-pivot": {
+          "n": 30,
+          "splunk_query": 25,
+          "indexed": 25,
+          "aggregation": 23,
+          "submit": 5,
+          "exact": 4
+        },
+        "teacher-end": {
+          "n": 30,
+          "submit": 20,
+          "exact": 20,
+          "splunk_query": 9,
+          "indexed": 9,
+          "aggregation": 7,
+          "bash_exec": 1
+        }
+      },
+      "after_one_guided_result": {
+        "questions": 42,
+        "splunk_query": 41,
+        "indexed": 41,
+        "aggregation": 28,
+        "submit": 1,
+        "exact": 1
+      },
+      "after_two_guided_results": {
+        "questions": 42,
+        "submit": 41,
+        "exact": 41,
+        "splunk_query": 1,
+        "indexed": 1,
+        "aggregation": 1
+      },
+      "replay": "20261212T165240Z.dF3JKB",
+      "retrievals_replayed": 41,
+      "correct_single_value": 10,
+      "scoped_opens": 38,
+      "exact_closes": 36
+    },
+    "rm-direct-03": {
+      "fixed": {
+        "hard-open": {
+          "n": 25,
+          "splunk_search": 7,
+          "bash_exec": 1,
+          "splunk_query": 13,
+          "indexed": 13,
+          "aggregation": 7,
+          "submit": 4
+        },
+        "hard-pivot": {
+          "n": 21,
+          "submit": 12,
+          "exact": 7,
+          "splunk_query": 8,
+          "indexed": 8,
+          "aggregation": 2,
+          "bash_exec": 1
+        },
+        "hard-end": {
+          "n": 25,
+          "submit": 23,
+          "exact": 21,
+          "splunk_query": 2,
+          "indexed": 2
+        },
+        "teacher-open": {
+          "n": 30,
+          "splunk_query": 16,
+          "indexed": 16,
+          "aggregation": 11,
+          "splunk_search": 12,
+          "submit": 1,
+          "bash_exec": 1
+        },
+        "teacher-pivot": {
+          "n": 30,
+          "splunk_query": 23,
+          "indexed": 23,
+          "aggregation": 19,
+          "submit": 7,
+          "exact": 5
+        },
+        "teacher-end": {
+          "n": 30,
+          "submit": 23,
+          "exact": 23,
+          "splunk_query": 6,
+          "indexed": 6,
+          "aggregation": 5,
+          "bash_exec": 1
+        }
+      },
+      "after_one_guided_result": {
+        "questions": 42,
+        "splunk_query": 39,
+        "indexed": 39,
+        "aggregation": 26,
+        "submit": 3,
+        "exact": 1
+      },
+      "after_two_guided_results": {
+        "questions": 42,
+        "submit": 42,
+        "exact": 42
+      },
+      "replay": "20261212T172736Z.s9z8OS",
+      "retrievals_replayed": 39,
+      "correct_single_value": 6,
+      "repairs": {
+        "early": {
+          "probes": 13,
+          "replayed": 12,
+          "nonempty": 9,
+          "all_checked_values": 0,
+          "any_checked_value": 3,
+          "singular_answer": 0
+        },
+        "late": {
+          "probes": 5,
+          "replayed": 5,
+          "nonempty": 3,
+          "all_checked_values": 0,
+          "any_checked_value": 1,
+          "singular_answer": 0
+        }
+      },
+      "vs_two_epochs": null,
+      "scoped_opens": 29,
+      "exact_closes": 44
+    },
+    "rm-bridge-01": {
+      "fixed": {
+        "hard-open": {
+          "n": 25,
+          "splunk_search": 7,
+          "bash_exec": 1,
+          "splunk_query": 14,
+          "indexed": 14,
+          "aggregation": 6,
+          "submit": 3
+        },
+        "hard-pivot": {
+          "n": 21,
+          "submit": 10,
+          "exact": 6,
+          "splunk_query": 10,
+          "indexed": 10,
+          "bash_exec": 1,
+          "aggregation": 2
+        },
+        "hard-end": {
+          "n": 25,
+          "submit": 21,
+          "exact": 19,
+          "other": 1,
+          "splunk_query": 3,
+          "indexed": 3,
+          "aggregation": 1
+        },
+        "teacher-open": {
+          "n": 30,
+          "submit": 1,
+          "splunk_query": 8,
+          "indexed": 8,
+          "aggregation": 6,
+          "splunk_search": 19,
+          "bash_exec": 2
+        },
+        "teacher-pivot": {
+          "n": 30,
+          "splunk_query": 23,
+          "indexed": 23,
+          "aggregation": 21,
+          "submit": 7,
+          "exact": 6
+        },
+        "teacher-end": {
+          "n": 30,
+          "submit": 19,
+          "exact": 19,
+          "splunk_query": 9,
+          "indexed": 9,
+          "aggregation": 8,
+          "bash_exec": 2
+        }
+      },
+      "after_one_guided_result": {
+        "questions": 42,
+        "splunk_query": 37,
+        "indexed": 37,
+        "aggregation": 25,
+        "submit": 4,
+        "other": 1,
+        "exact": 1
+      },
+      "after_two_guided_results": {
+        "questions": 42,
+        "submit": 42,
+        "exact": 42
+      },
+      "replay": "20261212T172112Z.VwN4Hq",
+      "retrievals_replayed": 37,
+      "correct_single_value": 5,
+      "repairs": {
+        "early": {
+          "probes": 13,
+          "replayed": 12,
+          "nonempty": 9,
+          "all_checked_values": 1,
+          "any_checked_value": 2,
+          "singular_answer": 0
+        },
+        "late": {
+          "probes": 5,
+          "replayed": 5,
+          "nonempty": 2,
+          "all_checked_values": 0,
+          "any_checked_value": 0,
+          "singular_answer": 0
+        }
+      },
+      "vs_two_epochs": {
+        "gained": 10,
+        "lost": 2,
+        "blank_to_correct": 6,
+        "correct_to_blank": 1,
+        "questions": 42,
+        "by_kind": {
+          "attack_count": {
+            "gained": 3,
+            "lost": 1,
+            "blank_to_correct": 1,
+            "correct_to_blank": 1,
+            "questions": 14
+          },
+          "attack_entity": {
+            "gained": 4,
+            "lost": 1,
+            "blank_to_correct": 4,
+            "correct_to_blank": 0,
+            "questions": 14
+          },
+          "attack_timing": {
+            "gained": 3,
+            "lost": 0,
+            "blank_to_correct": 1,
+            "correct_to_blank": 0,
+            "questions": 14
+          },
+          "entity_count": {
+            "gained": 7,
+            "lost": 2,
+            "blank_to_correct": 5,
+            "correct_to_blank": 1,
+            "questions": 28
+          }
+        }
+      },
+      "scoped_opens": 22,
+      "exact_closes": 38
+    },
+    "rm-rate-01": {
+      "fixed": {
+        "hard-open": {
+          "n": 25,
+          "splunk_query": 25,
+          "indexed": 25,
+          "aggregation": 16
+        },
+        "hard-pivot": {
+          "n": 21,
+          "splunk_query": 15,
+          "indexed": 15,
+          "aggregation": 7,
+          "submit": 6,
+          "exact": 5
+        },
+        "hard-end": {
+          "n": 25,
+          "submit": 18,
+          "exact": 16,
+          "splunk_query": 7,
+          "indexed": 7,
+          "aggregation": 2
+        },
+        "teacher-open": {
+          "n": 30,
+          "splunk_query": 29,
+          "indexed": 29,
+          "aggregation": 20,
+          "splunk_search": 1
+        },
+        "teacher-pivot": {
+          "n": 30,
+          "splunk_query": 28,
+          "indexed": 28,
+          "aggregation": 26,
+          "submit": 2,
+          "exact": 2
+        },
+        "teacher-end": {
+          "n": 30,
+          "submit": 22,
+          "exact": 22,
+          "bash_exec": 2,
+          "splunk_query": 6,
+          "indexed": 6,
+          "aggregation": 6
+        }
+      },
+      "after_one_guided_result": {
+        "questions": 42,
+        "splunk_query": 42,
+        "indexed": 42,
+        "aggregation": 33
+      },
+      "after_two_guided_results": {
+        "questions": 42,
+        "submit": 42,
+        "exact": 42
+      },
+      "replay": "20261212T172924Z.dwFar6",
+      "retrievals_replayed": 41,
+      "correct_single_value": 23,
+      "repairs": {
+        "early": {
+          "probes": 13,
+          "replayed": 13,
+          "nonempty": 8,
+          "all_checked_values": 1,
+          "any_checked_value": 3,
+          "singular_answer": 1
+        },
+        "late": {
+          "probes": 5,
+          "replayed": 5,
+          "nonempty": 5,
+          "all_checked_values": 0,
+          "any_checked_value": 2,
+          "singular_answer": 0
+        }
+      },
+      "vs_two_epochs": {
+        "gained": 14,
+        "lost": 5,
+        "blank_to_correct": 5,
+        "correct_to_blank": 1,
+        "questions": 42,
+        "by_kind": {
+          "attack_count": {
+            "gained": 4,
+            "lost": 2,
+            "blank_to_correct": 1,
+            "correct_to_blank": 0,
+            "questions": 14
+          },
+          "attack_entity": {
+            "gained": 4,
+            "lost": 2,
+            "blank_to_correct": 3,
+            "correct_to_blank": 0,
+            "questions": 14
+          },
+          "attack_timing": {
+            "gained": 6,
+            "lost": 1,
+            "blank_to_correct": 1,
+            "correct_to_blank": 1,
+            "questions": 14
+          },
+          "entity_count": {
+            "gained": 8,
+            "lost": 4,
+            "blank_to_correct": 4,
+            "correct_to_blank": 0,
+            "questions": 28
+          }
+        }
+      },
+      "scoped_opens": 54,
+      "exact_closes": 38
+    },
+    "rm-pure-01": {
+      "fixed": {
+        "hard-open": {
+          "n": 25,
+          "splunk_query": 25,
+          "indexed": 25,
+          "aggregation": 9
+        },
+        "hard-pivot": {
+          "n": 21,
+          "splunk_query": 17,
+          "indexed": 17,
+          "aggregation": 9,
+          "submit": 4,
+          "exact": 3
+        },
+        "hard-end": {
+          "n": 25,
+          "submit": 22,
+          "exact": 19,
+          "splunk_query": 3,
+          "indexed": 3
+        },
+        "teacher-open": {
+          "n": 30,
+          "splunk_query": 30,
+          "indexed": 30,
+          "aggregation": 15
+        },
+        "teacher-pivot": {
+          "n": 30,
+          "splunk_query": 26,
+          "indexed": 26,
+          "aggregation": 23,
+          "submit": 4,
+          "exact": 4
+        },
+        "teacher-end": {
+          "n": 30,
+          "submit": 25,
+          "exact": 25,
+          "splunk_query": 3,
+          "indexed": 3,
+          "bash_exec": 2,
+          "aggregation": 2
+        }
+      },
+      "after_one_guided_result": {
+        "questions": 42,
+        "splunk_query": 39,
+        "indexed": 39,
+        "aggregation": 30,
+        "submit": 3,
+        "exact": 1
+      },
+      "after_two_guided_results": {
+        "questions": 42,
+        "submit": 40,
+        "exact": 40,
+        "submit\n<parameter=answer": 1,
+        "splunk_query": 1,
+        "indexed": 1,
+        "aggregation": 1
+      },
+      "replay": "20261212T172715Z.j6MF0d",
+      "retrievals_replayed": 38,
+      "correct_single_value": 20,
+      "repairs": {
+        "early": {
+          "probes": 13,
+          "replayed": 13,
+          "nonempty": 8,
+          "all_checked_values": 1,
+          "any_checked_value": 3,
+          "singular_answer": 2
+        },
+        "late": {
+          "probes": 5,
+          "replayed": 5,
+          "nonempty": 5,
+          "all_checked_values": 0,
+          "any_checked_value": 2,
+          "singular_answer": 0
+        }
+      },
+      "vs_two_epochs": {
+        "gained": 14,
+        "lost": 6,
+        "blank_to_correct": 5,
+        "correct_to_blank": 3,
+        "questions": 42,
+        "by_kind": {
+          "attack_count": {
+            "gained": 5,
+            "lost": 3,
+            "blank_to_correct": 1,
+            "correct_to_blank": 0,
+            "questions": 14
+          },
+          "attack_entity": {
+            "gained": 3,
+            "lost": 2,
+            "blank_to_correct": 3,
+            "correct_to_blank": 2,
+            "questions": 14
+          },
+          "attack_timing": {
+            "gained": 6,
+            "lost": 1,
+            "blank_to_correct": 1,
+            "correct_to_blank": 1,
+            "questions": 14
+          },
+          "entity_count": {
+            "gained": 8,
+            "lost": 5,
+            "blank_to_correct": 4,
+            "correct_to_blank": 2,
+            "questions": 28
+          }
+        }
+      },
+      "scoped_opens": 55,
+      "exact_closes": 44
+    }
+  }
+}

@@ -1,0 +1,182 @@
+{
+  "plan_sha256": "ae827422b77907d60db1627f97ea010cf1e9b574b69e9d042641497ce71f3659",
+  "checkpoint": "/artifacts/rm-direct-02/merged",
+  "server": "vllm/vllm-openai@sha256:c2f3b1b964e47809b722b5e75b61b1e7b39a50f70388cf2bf2418f16a9f31da2",
+  "training_tokens": {
+    "rows": 341,
+    "generation_header_tokens_in_labels": 2046,
+    "matches": 341,
+    "unmasked_per_epoch": 44796,
+    "total_per_epoch": 2020700
+  },
+  "counts": {
+    "1-free": {
+      "n": 42,
+      "retrieval": 40,
+      "exact": 0,
+      "index": 40,
+      "cap": 0
+    },
+    "1-tool": {
+      "n": 42,
+      "retrieval": 42,
+      "exact": 0,
+      "index": 42,
+      "cap": 0
+    },
+    "1-start": {
+      "n": 42,
+      "retrieval": 42,
+      "exact": 0,
+      "index": 42,
+      "cap": 0
+    },
+    "1-plan": {
+      "n": 42,
+      "retrieval": 42,
+      "exact": 0,
+      "index": 42,
+      "cap": 0
+    },
+    "0-free": {
+      "n": 42,
+      "retrieval": 21,
+      "exact": 1,
+      "index": 21,
+      "cap": 0
+    },
+    "0-tool": {
+      "n": 42,
+      "retrieval": 42,
+      "exact": 2,
+      "index": 42,
+      "cap": 0
+    },
+    "0-start": {
+      "n": 42,
+      "retrieval": 42,
+      "exact": 0,
+      "index": 42,
+      "cap": 0
+    },
+    "0-plan": {
+      "n": 42,
+      "retrieval": 42,
+      "exact": 2,
+      "index": 42,
+      "cap": 0
+    }
+  },
+  "query_replay": {
+    "replay": "20261212T170604Z.b7XwFD",
+    "counts": {
+      "second-free": {
+        "probes": 42,
+        "replayed": 40,
+        "nonempty": 35,
+        "all_checked_values": 17,
+        "any_checked_value": 17,
+        "singular_answer": 10,
+        "byte_ranking_matches": 3,
+        "change_to_plan": {
+          "gained": 7,
+          "neither": 18,
+          "both": 12,
+          "lost": 5
+        }
+      },
+      "second-tool": {
+        "probes": 42,
+        "replayed": 41,
+        "nonempty": 38,
+        "all_checked_values": 10,
+        "any_checked_value": 10,
+        "singular_answer": 5,
+        "byte_ranking_matches": 0,
+        "change_to_plan": {
+          "gained": 11,
+          "lost": 2,
+          "neither": 21,
+          "both": 8
+        }
+      },
+      "second-start": {
+        "probes": 42,
+        "replayed": 42,
+        "nonempty": 37,
+        "all_checked_values": 16,
+        "any_checked_value": 16,
+        "singular_answer": 9,
+        "byte_ranking_matches": 4,
+        "change_to_plan": {
+          "gained": 7,
+          "lost": 4,
+          "both": 12,
+          "neither": 19
+        }
+      },
+      "second-plan": {
+        "probes": 42,
+        "replayed": 42,
+        "nonempty": 37,
+        "all_checked_values": 19,
+        "any_checked_value": 19,
+        "singular_answer": 11,
+        "byte_ranking_matches": 4
+      },
+      "first-free": {
+        "probes": 42,
+        "replayed": 21,
+        "nonempty": 14,
+        "all_checked_values": 3,
+        "any_checked_value": 6,
+        "singular_answer": 0,
+        "byte_ranking_matches": 0,
+        "change_to_plan": {
+          "neither": 27,
+          "gained": 12,
+          "lost": 1,
+          "both": 2
+        }
+      },
+      "first-tool": {
+        "probes": 42,
+        "replayed": 42,
+        "nonempty": 29,
+        "all_checked_values": 6,
+        "any_checked_value": 12,
+        "singular_answer": 1,
+        "byte_ranking_matches": 0,
+        "change_to_plan": {
+          "neither": 26,
+          "gained": 10,
+          "lost": 2,
+          "both": 4
+        }
+      },
+      "first-start": {
+        "probes": 42,
+        "replayed": 42,
+        "nonempty": 28,
+        "all_checked_values": 8,
+        "any_checked_value": 14,
+        "singular_answer": 0,
+        "byte_ranking_matches": 0,
+        "change_to_plan": {
+          "neither": 28,
+          "both": 8,
+          "gained": 6
+        }
+      },
+      "first-plan": {
+        "probes": 42,
+        "replayed": 41,
+        "nonempty": 23,
+        "all_checked_values": 14,
+        "any_checked_value": 17,
+        "singular_answer": 0,
+        "byte_ranking_matches": 0
+      }
+    }
+  }
+}

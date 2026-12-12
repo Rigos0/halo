@@ -33,6 +33,13 @@ def test_failed_search_can_be_replayed_but_cannot_be_a_target():
     record = repairs.prefix("cedar", [("student", [first, second])])
     assert record["outcome"] == "miss" and record["steps"][0]["arguments"] == args
     assert record["evidence"] == ["No results found"]
+    group = [("student", [first, second])]
+    assert repairs.prefix("cedar", group, 1) == record
+    assert repairs.prefix("cedar", group, 0)["outcome"] == "initial"
+    with pytest.raises(ValueError, match="outside"):
+        repairs.prefix("cedar", group, 2)
+    with pytest.raises(ValueError, match="one training attempt"):
+        repairs.prefix("cedar", group * 2, 1)
     assert repairs.prefix("juniper", [("student", [first, second])])["outcome"] == "initial"
     second["usage"]["prompt_tokens"] = 16000
     assert repairs.prefix("cedar", [("student", [first, second])])["outcome"] == "initial"

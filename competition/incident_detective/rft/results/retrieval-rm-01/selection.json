@@ -1,0 +1,48 @@
+{
+  "plans": {
+    "dose": "00cc83e83ffd12ac59695c75a330a024216fc6281c90360b6e2f11b25c755e56",
+    "matched": "6b39acc6b737afee0dc97613565b577cb1e0ee8cef32f75521374744c696127b",
+    "scale": "23e6383fdcfa076be0f52ba7adeb3d68b38cb22a12ba1203e63f2cbfba18f626",
+    "continuation": "830b7b288ea0dab394065734cb21b09ce0a2fa7a06ed8c86ed3bad616e3ab3a8"
+  },
+  "repair_selection": {
+    "rows": 341,
+    "sources": {
+      "background": 39,
+      "open": 126,
+      "hard": 90,
+      "rft": 45,
+      "time": 11,
+      "repair": 30
+    },
+    "actions": {
+      "splunk_query": 195,
+      "bash_exec": 41,
+      "submit": 94,
+      "splunk_search": 11
+    },
+    "openings": {
+      "splunk_query": 61,
+      "splunk_search": 8,
+      "bash_exec": 4
+    },
+    "questions": 94,
+    "kinds": {
+      "background": 12,
+      "attack_timing": 25,
+      "attack_entity": 31,
+      "event_id": 3,
+      "attack_count": 22,
+      "chain_entity": 1
+    },
+    "inputs": {
+      "parent": "7f2816852c04397f6e8be0f713d85b690ae68ed13bf8d61072d5950c8a4c1bc1",
+      "early": "09fcbfdc61940662e1356ea564a6169d04dd6a9b185b184becae6a8b0877ed6d",
+      "late": "fc26feb5d54d8b3e53191cea04f47621ce3c959aa587aa2366a77d4288d47a52"
+    },
+    "dataset_sha256": "da6bd7697e388e9e6d98835728e72f3aa4fd9d9b04882c92c36ef60e399eb3d0",
+    "changed": 18,
+    "same_question": 10,
+    "questions_repaired": 13
+  }
+}

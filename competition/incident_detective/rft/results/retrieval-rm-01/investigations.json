@@ -1,0 +1,404 @@
+{
+  "server": "vllm/vllm-openai@sha256:c2f3b1b964e47809b722b5e75b61b1e7b39a50f70388cf2bf2418f16a9f31da2",
+  "harness": "42492585352c91c528fed11d6b99a0b3e963ed29",
+  "guides": "112b4baa736514bd979972f0b7d515b32a727c624d43ab4d8a274ac6afe30cd0",
+  "archive": "39a7956472cd7db8b172f8ee1014cb8d1ee960a7b5141ce0778b6f548b45259f",
+  "runs": [
+    {
+      "run": "diag-base-01",
+      "checkpoint": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16@a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+      "questions": 42,
+      "wrong_nonblank": 2,
+      "correct": 34,
+      "precise": 34,
+      "blank": 6,
+      "correct_by_kind": {
+        "attack_timing": 11,
+        "attack_entity": 13,
+        "attack_count": 10
+      },
+      "requests": 685,
+      "shell_first": 29,
+      "keyword_first": 13,
+      "query_first": 0,
+      "early_stats": 4,
+      "correct_single_submission": 29,
+      "correct_without_observation": 0,
+      "capped_last_turn": 6,
+      "over_training_limit": 218,
+      "shell_calls": 182
+    },
+    {
+      "run": "diag-rm-direct-01-01",
+      "checkpoint": "/artifacts/rm-direct-01/merged",
+      "questions": 42,
+      "wrong_nonblank": 10,
+      "correct": 29,
+      "precise": 29,
+      "blank": 3,
+      "correct_by_kind": {
+        "attack_timing": 9,
+        "attack_count": 11,
+        "attack_entity": 9
+      },
+      "requests": 428,
+      "shell_first": 8,
+      "keyword_first": 32,
+      "query_first": 2,
+      "early_stats": 18,
+      "correct_single_submission": 27,
+      "correct_without_observation": 0,
+      "capped_last_turn": 5,
+      "over_training_limit": 87,
+      "shell_calls": 40,
+      "vs_base": {
+        "gained": 6,
+        "lost": 11,
+        "blank_to_correct": 5,
+        "correct_to_blank": 3,
+        "questions": 42,
+        "by_kind": {
+          "attack_count": {
+            "gained": 3,
+            "lost": 2,
+            "blank_to_correct": 2,
+            "correct_to_blank": 1,
+            "questions": 14
+          },
+          "attack_entity": {
+            "gained": 1,
+            "lost": 5,
+            "blank_to_correct": 1,
+            "correct_to_blank": 1,
+            "questions": 14
+          },
+          "attack_timing": {
+            "gained": 2,
+            "lost": 4,
+            "blank_to_correct": 2,
+            "correct_to_blank": 1,
+            "questions": 14
+          },
+          "entity_count": {
+            "gained": 4,
+            "lost": 7,
+            "blank_to_correct": 3,
+            "correct_to_blank": 2,
+            "questions": 28
+          }
+        }
+      },
+      "clean_on_first_fit_misses": 0
+    },
+    {
+      "run": "diag-rm-direct-02-01",
+      "checkpoint": "/artifacts/rm-direct-02/merged",
+      "questions": 42,
+      "wrong_nonblank": 19,
+      "correct": 21,
+      "precise": 21,
+      "blank": 2,
+      "correct_by_kind": {
+        "attack_timing": 7,
+        "attack_entity": 7,
+        "attack_count": 7
+      },
+      "requests": 334,
+      "shell_first": 0,
+      "keyword_first": 19,
+      "query_first": 22,
+      "early_stats": 33,
+      "correct_single_submission": 18,
+      "correct_without_observation": 0,
+      "capped_last_turn": 3,
+      "over_training_limit": 0,
+      "shell_calls": 4,
+      "vs_base": {
+        "gained": 2,
+        "lost": 15,
+        "blank_to_correct": 2,
+        "correct_to_blank": 1,
+        "questions": 42,
+        "by_kind": {
+          "attack_count": {
+            "gained": 0,
+            "lost": 3,
+            "blank_to_correct": 0,
+            "correct_to_blank": 1,
+            "questions": 14
+          },
+          "attack_entity": {
+            "gained": 1,
+            "lost": 7,
+            "blank_to_correct": 1,
+            "correct_to_blank": 0,
+            "questions": 14
+          },
+          "attack_timing": {
+            "gained": 1,
+            "lost": 5,
+            "blank_to_correct": 1,
+            "correct_to_blank": 0,
+            "questions": 14
+          },
+          "entity_count": {
+            "gained": 1,
+            "lost": 10,
+            "blank_to_correct": 1,
+            "correct_to_blank": 1,
+            "questions": 28
+          }
+        }
+      },
+      "clean_on_first_fit_misses": 3
+    },
+    {
+      "run": "diag-rm-direct-03-01",
+      "checkpoint": "/artifacts/rm-direct-03/merged",
+      "questions": 42,
+      "wrong_nonblank": 16,
+      "correct": 17,
+      "precise": 17,
+      "blank": 9,
+      "correct_by_kind": {
+        "attack_count": 8,
+        "attack_entity": 5,
+        "attack_timing": 4
+      },
+      "requests": 371,
+      "shell_first": 3,
+      "keyword_first": 16,
+      "query_first": 20,
+      "early_stats": 29,
+      "correct_single_submission": 17,
+      "correct_without_observation": 0,
+      "capped_last_turn": 2,
+      "over_training_limit": 10,
+      "shell_calls": 7,
+      "vs_base": {
+        "gained": 4,
+        "lost": 21,
+        "blank_to_correct": 2,
+        "correct_to_blank": 7,
+        "questions": 42,
+        "by_kind": {
+          "attack_count": {
+            "gained": 3,
+            "lost": 5,
+            "blank_to_correct": 1,
+            "correct_to_blank": 0,
+            "questions": 14
+          },
+          "attack_entity": {
+            "gained": 1,
+            "lost": 9,
+            "blank_to_correct": 1,
+            "correct_to_blank": 6,
+            "questions": 14
+          },
+          "attack_timing": {
+            "gained": 0,
+            "lost": 7,
+            "blank_to_correct": 0,
+            "correct_to_blank": 1,
+            "questions": 14
+          },
+          "entity_count": {
+            "gained": 4,
+            "lost": 14,
+            "blank_to_correct": 2,
+            "correct_to_blank": 6,
+            "questions": 28
+          }
+        }
+      },
+      "clean_on_first_fit_misses": 5
+    },
+    {
+      "run": "diag-rm-bridge-01-01",
+      "checkpoint": "/artifacts/rm-bridge-01/merged",
+      "questions": 42,
+      "wrong_nonblank": 13,
+      "correct": 25,
+      "precise": 25,
+      "blank": 4,
+      "correct_by_kind": {
+        "attack_timing": 7,
+        "attack_count": 10,
+        "attack_entity": 8
+      },
+      "requests": 395,
+      "shell_first": 2,
+      "keyword_first": 29,
+      "query_first": 10,
+      "early_stats": 28,
+      "correct_single_submission": 23,
+      "correct_without_observation": 0,
+      "capped_last_turn": 6,
+      "over_training_limit": 33,
+      "shell_calls": 9,
+      "vs_base": {
+        "gained": 5,
+        "lost": 14,
+        "blank_to_correct": 3,
+        "correct_to_blank": 2,
+        "questions": 42,
+        "by_kind": {
+          "attack_count": {
+            "gained": 3,
+            "lost": 3,
+            "blank_to_correct": 1,
+            "correct_to_blank": 2,
+            "questions": 14
+          },
+          "attack_entity": {
+            "gained": 1,
+            "lost": 6,
+            "blank_to_correct": 1,
+            "correct_to_blank": 0,
+            "questions": 14
+          },
+          "attack_timing": {
+            "gained": 1,
+            "lost": 5,
+            "blank_to_correct": 1,
+            "correct_to_blank": 0,
+            "questions": 14
+          },
+          "entity_count": {
+            "gained": 4,
+            "lost": 9,
+            "blank_to_correct": 2,
+            "correct_to_blank": 2,
+            "questions": 28
+          }
+        }
+      },
+      "clean_on_first_fit_misses": 6
+    },
+    {
+      "run": "diag-rm-rate-01-01",
+      "checkpoint": "/artifacts/rm-rate-01/merged",
+      "questions": 42,
+      "wrong_nonblank": 13,
+      "correct": 26,
+      "precise": 26,
+      "blank": 3,
+      "correct_by_kind": {
+        "attack_timing": 9,
+        "attack_count": 10,
+        "attack_entity": 7
+      },
+      "requests": 309,
+      "shell_first": 0,
+      "keyword_first": 1,
+      "query_first": 41,
+      "early_stats": 35,
+      "correct_single_submission": 26,
+      "correct_without_observation": 0,
+      "capped_last_turn": 2,
+      "over_training_limit": 0,
+      "shell_calls": 7,
+      "vs_base": {
+        "gained": 4,
+        "lost": 12,
+        "blank_to_correct": 3,
+        "correct_to_blank": 3,
+        "questions": 42,
+        "by_kind": {
+          "attack_count": {
+            "gained": 3,
+            "lost": 3,
+            "blank_to_correct": 2,
+            "correct_to_blank": 1,
+            "questions": 14
+          },
+          "attack_entity": {
+            "gained": 0,
+            "lost": 6,
+            "blank_to_correct": 0,
+            "correct_to_blank": 1,
+            "questions": 14
+          },
+          "attack_timing": {
+            "gained": 1,
+            "lost": 3,
+            "blank_to_correct": 1,
+            "correct_to_blank": 1,
+            "questions": 14
+          },
+          "entity_count": {
+            "gained": 3,
+            "lost": 9,
+            "blank_to_correct": 2,
+            "correct_to_blank": 2,
+            "questions": 28
+          }
+        }
+      },
+      "clean_on_first_fit_misses": 4
+    },
+    {
+      "run": "diag-rm-pure-01-01",
+      "checkpoint": "/artifacts/rm-pure-01/merged",
+      "questions": 42,
+      "wrong_nonblank": 13,
+      "correct": 25,
+      "precise": 25,
+      "blank": 4,
+      "correct_by_kind": {
+        "attack_timing": 9,
+        "attack_count": 10,
+        "attack_entity": 6
+      },
+      "requests": 244,
+      "shell_first": 0,
+      "keyword_first": 0,
+      "query_first": 42,
+      "early_stats": 34,
+      "correct_single_submission": 25,
+      "correct_without_observation": 0,
+      "capped_last_turn": 1,
+      "over_training_limit": 0,
+      "shell_calls": 3,
+      "vs_base": {
+        "gained": 1,
+        "lost": 10,
+        "blank_to_correct": 1,
+        "correct_to_blank": 3,
+        "questions": 42,
+        "by_kind": {
+          "attack_count": {
+            "gained": 1,
+            "lost": 1,
+            "blank_to_correct": 1,
+            "correct_to_blank": 0,
+            "questions": 14
+          },
+          "attack_entity": {
+            "gained": 0,
+            "lost": 7,
+            "blank_to_correct": 0,
+            "correct_to_blank": 2,
+            "questions": 14
+          },
+          "attack_timing": {
+            "gained": 0,
+            "lost": 2,
+            "blank_to_correct": 0,
+            "correct_to_blank": 1,
+            "questions": 14
+          },
+          "entity_count": {
+            "gained": 1,
+            "lost": 8,
+            "blank_to_correct": 1,
+            "correct_to_blank": 2,
+            "questions": 28
+          }
+        }
+      },
+      "clean_on_first_fit_misses": 5
+    }
+  ]
+}
