@@ -11,7 +11,22 @@ The new selector checks the whole conversation. It requires a passing, precise g
 
 Both start from the pinned BF16 base with rank 16 expert LoRA for one epoch at 0.00003, seed 42. The RFT data covers four Windows and 22 Splunk questions. Filtering whole attempts removed the orphaned steps. Windows submission coverage stayed at four questions. The hybrid adds all 493 Windows and 315 Splunk teacher rows from the verified Run 1 file. It excludes Cloud OpsBench. The two sources cover 175 distinct training questions together. The RFT arm has no Windows detection query examples. Two of its passing investigations recover from intermediate tool errors. The model learns those actions along with the recovery. The hybrid includes 22 teacher detection queries.
 
-The capture contains 12,883 requests in 687 conversations. Of these, 534 lacked a precise passing grade, 43 had a break in the history, 27 had out-of-scope evidence, 12 exceeded the token limit, eight had incomplete tool calls and 37 were additional attempts for a selected question. This leaves 26 whole attempts. Halo masked every turn except the final assistant message in each row. The longest row in either file was 15,643 tokens.
+The capture contains 12,883 requests in 687 conversations. Of these, 534 lacked a precise passing grade, 43 had a break in the history, 27 failed the Splunk tool or evidence scope checks, 12 exceeded the token limit, eight had incomplete tool calls and 37 were additional attempts for a selected question. This leaves 26 whole attempts. Halo masked every turn except the final assistant message in each row. The longest row in either file was 15,643 tokens.
+
+## What the filter kept
+
+The counts below refer to distinct training questions across all graded samples. The last column counts questions with a complete attempt in the RFT file.
+
+| Splunk question type | Available | Solved precisely | Kept |
+| --- | ---: | ---: | ---: |
+| Attack entity | 44 | 16 | 6 |
+| Attack count | 23 | 9 | 5 |
+| Attack timing | 22 | 2 | 0 |
+| Background | 31 | 14 | 11 |
+
+The practice archive includes the held-out Currentis index. To limit cross-case evidence, we kept only Splunk tool calls before submission and checked their scope. The 19 solved questions omitted from this file had 28 passing attempts. The first disqualifying step was a shell call in 24, an unscoped search in three and an incomplete turn in one. A shell call alone does not demonstrate leakage. The filter dropped every attempt containing one, including directory listings.
+
+This left 11 of 27 solved attack questions and 11 of 14 solved background questions. For a follow-up, first separate the training indexes from Currentis, then check whether the omitted attack questions can yield complete, verifiable examples. Keep the two development suites fixed.
 
 ## December 12 development results
 
@@ -33,6 +48,8 @@ The stricter Windows precision check counted 19 RFT and seven hybrid passes. Eac
 * Splunk logged 21 explicit tool errors in the base run, 15 in complete RFT and eight in the hybrid. None of these error replies reported a timeout.
 
 [Selection counts and hashes](rft/results/complete-rm-01/selection.json) · [RFT training](rft/results/complete-rm-01/rft-train.json) · [Hybrid training](rft/results/complete-rm-01/hybrid-train.json). Each training record includes the logged losses, token audit, checkpoint path and path to the training log on the private volume.
+
+A CPU rebuild from a clean export of `bc085223` produced byte-identical `selection.json`, `rft_train.jsonl` and `hybrid.jsonl` under `rm-repro-bc085223`. The comparison command reproduced both dev reports from fresh downloads of the saved traces. This checks data preparation and scoring. Each model was trained and evaluated once.
 
 ## Reproduce from the private captures
 
