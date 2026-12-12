@@ -560,6 +560,36 @@ class TestReviewPack(unittest.TestCase):
 
 
 class TestModalConfigAndCodeStyle(unittest.TestCase):
+    def test_scoped_replay_requires_identical_training_cases_and_archive(self):
+        module = load_modal_eval_module()
+        scope = "decision-training-v1"
+        manifest = {
+            "scope": scope, "split": "train", "archive_bytes": 4,
+            "verified_counts": {"northstar": {}},
+            "archive_path": f"/{scope}/splunk-indexes/splunk-indexes.tar.zst",
+            "archive_sha256": hashlib.sha256(b"data").hexdigest(),
+        }
+        name = "defense/splunk-practice/northstar/challenge.yaml"
+        files = {
+            manifest["archive_path"]: b"data", f"/{scope}/splunk-indexes/manifest.json": json.dumps(manifest).encode(),
+            f"/{scope}/decision-train/{name}": b"case",
+        }
+        volume = types.SimpleNamespace(read_file=lambda path: [files[path]], listdir=lambda _: [])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "decision-replay-1"
+            path = root / name
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b"case")
+            self.assertEqual(module.training_archive(volume, scope, root).read(), b"data")
+            with self.assertRaisesRegex(ValueError, "isolated"):
+                module.training_archive(volume, "decision-transfer-1", root)
+            files[manifest["archive_path"]] = b"fake"
+            with self.assertRaisesRegex(ValueError, "digest"):
+                module.training_archive(volume, scope, root)
+            path.write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "challenge differs"):
+                module.training_archive(volume, scope, root)
+
     def test_scoring_cannot_launch_a_new_evaluation(self):
         module = load_modal_eval_module()
         run = "20261206T191747Z.OnkTMe"

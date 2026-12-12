@@ -1,0 +1,109 @@
+unresolved_name:
+  kind: entity
+  sql: >-
+    SELECT query FROM events WHERE kind='dns' AND rcode_name='NXDOMAIN' ORDER BY ts LIMIT 1
+  spl: >-
+    index={index} sourcetype=zeek:dns rcode_name=NXDOMAIN | sort 0 ts | head 1 | rename query AS answer
+txt_names:
+  kind: count
+  sql: >-
+    SELECT count(DISTINCT query) FROM events WHERE kind='dns' AND qtype_name='TXT'
+  spl: >-
+    index={index} sourcetype=zeek:dns qtype_name=TXT | stats dc(query) AS answer
+txt_end:
+  kind: time
+  sql: >-
+    SELECT max(ts) FROM events WHERE kind='dns' AND qtype_name='TXT' AND rcode_name='NOERROR'
+  spl: >-
+    index={index} sourcetype=zeek:dns qtype_name=TXT rcode_name=NOERROR | stats max(ts) AS answer
+miss_client:
+  kind: entity
+  sql: >-
+    SELECT "id.orig_h" FROM events WHERE kind='dns' AND rcode_name='NXDOMAIN' GROUP BY "id.orig_h" ORDER BY
+    count(DISTINCT query) DESC,min(ts) LIMIT 1
+  spl: >-
+    index={index} sourcetype=zeek:dns rcode_name=NXDOMAIN | stats dc(query) AS n min(ts) AS start BY id.orig_h
+    | sort 0 -n start | head 1 | rename id.orig_h AS answer
+redirect_target:
+  kind: entity
+  sql: >-
+    SELECT host_header FROM events WHERE kind='http' AND status_code=302 ORDER BY ts LIMIT 1
+  spl: >-
+    index={index} sourcetype=zeek:http status_code=302 | sort 0 ts | head 1 | rename host_header AS answer
+redirect_count:
+  kind: count
+  sql: >-
+    SELECT count(DISTINCT host_header) FROM events WHERE kind='http' AND status_code IN (301,302)
+  spl: >-
+    index={index} sourcetype=zeek:http (status_code=301 OR status_code=302) | stats dc(host_header) AS answer
+last_partial:
+  kind: time
+  sql: >-
+    SELECT max(ts) FROM events WHERE kind='http' AND status_code=206
+  spl: >-
+    index={index} sourcetype=zeek:http status_code=206 | stats max(ts) AS answer
+named_both:
+  kind: count
+  sql: >-
+    SELECT count(*) FROM (SELECT lower(server_name) FROM events WHERE kind='ssl' INTERSECT SELECT lower(query)
+    FROM events WHERE kind='dns')
+  spl: >-
+    index={index} (sourcetype=zeek:ssl OR sourcetype=zeek:dns) | eval fqdn=lower(coalesce(server_name,query)) |
+    stats dc(sourcetype) AS families BY fqdn | where families=2 | stats count AS answer
+last_http_host:
+  kind: entity
+  sql: >-
+    SELECT host_header FROM events WHERE kind='http' AND "id.orig_h"=(SELECT "id.orig_h" FROM events WHERE
+    kind='http' AND status_code=301 ORDER BY ts LIMIT 1) ORDER BY ts DESC LIMIT 1
+  spl: >-
+    index={index} sourcetype=zeek:http [search index={index} sourcetype=zeek:http status_code=301 | sort 0 ts |
+    head 1 | fields id.orig_h] | sort 0 -ts | head 1 | rename host_header AS answer
+last_ssh:
+  kind: time
+  sql: >-
+    SELECT max(ts) FROM events WHERE kind='conn' AND service='ssh' AND "id.orig_h"=(SELECT "id.orig_h" FROM
+    events WHERE kind='conn' AND service='ssh' ORDER BY ts LIMIT 1)
+  spl: >-
+    index={index} sourcetype=zeek:conn service=ssh | stats min(ts) AS start max(ts) AS answer BY id.orig_h |
+    sort 0 start | head 1
+ssh_fanout:
+  kind: count
+  sql: >-
+    SELECT count(DISTINCT "id.resp_h") FROM events WHERE kind='conn' AND "id.resp_p"=443 AND "id.orig_h" IN
+    (SELECT "id.orig_h" FROM events WHERE kind='conn' AND service='ssh')
+  spl: >-
+    index={index} sourcetype=zeek:conn id.resp_p=443 [search index={index} sourcetype=zeek:conn service=ssh |
+    dedup id.orig_h | fields id.orig_h] | stats dc(id.resp_h) AS answer
+upload_ip:
+  kind: entity
+  sql: >-
+    WITH totals AS (SELECT "id.resp_h" ip,sum(orig_bytes) n FROM events WHERE kind='conn' AND "id.resp_p"=443
+    GROUP BY "id.resp_h") SELECT ip FROM totals WHERE n=(SELECT max(n) FROM totals)
+  spl: >-
+    index={index} sourcetype=zeek:conn id.resp_p=443 | stats sum(orig_bytes) AS n BY id.resp_h | sort 0 -n |
+    head 1 | rename id.resp_h AS answer
+max_duration:
+  kind: time
+  sql: >-
+    SELECT ts FROM events WHERE kind='conn' AND "id.resp_p"=443 AND duration IS NOT NULL ORDER BY duration
+    DESC,ts LIMIT 1
+  spl: >-
+    index={index} sourcetype=zeek:conn id.resp_p=443 duration=* | sort 0 -duration ts | head 1 | rename ts AS
+    answer
+http_clients:
+  kind: count
+  sql: >-
+    WITH first AS (SELECT host_header h,"id.orig_h" ip FROM events WHERE kind='http' AND status_code=206 ORDER
+    BY ts LIMIT 1) SELECT count(DISTINCT uri) FROM events e JOIN first f ON e.host_header=f.h AND
+    e."id.orig_h"=f.ip WHERE kind='http'
+  spl: >-
+    index={index} sourcetype=zeek:http [search index={index} sourcetype=zeek:http status_code=206 | sort 0 ts |
+    head 1 | fields id.orig_h host_header] | stats dc(uri) AS answer
+ssl_begin:
+  kind: time
+  sql: >-
+    SELECT min(ts) FROM events WHERE kind='ssl' AND server_name IS NOT NULL GROUP BY server_name ORDER BY
+    count(*) DESC,min(ts) LIMIT 1
+  spl: >-
+    index={index} sourcetype=zeek:ssl server_name=* | stats count min(ts) AS answer BY server_name | sort 0
+    -count answer | head 1

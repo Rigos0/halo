@@ -109,7 +109,30 @@ if [[ -n "$practice" && "$splunk_practice" == "1" ]]; then
     test -f "$archive"
     rm -rf /tmp/splunk-state /tmp/splunk-etc /tmp/splunk-var
     mkdir -p /tmp/splunk-state /tmp/splunk-etc /tmp/splunk-var
-    zstd -dc "$archive" | tar -xf - -C /tmp/splunk-state
+    if [[ "$stage" == replay && "$PRACTICE_SET" == decision-legacy-* ]]; then
+        zstd -dc "$archive" | tar -xf - -C /tmp/splunk-state \
+            etc/apps/practice_splunk etc/system/local/server.conf var/lib/splunk/cloud var/lib/splunk/paws
+        python - <<'PYTHON'
+import configparser
+from pathlib import Path
+
+root = Path("/tmp/splunk-state")
+allowed = {"cloud", "paws"}
+indexes = root / "etc/apps/practice_splunk/local/indexes.conf"
+config = configparser.ConfigParser(interpolation=None)
+config.optionxform = str
+config.read(indexes)
+for section in config.sections():
+    if section not in allowed:
+        config.remove_section(section)
+if set(config.sections()) != allowed or {p.name for p in (root / "var/lib/splunk").iterdir()} != allowed:
+    raise SystemExit("Training replay requires exactly Cloud and PAWS")
+with indexes.open("w") as stream:
+    config.write(stream)
+PYTHON
+    else
+        zstd -dc "$archive" | tar -xf - -C /tmp/splunk-state
+    fi
     docker pull "$practice_splunk_image"
     docker run --rm --user root --entrypoint /bin/bash \
         -v /tmp/splunk-state:/tmp/splunk-unpacked:ro \

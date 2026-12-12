@@ -63,7 +63,7 @@ def in_scope(case, function, observation):
     return bool(dates) and len(dates) == observation.count("--- Result ") and set(dates) <= SEARCH_DATES[case]
 
 
-def attempt_rows(steps, grade, token_count, max_length):
+def normalize_attempt(steps, grade, allow_observation=None):
     case = grade["case"].rsplit("/", 1)[-1]
     result = []
     for index, entry in enumerate(steps):
@@ -98,12 +98,22 @@ def attempt_rows(steps, grade, token_count, max_length):
             observation = following[-1]
             if observation["role"] != "tool" or observation.get("tool_call_id") != call["id"]:
                 return [], "unmatched observation"
-            if not in_scope(case, function, observation["content"]):
+            allowed = (
+                allow_observation(index, function, observation["content"])
+                if allow_observation
+                else in_scope(case, function, observation["content"])
+            )
+            if not allowed:
                 return [], "out of scope observation"
         result.append(row)
+    return result, None
+
+
+def attempt_rows(steps, grade, token_count, max_length, allow_observation=None):
+    result, reason = normalize_attempt(steps, grade, allow_observation)
     if any(token_count(row) > max_length for row in reversed(result)):
         return [], "over token limit"
-    return result, None
+    return result, reason
 
 
 def build(entries, scenarios, grades_by_tag, token_count, max_length, per_question=1, seed=42):

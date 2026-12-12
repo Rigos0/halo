@@ -1,0 +1,92 @@
+juniper:
+  - id: q01
+    rule: unresolved_name
+    author: Codex GPT-6
+    text: >-
+      The earliest negative DNS response may help explain the alert. Which exact query name appears in the first
+      NXDOMAIN record?
+  - id: q02
+    rule: txt_names
+    author: Codex GPT-6
+    text: >-
+      The service desk wants to distinguish repeated TXT lookups from a growing list of destinations. How many
+      different names appear in DNS TXT requests across the collection?
+  - id: q03
+    rule: txt_end
+    author: Codex GPT-6
+    text: >-
+      When did the final successful DNS TXT lookup occur? Take the last TXT record with NOERROR. Report UTC at
+      whole-second precision, discarding the fraction.
+  - id: q04
+    rule: miss_client
+    author: Codex GPT-6
+    text: >-
+      Which source IP generated the widest range of DNS names that returned NXDOMAIN? If clients tie on the
+      number of unique names, report the one whose first NXDOMAIN came earliest.
+  - id: q05
+    rule: redirect_target
+    author: Codex GPT-6
+    text: >-
+      Identify the HTTP Host field on the earliest 302 response observed in the capture. A 301 is outside the
+      scope of this request.
+  - id: q06
+    rule: redirect_count
+    author: Codex GPT-6
+    text: >-
+      How many different HTTP Host values produced either a 301 or a 302 response? Count a host appearing under
+      both status codes only once.
+  - id: q07
+    rule: last_partial
+    author: Codex GPT-6
+    text: >-
+      Find the most recent HTTP partial-content response with status 206. What time is on that HTTP record? Use
+      UTC, dropping subsecond precision.
+  - id: q08
+    rule: named_both
+    author: Codex GPT-6
+    text: >-
+      We want to check DNS visibility for encrypted destinations. How many distinct TLS server names in the SSL
+      logs also appear as DNS query names? Ignore case and require an exact name match.
+  - id: q09
+    rule: last_http_host
+    author: Codex GPT-6
+    text: >-
+      Start with the client that generated the earliest HTTP 301 response. Which HTTP host did that same client
+      contact last, regardless of response status?
+  - id: q10
+    rule: last_ssh
+    author: Codex GPT-6
+    text: >-
+      A ticket attributes the latest SSH activity to the client behind the first SSH connection. When did that
+      client last start an SSH connection? Use Zeek connection service labels and return UTC truncated to
+      seconds.
+  - id: q11
+    rule: ssh_fanout
+    author: Codex GPT-6
+    text: >-
+      Consider each address that originated an SSH connection according to Zeek service labels. How many unique
+      destination IPs did these clients reach on port 443 in total, across all protocols?
+  - id: q12
+    rule: upload_ip
+    author: Codex GPT-6
+    text: >-
+      Which remote IP received the largest total number of originator payload bytes on port 443 in the connection
+      logs? Use the sum across clients and connections, without IP headers.
+  - id: q13
+    rule: max_duration
+    author: Codex GPT-6
+    text: >-
+      For the connection with the longest recorded duration on destination port 443, what is the connection start
+      time? Use Zeek conn, break ties by earliest start, and give UTC to whole seconds without rounding.
+  - id: q14
+    rule: http_clients
+    author: Codex GPT-6
+    text: >-
+      How many different request URIs did the client that first received an HTTP 206 response request from that
+      same HTTP host? Include every status and the entire capture.
+  - id: q15
+    rule: ssl_begin
+    author: Codex GPT-6
+    text: >-
+      Which UTC timestamp marks the first appearance in the SSL log of the most frequently seen TLS server name?
+      In a tie, take whichever name appeared first. Discard partial seconds.

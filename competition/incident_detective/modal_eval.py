@@ -1,5 +1,6 @@
 import argparse
 import hashlib
+import io
 import json
 import os
 import re
@@ -143,6 +144,31 @@ def score_saved(app, image, volume, stage, run_id):
         scorer.terminate(wait=True)
 
 
+def training_archive(practice, scope, cases):
+    if not re.fullmatch(r"decision-training-[a-z0-9][a-z0-9-]{0,60}", scope):
+        raise ValueError("Expected an isolated training snapshot")
+    if not re.fullmatch(r"decision-replay-[a-z0-9][a-z0-9-]{0,62}", cases.name):
+        raise ValueError("Expected a fresh decision replay")
+    if any(entry.path.strip("/").split("/")[0] == cases.name for entry in practice.listdir("/")):
+        raise FileExistsError(cases.name)
+    prefix = f"/{scope}/splunk-indexes"
+    manifest = json.loads(b"".join(practice.read_file(f"{prefix}/manifest.json")))
+    archive_path = f"{prefix}/splunk-indexes.tar.zst"
+    if manifest["split"] != "train" or manifest["scope"] != scope or manifest["archive_path"] != archive_path:
+        raise ValueError("Mismatched training snapshot")
+    paths = list((cases / "defense").glob("*/*/challenge.yaml"))
+    if not paths or {p.parent.name for p in paths} != manifest["verified_counts"].keys():
+        raise ValueError("Incomplete training split")
+    for path in paths:
+        original = b"".join(practice.read_file(f"/{scope}/decision-train/{path.relative_to(cases)}"))
+        if original != path.read_bytes():
+            raise ValueError("Replay challenge differs from the original training case")
+    data = b"".join(practice.read_file(archive_path))
+    if len(data) != manifest["archive_bytes"] or hashlib.sha256(data).hexdigest() != manifest["archive_sha256"]:
+        raise ValueError("Training snapshot digest mismatch")
+    return io.BytesIO(data)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Run Cisco Defense investigations on Modal")
     parser.add_argument("stage", choices=("prepare", "pilot", "defense", "offline", "splunk", "practice", "replay"))
@@ -151,6 +177,7 @@ def main():
     cases.add_argument("--cases", type=Path, help="Local data root of practice cases, for practice and replay")
     cases.add_argument("--dev-set", choices=DEV_SIZES, help="Use the existing dev cases without uploading local files")
     parser.add_argument("--attempts", type=Path, help="Local folder of recorded attempts, for the replay stage")
+    parser.add_argument("--replay-scope", help="Isolate a recorded replay on a verified training snapshot")
     parser.add_argument("--score-run", help="Score an existing Defense run ID on isolated CPU without inference")
     parser.add_argument("--seed", type=int, help="Set and record the vLLM seed for a new Defense run")
     parser.add_argument(
@@ -197,6 +224,8 @@ def main():
         parser.error("Practice requires --cases or --dev-set. Replay requires --cases.")
     if (args.stage == "replay") != bool(args.attempts):
         parser.error("Pass --attempts with the replay stage, and only with them")
+    if args.replay_scope and (args.stage != "replay" or not args.splunk_practice):
+        parser.error("--replay-scope requires replay and --splunk-practice")
     if args.checkpoint and args.stage in {"prepare", "replay"}:
         parser.error("--checkpoint cannot be used with prepare or replay stages")
     if args.cases and not (args.cases / "defense").is_dir():
@@ -246,11 +275,21 @@ def main():
             PRACTICE_VOLUME, environment_name=ENVIRONMENT, create_if_missing=bool(args.cases), version=2
         )
         if args.cases:
-            with practice.batch_upload(force=True) as upload:
-                upload.put_directory(args.cases / "defense", f"/{practice_set}/defense")
+            archive = training_archive(practice, args.replay_scope, args.cases) if args.replay_scope else None
+            prefix = f"/{practice_set}" if archive else ""
+            with practice.batch_upload(force=not archive) as upload:
+                if archive:
+                    upload.put_file(archive, f"{prefix}/splunk-indexes/splunk-indexes.tar.zst")
+                upload.put_directory(args.cases / "defense", f"{prefix}/{practice_set}/defense")
                 for record in sorted(args.attempts.glob("*/*/attempt.json")) if args.attempts else ():
-                    upload.put_file(record, f"/{practice_set}/attempts/{record.relative_to(args.attempts)}")
-        volumes["/practice"] = practice
+                    upload.put_file(record, f"{prefix}/{practice_set}/attempts/{record.relative_to(args.attempts)}")
+        if args.replay_scope:
+            volumes = {
+                "/state/images": volume.with_mount_options(sub_path="/images", read_only=True),
+                "/practice": practice.with_mount_options(sub_path=f"/{practice_set}"),
+            }
+        else:
+            volumes["/practice"] = practice
     with modal.enable_output(), ExitStack() as cleanup:
         model = PILOT_MODEL
         env = {"PRACTICE_SET": practice_set} if practice_set else {}

@@ -60,19 +60,18 @@ def ensure_modal_context() -> None:
         raise ValueError(f"Expected MODAL_ENVIRONMENT={ENVIRONMENT_NAME!r}; got {env!r}")
 
 
-def build_host_image() -> modal.Image:
+def build_host_image(*, files: tuple[str, ...] = ()) -> modal.Image:
     """Build the Ubuntu VM sandbox image with Docker, Python 3, curl, and zstd."""
-    return (
+    image = (
         modal.Image.from_registry("ubuntu:24.04")
         .env({"DEBIAN_FRONTEND": "noninteractive"})
         .apt_install("ca-certificates", "curl", "docker.io", "python3", "zstd")
-        .add_local_dir(
-            HERE,
-            "/opt/splunk_hunt",
-            copy=True,
-            ignore=["test_*.py", "__pycache__"],
-        )
     )
+    if files:
+        for name in files:
+            image = image.add_local_file(HERE / name, f"/opt/splunk_hunt/{name}", copy=True)
+        return image
+    return image.add_local_dir(HERE, "/opt/splunk_hunt", copy=True, ignore=["test_*.py", "__pycache__"])
 
 
 def exec_checked(box: modal.Sandbox, *args: str, timeout: int = 1800, stream: bool = False) -> str:
@@ -247,6 +246,59 @@ sys.stdout.flush()
 """
 
 
+def start_indexer(box: modal.Sandbox, *, utc: bool = False, pipelines: int = 4) -> None:
+    index_server_conf = render_server_conf(
+        free_license=False,
+        enable_ssl=True,
+        parallel_pipelines=pipelines,
+    )
+    archive_server_conf = render_server_conf(
+        free_license=True,
+        enable_ssl=True,
+    )
+    box.filesystem.write_bytes(index_server_conf.encode("utf-8"), "/tmp/index-server.conf")
+    box.filesystem.write_bytes(archive_server_conf.encode("utf-8"), "/tmp/archive-server.conf")
+    timezone = "-e TZ=UTC " if utc else ""
+    start_script = (
+        "set -euo pipefail\n"
+        "mkdir -p /tmp/splunk-etc /tmp/splunk-var\n"
+        f"docker run --rm --user root --entrypoint /bin/bash "
+        f"-v /tmp/staging:/staging "
+        f"-v /tmp/app/{APP_NAME}:/tmp/practice_app:ro "
+        f"-v /tmp/index-server.conf:/tmp/index-server.conf:ro "
+        f"-v /tmp/splunk-etc:/opt/splunk/etc "
+        f"-v /tmp/splunk-var:/opt/splunk/var "
+        f"{SPLUNK_IMAGE} -c '\n"
+        "cp -a /opt/splunk-etc/. /opt/splunk/etc/\n"
+        f"cp -a /tmp/practice_app /opt/splunk/etc/apps/{APP_NAME}\n"
+        "mkdir -p /opt/splunk/etc/system/local\n"
+        "cp /tmp/index-server.conf /opt/splunk/etc/system/local/server.conf\n"
+        "chown -R splunk:splunk /opt/splunk/etc /opt/splunk/var /staging\n"
+        "'\n"
+        f"docker run -d --init --name splunk-indexer --user splunk --entrypoint /bin/bash "
+        f"{timezone}-p 127.0.0.1:8089:8089 "
+        f"-v /tmp/staging:/staging "
+        f"-v /tmp/splunk-etc:/opt/splunk/etc "
+        f"-v /tmp/splunk-var:/opt/splunk/var "
+        f"{SPLUNK_IMAGE} -c '\n"
+        f"/opt/splunk/bin/splunk start --accept-license --answer-yes --no-prompt "
+        f"--seed-passwd {LOCAL_REPLAY_PASSWORD}\n"
+        "exec sleep infinity\n"
+        "'\n"
+        "for i in $(seq 1 120); do\n"
+        f"  if curl -ksfu admin:{LOCAL_REPLAY_PASSWORD} "
+        "https://127.0.0.1:8089/services/server/info >/dev/null 2>&1; then\n"
+        "    echo 'Splunk indexer ready'\n"
+        "    exit 0\n"
+        "  fi\n"
+        "  sleep 2\n"
+        "done\n"
+        "docker logs splunk-indexer | tail -n 80\n"
+        "exit 1\n"
+    )
+    exec_checked(box, "bash", "-ec", start_script, timeout=360, stream=True)
+
+
 def run_index(
     echolake_root: Path,
     panw_root: Path,
@@ -309,61 +361,8 @@ def run_index(
                 stream=True,
             )
 
-            index_server_conf = render_server_conf(
-                free_license=False,
-                enable_ssl=True,
-                parallel_pipelines=4,
-            )
-            archive_server_conf = render_server_conf(
-                free_license=True,
-                enable_ssl=True,
-            )
-            box.filesystem.write_bytes(index_server_conf.encode("utf-8"), "/tmp/index-server.conf")
-            box.filesystem.write_bytes(
-                archive_server_conf.encode("utf-8"), "/tmp/archive-server.conf"
-            )
-            box.filesystem.write_bytes(
-                _index_wait_and_verify_script().encode("utf-8"), "/tmp/verify_index.py"
-            )
-
-            start_script = (
-                "set -euo pipefail\n"
-                "mkdir -p /tmp/splunk-etc /tmp/splunk-var\n"
-                f"docker run --rm --user root --entrypoint /bin/bash "
-                f"-v /tmp/staging:/staging "
-                f"-v /tmp/app/{APP_NAME}:/tmp/practice_app:ro "
-                f"-v /tmp/index-server.conf:/tmp/index-server.conf:ro "
-                f"-v /tmp/splunk-etc:/opt/splunk/etc "
-                f"-v /tmp/splunk-var:/opt/splunk/var "
-                f"{SPLUNK_IMAGE} -c '\n"
-                "cp -a /opt/splunk-etc/. /opt/splunk/etc/\n"
-                f"cp -a /tmp/practice_app /opt/splunk/etc/apps/{APP_NAME}\n"
-                "mkdir -p /opt/splunk/etc/system/local\n"
-                "cp /tmp/index-server.conf /opt/splunk/etc/system/local/server.conf\n"
-                "chown -R splunk:splunk /opt/splunk/etc /opt/splunk/var /staging\n"
-                "'\n"
-                f"docker run -d --name splunk-indexer --user splunk --entrypoint /bin/bash "
-                f"-p 127.0.0.1:8089:8089 "
-                f"-v /tmp/staging:/staging "
-                f"-v /tmp/splunk-etc:/opt/splunk/etc "
-                f"-v /tmp/splunk-var:/opt/splunk/var "
-                f"{SPLUNK_IMAGE} -c '\n"
-                f"/opt/splunk/bin/splunk start --accept-license --answer-yes --no-prompt "
-                f"--seed-passwd {LOCAL_REPLAY_PASSWORD}\n"
-                "exec sleep infinity\n"
-                "'\n"
-                "for i in $(seq 1 120); do\n"
-                f"  if curl -ksfu admin:{LOCAL_REPLAY_PASSWORD} "
-                "https://127.0.0.1:8089/services/server/info >/dev/null 2>&1; then\n"
-                "    echo 'Splunk indexer ready'\n"
-                "    exit 0\n"
-                "  fi\n"
-                "  sleep 2\n"
-                "done\n"
-                "docker logs splunk-indexer | tail -n 80\n"
-                "exit 1\n"
-            )
-            exec_checked(box, "bash", "-ec", start_script, timeout=360, stream=True)
+            start_indexer(box)
+            box.filesystem.write_bytes(_index_wait_and_verify_script().encode("utf-8"), "/tmp/verify_index.py")
 
             exec_checked(box, "python3", "/tmp/verify_index.py", timeout=2400, stream=True)
 

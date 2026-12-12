@@ -2,13 +2,26 @@
 
 import argparse
 import json
+import re
 import sys
 from collections import Counter
+from datetime import UTC, datetime
 from pathlib import Path
 
 import yaml
 
 RECIPE = Path(__file__).resolve().parents[1] / "windows_hunt/train-complete.yaml"
+TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z| UTC|[+-]\d{2}:?\d{2})")
+
+
+def whole_second(value):
+    if not isinstance(value, str) or not TIMESTAMP.fullmatch(value.strip()):
+        return None
+    try:
+        stamp = datetime.fromisoformat(value.strip().replace(" UTC", "+00:00"))
+        return stamp.astimezone(UTC).replace(microsecond=0)
+    except (ValueError, OverflowError):
+        return None
 
 
 def load_grades(folder):
@@ -34,6 +47,8 @@ def load_grades(folder):
             if key in answers:
                 raise ValueError(f"Duplicate result for {key}")
             answers[key] = item["submitted"] or ""
+            if key in grades and grades[key]["kind"] == "attack_timing":
+                grades[key]["reference_second"] = whole_second(item.get("expected"))
     if answers != {key: row["submitted"] or "" for key, row in grades.items()}:
         raise ValueError(f"Grades and recorded answers differ in {folder}")
     return grades
@@ -102,56 +117,120 @@ def totals(grades):
     }
 
 
-def compare(base, candidate, size, suite):
-    baseline, *before = protocol(base)
-    checkpoint, *after = protocol(candidate)
-    if before != after:
-        raise ValueError("Evaluation protocols differ")
-    if f"Dataset practice/{suite}" not in before[0] or "Provider Modal H100" not in before[0]:
-        raise ValueError(f"Expected {suite} on Modal H100")
-    left, right = load_grades(base), load_grades(candidate)
-    if len(left) != size or left.keys() != right.keys() or any(left[k]["kind"] != right[k]["kind"] for k in left):
-        raise ValueError("Incomplete or different questions")
-    base_trace, base_prompts = trace_metrics(base, left)
-    candidate_trace, candidate_prompts = trace_metrics(candidate, right)
-    if base_prompts != candidate_prompts:
-        raise ValueError("System prompts differ")
+def timing_diagnostic(grades):
+    timing = [row for row in grades.values() if row["kind"] == "attack_timing"]
+    comparable = [row for row in timing if row["reference_second"] is not None]
+    matches = [row for row in comparable if row["reference_second"] == whole_second(row["submitted"])]
     return {
-        "base": {"run": base.name, "checkpoint": baseline, **totals(left), "trace": base_trace},
-        "candidate": {
-            "run": candidate.name,
-            "checkpoint": checkpoint,
-            **totals(right),
-            "trace": candidate_trace,
-        },
+        "questions": len(timing),
+        "timestamp_references": len(comparable),
+        "same_second": len(matches),
+        "same_second_graded_wrong": sum(not row["correct"] for row in matches),
+    }
+
+
+def changes(left, right):
+    return {
         "gained": sum(right[k]["correct"] and not left[k]["correct"] for k in left),
         "lost": sum(left[k]["correct"] and not right[k]["correct"] for k in left),
         "blank_to_correct": sum(right[k]["correct"] and blank(left[k]) for k in left),
         "correct_to_blank": sum(left[k]["correct"] and blank(right[k]) for k in left),
-        "questions": size,
+        "questions": len(left),
     }
 
 
-def paired_eval(win_base, win_candidate, splunk_base, splunk_candidate):
-    windows = compare(win_base, win_candidate, 48, "run1-win-dev")
-    splunk = compare(splunk_base, splunk_candidate, 45, "run1-splunk-dev")
-    for arm in ("base", "candidate"):
-        if windows[arm]["checkpoint"] != splunk[arm]["checkpoint"]:
+def paired_changes(left, right):
+    kinds = sorted({row["kind"] for row in left.values()})
+    groups = {kind: {kind} for kind in kinds}
+    if {"attack_entity", "attack_count"}.intersection(kinds):
+        groups["entity_count"] = {"attack_entity", "attack_count"}
+    breakdown = {}
+    for name, members in groups.items():
+        subset = {key: row for key, row in left.items() if row["kind"] in members}
+        breakdown[name] = changes(subset, right)
+    return {**changes(left, right), "by_kind": breakdown}
+
+
+def compare(base, candidate, size, suite, control=None):
+    folders = {"base": base, "candidate": candidate}
+    if control is not None:
+        folders["control"] = control
+    report, grades, protocols, questions, prompts = {}, {}, {}, {}, {}
+    for arm, folder in folders.items():
+        checkpoint, lines, request = protocol(folder)
+        protocols[arm] = lines, request
+        if not checkpoint.strip() or protocols[arm] != protocols["base"]:
+            raise ValueError("Evaluation protocols differ")
+        if f"Dataset practice/{suite}" not in lines or "Provider Modal H100" not in lines:
+            raise ValueError(f"Expected {suite} on Modal H100")
+        rows = load_grades(folder)
+        grades[arm] = rows
+        questions[arm] = {key: (row["kind"], row.get("reference_second")) for key, row in rows.items()}
+        if len(rows) != size or questions[arm] != questions["base"]:
+            raise ValueError("Incomplete or different questions")
+        trace, prompts[arm] = trace_metrics(folder, rows)
+        if prompts[arm] != prompts["base"]:
+            raise ValueError("System prompts differ")
+        report[arm] = {"run": folder.name, "checkpoint": checkpoint, **totals(rows), "trace": trace}
+    report.update(changes(grades["base"], grades["candidate"]))
+    if control is not None:
+        for arm in ("base", "control"):
+            report[f"vs_{arm}"] = paired_changes(grades[arm], grades["candidate"])
+        if suite == "run1-splunk-dev":
+            report["timing_diagnostic"] = {arm: timing_diagnostic(rows) for arm, rows in grades.items()}
+    return report
+
+
+def paired_eval(
+    win_base,
+    win_candidate,
+    splunk_base,
+    splunk_candidate,
+    *,
+    control_win=None,
+    control_splunk=None,
+    transfer_base=None,
+    transfer_control=None,
+    transfer_candidate=None,
+    transfer_size=None,
+):
+    if (control_win is None) != (control_splunk is None):
+        raise ValueError("Provide both control directories")
+    transfer = (transfer_base, transfer_control, transfer_candidate, transfer_size)
+    if any(value is not None for value in transfer) and (
+        control_win is None or None in transfer or transfer_size <= 0
+    ):
+        raise ValueError("Transfer needs both controls, three transfer runs and a positive transfer size")
+    windows = compare(win_base, win_candidate, 48, "run1-win-dev", control_win)
+    splunk = compare(splunk_base, splunk_candidate, 45, "run1-splunk-dev", control_splunk)
+    suites = {"windows": windows, "splunk": splunk}
+    if transfer_size is not None:
+        suites["transfer"] = compare(
+            transfer_base, transfer_candidate, transfer_size, "decision-transfer", transfer_control
+        )
+    arms = ("base", "candidate") if control_win is None else ("base", "candidate", "control")
+    for arm in arms:
+        if len({suite[arm]["checkpoint"] for suite in suites.values()}) != 1:
             raise ValueError(f"Mismatched {arm} checkpoint")
     config = yaml.safe_load(RECIPE.read_text())
     expected = f"{config['model_name_or_path']} {config['model_revision']}"
     if windows["base"]["checkpoint"] != expected or windows["candidate"]["checkpoint"] == expected:
         raise ValueError("Expected the pinned base and a different candidate")
+    if len({windows[arm]["checkpoint"] for arm in arms}) != len(arms):
+        raise ValueError("Control must be distinct from both base and candidate")
     repeat = all(
         suite["candidate"]["correct"] >= floor and suite["candidate"]["correct"] > suite["base"]["correct"]
         for suite, floor in ((windows, 14), (splunk, 19))
     )
-    return {"windows": windows, "splunk": splunk, "repeat": repeat}
+    return {**suites, "repeat": repeat}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("win_base", "win_candidate", "splunk_base", "splunk_candidate"):
         parser.add_argument(name, type=Path)
+    for name in ("control-win", "control-splunk", "transfer-base", "transfer-control", "transfer-candidate"):
+        parser.add_argument(f"--{name}", type=Path)
+    parser.add_argument("--transfer-size", type=int)
     json.dump(paired_eval(**vars(parser.parse_args())), sys.stdout, indent=2)
     sys.stdout.write("\n")

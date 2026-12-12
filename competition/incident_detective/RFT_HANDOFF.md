@@ -1,5 +1,7 @@
 # Complete-attempt experiments
 
+The [next experiment](rft/README.md) keeps the training budget fixed and selects Splunk decisions from five incidents. It adds timing questions and guided recoveries from searches that came back empty.
+
 Run 2 finished on the token-filtered rows as `rft-tok15k-01`. It scored 13/48 on Windows and 15/45 on Splunk against the same H100 base at 11/48 and 18/45. Individual length checks had removed most Windows submissions. Only four of 48 solved Windows questions still had a supervised final answer.
 
 The new selector checks the whole conversation. It requires a passing, precise grade for the same sample, case and question, continuous tool history and a single closing submission that matches the grader. It rejects truncated turns, missing reasoning, non-Splunk actions in Splunk cases, out-of-scope search evidence and any turn over 16,384 tokens after Halo renders it with the tools. It takes the shortest eligible attempt by turn count, breaking ties by sample tag. Each turn trains only its final assistant message.

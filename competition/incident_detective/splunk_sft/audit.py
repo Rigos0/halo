@@ -33,8 +33,7 @@ def load_rendering(config):
     return tokenizer, model, generation, encode
 
 
-def audit(config_path):
-    config = yaml.safe_load(config_path.read_text())
+def prepare_collation(config):
     tokenizer, model, generation, encode = load_rendering(config)
     collate = select_data_collator(
         tokenizer,
@@ -44,6 +43,12 @@ def audit(config_path):
         model_config=model,
         generation_config=generation,
     )
+    return tokenizer, encode, collate
+
+
+def audit(config_path):
+    config = yaml.safe_load(config_path.read_text())
+    tokenizer, encode, collate = prepare_collation(config)
     path = Path(config["dataset"])
     rows = load_dataset("json", data_files=str(path), split="train")
     lengths = []

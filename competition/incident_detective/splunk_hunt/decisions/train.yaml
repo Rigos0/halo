@@ -1,0 +1,314 @@
+northstar:
+- id: q01
+  rule: repeat_dns
+  author: Claude Sonnet 5.5
+  args:
+    domain: claims.healthcare.example
+  text: Looking at DNS requests, find the client IP that first asked for {domain}. When did that same client
+    last request this specific name? Answer in UTC as ISO 8601 ending in Z, with fractional seconds truncated.
+- id: q02
+  rule: top_dns_time
+  author: Gemini 4 Neon High
+  args:
+    domain: NSH-SAMBA-01.northstarhealth.lab
+  text: Counting across all DNS record rows, one client clearly leads in total DNS requests for {domain}. When
+    did that top-volume client first request that name? Give the UTC time in ISO 8601 format ending in Z, with
+    fractional seconds truncated.
+- id: q03
+  rule: first_client_tls
+  author: Gemini 4 Neon High
+  args:
+    uid: CDR1MmXMZaImWee0b
+  text: A suspicious Zeek connection was flagged under UID {uid}. Taking the client from that connection, when
+    does its earliest SSL log event appear anywhere in the capture? Format the UTC timestamp as ISO 8601 ending
+    in Z, with fractional seconds truncated.
+- id: q04
+  rule: largest_tls_time
+  author: Claude Sonnet 5.5
+  args:
+    domain: accounts.google.com
+  text: For SSL server name {domain}, correlate Zeek connections by UID and find the largest single server-to-client
+    byte count. When did that connection start? Take the earliest if tied. Answer in UTC ISO 8601 ending in
+    Z, truncating fractions.
+- id: q05
+  rule: top_dns_client
+  author: Claude Sonnet 5.5
+  args:
+    domain: NSH-FILE-01.northstarhealth.lab
+  text: Counting every DNS request attempt for {domain}, repeats included, which single client IP made the
+    most of them? We're after the one clear leader for that name.
+- id: q06
+  rule: largest_responder
+  author: Gemini 4 Neon High
+  args:
+    domain: sharepoint.com
+  text: To pin down which server infrastructure delivered the heaviest traffic for {domain}, correlate the
+    SSL sessions with Zeek connections by UID. What is the remote host IP for the unique SSL session with the
+    greatest response bytes?
+- id: q07
+  rule: first_host
+  author: Claude Sonnet 5.5
+  args:
+    domain: pypi.org
+  text: Which endpoint hostname owns the address behind the first TLS request for {domain}? Match the source
+    IP in outbound endpoint FLOW events to the Zeek originating address, and give the endpoint hostname exactly
+    as recorded.
+- id: q08
+  rule: client_dns_load
+  author: Gemini 4 Neon High
+  args:
+    domain: slack.com
+  text: Once you identify the client IP that first connected to TLS server name {domain}, how many total DNS
+    records across all queried names originated from that IP? Make sure to include duplicate queries in the
+    count.
+- id: q09
+  rule: client_destinations
+  author: Claude Sonnet 5.5
+  args:
+    uid: CjhzUuAch4cbgInpUW
+  text: Identify the client in the Zeek connection with UID {uid}. Over all times and all services in the connection
+    records, how many distinct responder IPs did that client contact? Include internal addresses.
+- id: q10
+  rule: file_diversity
+  author: Gemini 4 Neon High
+  args:
+    file: care-plan.docx
+  text: A teammate flagged suspicious SMB activity around a file with basename {file}. Taking the client IP
+    that first interacted with that basename, how many distinct values of the SMB file name field did this
+    client access? Include any directories in the name field and leave the separate path field out.
+- id: q11
+  rule: failed_identifiers
+  author: Codex GPT-6
+  args:
+    host: NSH-DC-01
+  text: Our identity team noticed failed sign-ins on {host}. How many different principals were involved in
+    failed endpoint login records with a known source IP? Ignore the dash placeholder.
+- id: q12
+  rule: first_failure
+  author: Codex GPT-6
+  args:
+    host: NSH-DC-01
+  text: On {host}, when did the first failed login with a recorded source address occur? Ignore missing addresses
+    and dashes. Use the UTC timestamp of the endpoint event, truncated to whole seconds and ending in Z.
+- id: q13
+  rule: failure_origin
+  author: Codex GPT-6
+  args:
+    host: NSH-DC-01
+  text: The failed login records on {host} with a non-placeholder source IP point back to a single machine.
+    Which endpoint hostname records outbound flows from that address?
+- id: q14
+  rule: failed_principal
+  author: Codex GPT-6
+  args:
+    host: NSH-DC-01
+  text: At the end of the sequence of failed logins on {host}, which principal appears in the final failure
+    with an actual source IP? Exclude local entries whose source is a dash. Return the logged principal.
+cedar:
+- id: q01
+  rule: first_tls
+  author: Claude Sonnet 5.5
+  args:
+    domain: mail.cedarvale.example
+  text: We're building a timeline around the TLS server name {domain}. Using Zeek SSL log timestamps across
+    both sensors, when was its first recorded handshake? Give UTC in ISO 8601 ending in Z, truncating any fractional
+    seconds.
+- id: q02
+  rule: last_smb
+  author: Gemini 4 Neon High
+  args:
+    file: Drives.xml
+  text: I need to verify when SMB activity involving the file with basename {file} wrapped up. Across any client
+    in the capture, what is the timestamp of its final logged SMB file operation? Report it in UTC as ISO 8601
+    ending in Z, truncating fractional seconds.
+- id: q03
+  rule: repeat_dns
+  author: Gemini 4 Neon High
+  args:
+    domain: payments.finance.example
+  text: Among the DNS requests in this case, one client IP was the first to ask for {domain}. When did that
+    same client IP make its last DNS request for that specific name? Express the answer in UTC ISO 8601 format
+    ending in Z, truncating fractional seconds.
+- id: q04
+  rule: first_client_tls
+  author: Claude Sonnet 5.5
+  args:
+    uid: CFVDCNzLg82E4AtkB3
+  text: Start with the Zeek connection with UID {uid} and identify its client. Across our entire capture, when
+    does that client's earliest SSL event occur? State it in UTC, ISO 8601 with Z, dropping fractional seconds
+    by truncation.
+- id: q05
+  rule: first_client
+  author: Claude Sonnet 5.5
+  args:
+    domain: graph.microsoft.com
+  text: A lead just came in concerning the TLS SNI {domain}, and I need to know where to begin. Which client
+    IP was the first one observed using that SNI in our capture?
+- id: q06
+  rule: top_dns_client
+  author: Gemini 4 Neon High
+  args:
+    domain: www.bing.com
+  text: The DNS review covers {domain}. Counting every DNS request attempt, including repeated lookups, which
+    single client IP accounts for the highest total volume for that name?
+- id: q07
+  rule: largest_sni
+  author: Claude Sonnet 5.5
+  args: {}
+  text: Among established SSL sessions with a server name, join the connection records by UID. Which TLS server
+    name is shared by the records tied for the largest number of response bytes?
+- id: q08
+  rule: followup_tls_count
+  author: Gemini 4 Neon High
+  args:
+    domain: outlook.office365.com
+  text: Find the client that first queried {domain} in DNS. After that first DNS record, how many SSL records
+    from this client used that exact server name? Count every row from both sensors, even when they observed
+    the same session.
+- id: q09
+  rule: flow_destinations
+  author: Claude Sonnet 5.5
+  args:
+    host: CVA-WS-05
+  text: Using only endpoint telemetry, how many distinct destination IPs appear in outbound FLOW events from
+    workstation {host}? Each address should count once, even when it was reached on multiple ports or protocols
+    or appears as several entries.
+- id: q10
+  rule: clients_by_uid
+  author: Gemini 4 Neon High
+  args:
+    uid: CSlofGYYrk699WPjAtK
+  text: Leadership wants to know whether the TLS destination seen in session UID {uid} was a one-off or hit
+    multiple machines. Taking the server name from that TLS session, how many distinct clients across the TLS
+    logs contacted that same server name, counted by client address?
+- id: q11
+  rule: web_client
+  author: Codex GPT-6
+  args:
+    domain: documents.harbor-invoices.example
+  text: A customer received a remittance notice pointing to {domain}. Which client IP contacted this host over
+    HTTP according to the office Zeek sensor? Exclude observations by the transit sensor.
+- id: q12
+  rule: web_last
+  author: Codex GPT-6
+  args:
+    domain: documents.harbor-invoices.example
+  text: At what UTC time did the office sensor last log an HTTP 200 response for {domain}? Use the HTTP record
+    timestamp in ISO 8601 and discard the fractional seconds.
+- id: q13
+  rule: web_paths
+  author: Codex GPT-6
+  args:
+    domain: documents.harbor-invoices.example
+  text: For {domain}, how many distinct request URIs returned HTTP 200 across the capture? Count a URI once
+    even if two sensors observed it or the browser retried.
+- id: q14
+  rule: web_dns
+  author: Codex GPT-6
+  args:
+    domain: documents.harbor-invoices.example
+  text: Find the client address associated with HTTP traffic to {domain} on the office sensor. Across the whole
+    capture, how many distinct DNS query names did that client look up?
+alderbrook:
+- id: q01
+  rule: last_smb
+  author: Claude Sonnet 5.5
+  args:
+    file: variance-report.xlsx
+  text: Across every client, when was the final logged SMB file operation on a file with basename {file}? Please
+    report the time in UTC, ISO 8601 with a trailing Z, and truncate fractional seconds.
+- id: q02
+  rule: top_dns_time
+  author: Claude Sonnet 5.5
+  args:
+    domain: res.cdn.office.net
+  text: One client generated more DNS requests for {domain} than any other, counting all DNS record rows. At
+    what time did that client first request the name? Use UTC ISO 8601 ending in Z, truncating fractional seconds.
+- id: q03
+  rule: largest_tls_time
+  author: Gemini 4 Neon High
+  args:
+    domain: settings-win.data.microsoft.com
+  text: Correlating SSL sessions for server name {domain} with Zeek connection records by UID, which connection
+    start time corresponds to the largest single server-to-client byte count (breaking any ties by the earliest)?
+    Return the UTC timestamp in ISO 8601 format ending in Z with fractional seconds truncated.
+- id: q04
+  rule: largest_responder
+  author: Claude Sonnet 5.5
+  args:
+    domain: outlook.office365.com
+  text: Among SSL sessions for {domain}, matched to their Zeek connections by UID, one received more response
+    bytes than all the others, with no tie. What is the remote host IP for that session?
+- id: q05
+  rule: first_host
+  author: Gemini 4 Neon High
+  args:
+    domain: upload.workspace-sync.example
+  text: Matching the outbound endpoint FLOW source IP to the Zeek origination address from the first TLS request
+    for {domain}, which endpoint hostname owns that IP? Provide the endpoint hostname exactly as logged.
+- id: q06
+  rule: client_dns_load
+  author: Claude Sonnet 5.5
+  args:
+    domain: payments.finance.example
+  text: Take the IP that first connected to the TLS name {domain}. How many DNS records did that address originate
+    in total, across all queried names and with duplicates included?
+- id: q07
+  rule: client_destinations
+  author: Gemini 4 Neon High
+  args:
+    uid: CkUVfjA10LSPmhStWIh
+  text: We are sizing up the full network footprint of the client from Zeek session UID {uid}. Across all services
+    and the entire capture window, how many distinct responder IPs did that client contact in Zeek connection
+    records? Include internal addresses.
+- id: q08
+  rule: file_diversity
+  author: Claude Sonnet 5.5
+  args:
+    file: settlement-summary.pdf
+  text: A teammate flagged a file called {file}. Find the IP that first interacted with that basename. Across
+    all SMB file operations by this IP, how many distinct name fields are there? Keep directories embedded
+    in the name and ignore the separate path field.
+- id: q09
+  rule: broad_client
+  author: Gemini 4 Neon High
+  args: {}
+  text: Which single source IP in the TLS logs exhibits the broadest destination diversity? Restricting to
+    established sessions and excluding any entries lacking a server name, identify the source IP that contacted
+    the most distinct server names.
+- id: q10
+  rule: clients_by_uid
+  author: Claude Sonnet 5.5
+  args:
+    uid: CQOtuBR8kGUvGyGFx1
+  text: Look up the server name recorded for the TLS session with UID {uid}. Counting by client address, how
+    many distinct clients in the TLS logs contacted that same server name?
+- id: q11
+  rule: upload_last_file
+  author: Codex GPT-6
+  args:
+    domain: upload.workspace-sync.example
+  text: An external upload was reported to {domain}. Find the origin IP of its first TLS session. Which full
+    file name did this client last read via SMB before the TLS event? Return the name field, including its
+    directory.
+- id: q12
+  rule: upload_file_count
+  author: Codex GPT-6
+  args:
+    domain: upload.workspace-sync.example
+  text: For the client that first contacted {domain} in the SSL logs, how many distinct names had it read over
+    SMB by then? Restrict to earlier FILE_READ operations. Count unique name fields.
+- id: q13
+  rule: first_tls
+  author: Codex GPT-6
+  args:
+    domain: upload.workspace-sync.example
+  text: When did the first TLS handshake to {domain} appear in the SSL log? Provide an ISO 8601 UTC value with
+    Z. Drop fractions of a second.
+- id: q14
+  rule: upload_client
+  author: Codex GPT-6
+  args:
+    domain: upload.workspace-sync.example
+  text: We have an alert about a file transfer to {domain}. Which IP originated all of the observed TLS sessions
+    with this server name? Return the Zeek client address.

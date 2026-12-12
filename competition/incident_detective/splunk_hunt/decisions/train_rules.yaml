@@ -1,0 +1,240 @@
+first_tls:
+  kind: time
+  sql: SELECT min(ts) FROM events WHERE kind='ssl' AND server_name=:domain
+  spl: index={index} sourcetype=zeek:ssl server_name="{domain}" | stats min(ts) as answer
+last_smb:
+  kind: time
+  sql: SELECT max(ts) FROM events WHERE kind='smb_files' AND (name=:file OR name LIKE '%\' || :file)
+  spl: >-
+    index={index} sourcetype=zeek:smb_files
+    | eval basename=mvindex(split(name,"\\"),-1)
+    | where basename="{file}" | stats max(ts) as answer
+repeat_dns:
+  kind: time
+  sql: >-
+    SELECT max(ts) FROM events WHERE kind='dns' AND query=:domain AND "id.orig_h"=(
+    SELECT "id.orig_h" FROM events WHERE kind='dns' AND query=:domain ORDER BY ts LIMIT 1)
+  spl: >-
+    index={index} sourcetype=zeek:dns query="{domain}"
+    | stats min(ts) AS start max(ts) AS answer BY id.orig_h | sort 0 start | head 1
+top_dns_time:
+  kind: time
+  sql: >-
+    WITH counts AS (SELECT count(*) n, min(ts) stamp FROM events WHERE kind='dns' AND query=:domain
+    GROUP BY "id.orig_h") SELECT stamp FROM counts WHERE n=(SELECT max(n) FROM counts)
+  spl: >-
+    index={index} sourcetype=zeek:dns query="{domain}" | stats count min(ts) AS answer BY id.orig_h
+    | sort 0 -count | head 1
+first_client_tls:
+  kind: time
+  sql: >-
+    SELECT min(ts) FROM events WHERE kind='ssl' AND "id.orig_h" IN
+    (SELECT "id.orig_h" FROM events WHERE kind='conn' AND uid=:uid)
+  spl: >-
+    index={index} (sourcetype=zeek:conn OR sourcetype=zeek:ssl)
+    | eval mark=if(uid="{uid}" AND sourcetype="zeek:conn",1,0) | eventstats max(mark) AS found BY id.orig_h
+    | where found=1 AND sourcetype="zeek:ssl" | stats min(ts) AS answer
+largest_tls_time:
+  kind: time
+  sql: >-
+    SELECT ts FROM events WHERE kind='conn' AND uid IN
+    (SELECT uid FROM events WHERE kind='ssl' AND server_name=:domain)
+    ORDER BY resp_bytes DESC,ts LIMIT 1
+  spl: >-
+    index={index} (sourcetype=zeek:conn OR (sourcetype=zeek:ssl server_name="{domain}"))
+    | eventstats values(server_name) AS sni BY uid | where isnotnull(sni) AND sourcetype="zeek:conn"
+    | sort 0 -resp_bytes ts | head 1 | rename ts AS answer
+first_client:
+  kind: entity
+  sql: SELECT "id.orig_h" FROM events WHERE kind='ssl' AND server_name=:domain ORDER BY ts LIMIT 1
+  spl: >-
+    index={index} sourcetype=zeek:ssl server_name="{domain}"
+    | sort 0 ts | head 1 | rename id.orig_h AS answer
+top_dns_client:
+  kind: entity
+  sql: >-
+    WITH counts AS (SELECT "id.orig_h" ip, count(*) n FROM events WHERE kind='dns' AND query=:domain
+    GROUP BY "id.orig_h") SELECT ip FROM counts WHERE n=(SELECT max(n) FROM counts)
+  spl: >-
+    index={index} sourcetype=zeek:dns query="{domain}" | stats count BY id.orig_h
+    | sort 0 -count | head 1 | rename id.orig_h AS answer
+largest_responder:
+  kind: entity
+  sql: >-
+    WITH matched AS (SELECT "id.resp_h" ip,resp_bytes n FROM events WHERE kind='conn' AND uid IN
+    (SELECT uid FROM events WHERE kind='ssl' AND server_name=:domain))
+    SELECT ip FROM matched WHERE n=(SELECT max(n) FROM matched)
+  spl: >-
+    index={index} (sourcetype=zeek:conn OR (sourcetype=zeek:ssl server_name="{domain}"))
+    | eventstats values(server_name) AS sni BY uid | where isnotnull(sni) AND sourcetype="zeek:conn"
+    | sort 0 -resp_bytes | head 1 | rename id.resp_h AS answer
+first_host:
+  kind: entity
+  sql: >-
+    SELECT DISTINCT hostname FROM events WHERE kind='ecar' AND object='FLOW' AND direction='OUTBOUND'
+    AND src_ip=(SELECT "id.orig_h" FROM events WHERE kind='ssl' AND server_name=:domain ORDER BY ts LIMIT 1)
+  spl: >-
+    index={index} sourcetype=endpoint:ecar object=FLOW direction=OUTBOUND
+    [search index={index} sourcetype=zeek:ssl server_name="{domain}" | sort 0 ts | head 1
+    | rename id.orig_h AS src_ip | fields src_ip] | stats values(hostname) AS answer
+client_dns_load:
+  kind: count
+  sql: >-
+    SELECT count(*) FROM events WHERE kind='dns' AND "id.orig_h"=(
+    SELECT "id.orig_h" FROM events WHERE kind='ssl' AND server_name=:domain ORDER BY ts LIMIT 1)
+  spl: >-
+    index={index} sourcetype=zeek:dns [search index={index} sourcetype=zeek:ssl server_name="{domain}"
+    | sort 0 ts | head 1 | fields id.orig_h] | stats count AS answer
+client_destinations:
+  kind: count
+  sql: >-
+    SELECT count(DISTINCT "id.resp_h") FROM events WHERE kind='conn' AND "id.orig_h" IN
+    (SELECT "id.orig_h" FROM events WHERE kind='conn' AND uid=:uid)
+  spl: >-
+    index={index} sourcetype=zeek:conn | eval hit=if(uid="{uid}",1,0) | eventstats max(hit) AS seen BY id.orig_h
+    | where seen=1 | stats dc(id.resp_h) AS answer
+largest_sni:
+  kind: entity
+  sql: >-
+    WITH pairs AS (SELECT s.server_name n,c.resp_bytes b FROM events c JOIN events s ON c.uid=s.uid
+    WHERE c.kind='conn' AND s.kind='ssl' AND s.established=1 AND s.server_name IS NOT NULL)
+    SELECT DISTINCT n FROM pairs WHERE b=(SELECT max(b) FROM pairs)
+  spl: >-
+    index={index} (sourcetype=zeek:conn OR (sourcetype=zeek:ssl established=true server_name=*))
+    | stats max(resp_bytes) AS bytes values(server_name) AS answer BY uid
+    | where isnotnull(answer) AND isnotnull(bytes) | sort 0 -bytes | head 1
+file_diversity:
+  kind: count
+  sql: >-
+    SELECT count(DISTINCT name) FROM events WHERE kind='smb_files' AND "id.orig_h"=(
+    SELECT "id.orig_h" FROM events WHERE kind='smb_files' AND (name=:file OR name LIKE '%\' || :file)
+    ORDER BY ts LIMIT 1)
+  spl: >-
+    index={index} sourcetype=zeek:smb_files [search index={index} sourcetype=zeek:smb_files
+    | eval basename=mvindex(split(name,"\\"),-1) | where basename="{file}"
+    | sort 0 ts | head 1 | fields id.orig_h] | stats dc(name) AS answer
+followup_tls_count:
+  kind: count
+  sql: >-
+    WITH first AS (SELECT ts,"id.orig_h" ip FROM events WHERE kind='dns' AND query=:domain ORDER BY ts LIMIT 1)
+    SELECT count(*) FROM events e JOIN first f ON e."id.orig_h"=f.ip
+    WHERE e.kind='ssl' AND e.server_name=:domain AND e.ts>f.ts
+  spl: >-
+    index={index} ((sourcetype=zeek:dns query="{domain}") OR (sourcetype=zeek:ssl server_name="{domain}"))
+    | eval lookup=if(sourcetype="zeek:dns",ts,null()) | eventstats min(lookup) AS start
+    | eval who=if(ts=start,'id.orig_h',null()) | eventstats values(who) AS client
+    | where 'id.orig_h'=client AND ts>start AND sourcetype="zeek:ssl" | stats count AS answer
+flow_destinations:
+  kind: count
+  sql: >-
+    SELECT count(DISTINCT dst_ip) FROM events WHERE kind='ecar' AND hostname=:host AND object='FLOW'
+    AND direction='OUTBOUND'
+  spl: >-
+    index={index} sourcetype=endpoint:ecar hostname="{host}" object=FLOW direction=OUTBOUND
+    | stats dc(dst_ip) AS answer
+broad_client:
+  kind: entity
+  sql: >-
+    WITH counts AS (SELECT "id.orig_h" ip,count(DISTINCT server_name) n FROM events
+    WHERE kind='ssl' AND established=1 AND server_name IS NOT NULL GROUP BY "id.orig_h")
+    SELECT ip FROM counts WHERE n=(SELECT max(n) FROM counts)
+  spl: >-
+    index={index} sourcetype=zeek:ssl established=true server_name=*
+    | stats dc(server_name) AS n BY id.orig_h | sort 0 -n | head 1 | rename id.orig_h AS answer
+clients_by_uid:
+  kind: count
+  sql: >-
+    SELECT count(DISTINCT "id.orig_h") FROM events WHERE kind='ssl' AND server_name IN
+    (SELECT server_name FROM events WHERE kind='ssl' AND uid=:uid)
+  spl: >-
+    index={index} sourcetype=zeek:ssl | eval hit=if(uid="{uid}",1,0)
+    | eventstats max(hit) AS seen BY server_name | where seen=1 | stats dc(id.orig_h) AS answer
+failed_identifiers:
+  kind: count
+  sql: >-
+    SELECT count(DISTINCT principal) FROM events WHERE kind='ecar' AND hostname=:host AND object='USER_SESSION'
+    AND action='LOGIN' AND outcome='failure' AND src_ip!='-'
+  spl: >-
+    index={index} sourcetype=endpoint:ecar hostname="{host}" object=USER_SESSION action=LOGIN outcome=failure src_ip!="-"
+    | stats dc(principal) AS answer
+first_failure:
+  kind: time
+  sql: >-
+    SELECT min(ts) FROM events WHERE kind='ecar' AND object='USER_SESSION' AND hostname=:host
+    AND action='LOGIN' AND outcome='failure' AND src_ip!='-'
+  spl: >-
+    index={index} sourcetype=endpoint:ecar hostname="{host}" object=USER_SESSION action=LOGIN outcome=failure src_ip!="-"
+    | stats min(ts) AS answer
+failure_origin:
+  kind: entity
+  sql: >-
+    SELECT DISTINCT hostname FROM events WHERE kind='ecar' AND object='FLOW' AND direction='OUTBOUND'
+    AND src_ip IN (SELECT src_ip FROM events WHERE kind='ecar' AND hostname=:host AND object='USER_SESSION'
+    AND action='LOGIN' AND outcome='failure' AND src_ip!='-')
+  spl: >-
+    index={index} sourcetype=endpoint:ecar object=FLOW direction=OUTBOUND
+    [search index={index} sourcetype=endpoint:ecar object=USER_SESSION hostname="{host}"
+    action=LOGIN outcome=failure src_ip!="-" | dedup src_ip | fields src_ip]
+    | stats values(hostname) AS answer
+failed_principal:
+  kind: entity
+  sql: >-
+    SELECT principal FROM events WHERE kind='ecar' AND hostname=:host AND object='USER_SESSION'
+    AND action='LOGIN' AND outcome='failure' AND src_ip!='-' ORDER BY ts DESC LIMIT 1
+  spl: >-
+    index={index} sourcetype=endpoint:ecar hostname="{host}" object=USER_SESSION action=LOGIN outcome=failure src_ip!="-"
+    | sort 0 -ts | head 1 | rename principal AS answer
+web_client:
+  kind: entity
+  sql: SELECT DISTINCT "id.orig_h" FROM events WHERE kind='http' AND host_header=:domain AND sensor LIKE '%office%'
+  spl: >-
+    index={index} sourcetype=zeek:http sensor="*office*"
+    | where host_header="{domain}" | stats values(id.orig_h) AS answer
+web_last:
+  kind: time
+  sql: >-
+    SELECT max(ts) FROM events WHERE kind='http' AND host_header=:domain AND status_code=200 AND sensor LIKE '%office%'
+  spl: >-
+    index={index} sourcetype=zeek:http sensor="*office*" host_header="{domain}" status_code=200
+    | stats max(ts) AS answer
+web_paths:
+  kind: count
+  sql: SELECT count(DISTINCT uri) FROM events WHERE kind='http' AND host_header=:domain AND status_code=200
+  spl: >-
+    index={index} sourcetype=zeek:http host_header="{domain}" status_code=200
+    | stats dc(uri) AS answer
+web_dns:
+  kind: count
+  sql: >-
+    SELECT count(DISTINCT query) FROM events WHERE kind='dns' AND "id.orig_h" IN
+    (SELECT "id.orig_h" FROM events WHERE kind='http' AND host_header=:domain AND sensor LIKE '%office%')
+  spl: >-
+    index={index} sourcetype=zeek:dns [search index={index} sourcetype=zeek:http sensor="*office*"
+    host_header="{domain}" | dedup id.orig_h | fields id.orig_h] | stats dc(query) AS answer
+upload_last_file:
+  kind: entity
+  sql: >-
+    WITH first AS (SELECT ts stamp,"id.orig_h" ip FROM events WHERE kind='ssl' AND server_name=:domain
+    ORDER BY ts LIMIT 1) SELECT name FROM events e JOIN first f ON e."id.orig_h"=f.ip
+    WHERE kind='smb_files' AND action='SMB::FILE_READ' AND ts<stamp ORDER BY ts DESC LIMIT 1
+  spl: >-
+    index={index} ((sourcetype=zeek:ssl server_name="{domain}") OR (sourcetype=zeek:smb_files action="SMB::FILE_READ"))
+    | eval handshake=if(sourcetype="zeek:ssl",ts,null()) | eventstats min(handshake) AS first
+    | eval who=if(ts=first,'id.orig_h',null()) | eventstats values(who) AS client
+    | where ts<first AND 'id.orig_h'=client | sort 0 -ts | head 1 | rename name AS answer
+upload_file_count:
+  kind: count
+  sql: >-
+    WITH first AS (SELECT ts stamp,"id.orig_h" ip FROM events WHERE kind='ssl' AND server_name=:domain
+    ORDER BY ts LIMIT 1) SELECT count(DISTINCT name) FROM events e JOIN first f ON e."id.orig_h"=f.ip
+    WHERE kind='smb_files' AND action='SMB::FILE_READ' AND ts<stamp
+  spl: >-
+    index={index} ((sourcetype=zeek:ssl server_name="{domain}") OR (sourcetype=zeek:smb_files action="SMB::FILE_READ"))
+    | eval handshake=if(sourcetype="zeek:ssl",ts,null()) | eventstats min(handshake) AS first
+    | eval who=if(ts=first,'id.orig_h',null()) | eventstats values(who) AS client
+    | where ts<first AND 'id.orig_h'=client | stats dc(name) AS answer
+upload_client:
+  kind: entity
+  sql: SELECT DISTINCT "id.orig_h" FROM events WHERE kind='ssl' AND server_name=:domain
+  spl: >-
+    index={index} sourcetype=zeek:ssl server_name="{domain}" | stats values(id.orig_h) AS answer

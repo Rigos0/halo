@@ -1,0 +1,32 @@
+{
+  "checkpoint": "/artifacts/rm-decision-01/merged",
+  "base_revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+  "tensor_count": 6243,
+  "nonzero_lora_tensors": 116,
+  "audit": {
+    "rows": 137,
+    "calls": 137,
+    "tokens": 1072546,
+    "assistant_tokens": 32867,
+    "assistant_tokens_by_source": {
+      "rft": 27494,
+      "guided_replay": 5373
+    },
+    "submissions_by_source": {
+      "guided_replay": 16,
+      "rft": 21
+    },
+    "longest": 15643,
+    "dataset_sha256": "93392e000c903a05e1feffbeb47f33ad52f632fc2fc3ce72f89ee20f86a57c85"
+  },
+  "steps": 18,
+  "logged_losses": [
+    1.5138094425201416,
+    0.6624702215194702,
+    0.7860252857208252,
+    0.6760868072509766
+  ],
+  "train_loss": 0.8239,
+  "train_runtime_s": 455.7,
+  "training_log": "/artifacts/rm-decision-01/training.log"
+}

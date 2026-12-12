@@ -1,0 +1,130 @@
+{
+  "training": {
+    "verified_questions": 42,
+    "organizations": 3,
+    "events": 77827,
+    "sources": 28,
+    "archive_sha256": "39a7956472cd7db8b172f8ee1014cb8d1ee960a7b5141ce0778b6f548b45259f",
+    "splunk_image": "splunk/splunk@sha256:46ac8d5e1fb6c15fa3abb2cf61d6571dce7d2f720574bd7ab85cb5c2fe0ecab2"
+  },
+  "transfer": {
+    "verified_questions": 15,
+    "organizations": 1,
+    "events": 102007,
+    "sources": 7,
+    "archive_sha256": "e33c0eedc17f2a073f968546881d9c4b00b0509e2c5869c749df56f6f64c51eb",
+    "splunk_image": "splunk/splunk@sha256:46ac8d5e1fb6c15fa3abb2cf61d6571dce7d2f720574bd7ab85cb5c2fe0ecab2"
+  },
+  "sampling": {
+    "temperature": 0.7,
+    "checkpoint": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16@a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+    "captured_requests": 1528,
+    "harness": "42492585352c91c528fed11d6b99a0b3e963ed29",
+    "server": "vllm/vllm-openai@sha256:c2f3b1b964e47809b722b5e75b61b1e7b39a50f70388cf2bf2418f16a9f31da2",
+    "samples": 2,
+    "passes": [
+      {
+        "correct": 31,
+        "blank": 7,
+        "precise": 31,
+        "total": 42
+      },
+      {
+        "correct": 32,
+        "blank": 3,
+        "precise": 32,
+        "total": 42
+      }
+    ]
+  },
+  "student_filter": {
+    "passing": 63,
+    "dropped": {
+      "out of scope observation": 47,
+      "over token limit": 3
+    },
+    "eligible": 13,
+    "questions": 8,
+    "by_kind": {
+      "attack_entity": 7,
+      "attack_count": 3,
+      "attack_timing": 3
+    }
+  },
+  "historical_filter": {
+    "grader_passes": 84,
+    "approved_conversations": 52,
+    "unique_questions": 30,
+    "questions_by_kind": {
+      "attack_entity": 10,
+      "attack_timing": 1,
+      "attack_count": 7,
+      "background": 12
+    },
+    "eligible_targets": 174,
+    "rejected_conversations": 32,
+    "empty_listing_histories": 14
+  },
+  "overlap": [
+    {
+      "part": "all",
+      "suite": "dev",
+      "rows": 93,
+      "common_ids": 0,
+      "prompt_only": 3,
+      "context_jaccard_max": 0.4878048780487805,
+      "above_0.8": 0,
+      "identical": 0
+    },
+    {
+      "part": "all",
+      "suite": "transfer",
+      "rows": 15,
+      "common_ids": 0,
+      "prompt_only": 0,
+      "context_jaccard_max": 0.3088235294117647,
+      "above_0.8": 0,
+      "identical": 0
+    },
+    {
+      "part": "all",
+      "suite": "exam",
+      "rows": 326,
+      "common_ids": 0,
+      "prompt_only": 0,
+      "context_jaccard_max": 0.019736842105263157,
+      "above_0.8": 0,
+      "identical": 0
+    },
+    {
+      "part": "new",
+      "suite": "dev",
+      "rows": 93,
+      "common_ids": 0,
+      "prompt_only": 0,
+      "context_jaccard_max": 0.0,
+      "above_0.8": 0,
+      "identical": 0
+    },
+    {
+      "part": "new",
+      "suite": "transfer",
+      "rows": 15,
+      "common_ids": 0,
+      "prompt_only": 0,
+      "context_jaccard_max": 0.3088235294117647,
+      "above_0.8": 0,
+      "identical": 0
+    },
+    {
+      "part": "new",
+      "suite": "exam",
+      "rows": 326,
+      "common_ids": 0,
+      "prompt_only": 0,
+      "context_jaccard_max": 0.0,
+      "above_0.8": 0,
+      "identical": 0
+    }
+  ]
+}

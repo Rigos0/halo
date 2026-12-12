@@ -1,0 +1,140 @@
+{
+  "control": {
+    "rows": 137,
+    "tokens": 1060740,
+    "labels": 32870,
+    "longest": 15643,
+    "questions": 26,
+    "questions_by_kind": {
+      "event_id": 3,
+      "attack_count": 5,
+      "background": 11,
+      "chain_entity": 1,
+      "attack_entity": 6
+    },
+    "labels_by_call": {
+      "bash_exec": 13933,
+      "splunk_query": 7283,
+      "submit": 7275,
+      "splunk_search": 4379
+    },
+    "labels_by_source": {
+      "rft": 32870
+    },
+    "labels_by_case": {
+      "hunt-tra-101-0012": 1879,
+      "cloud-data-exfil": 10926,
+      "paws-yarn-ball": 6303,
+      "chain-tra-101-0002": 5383,
+      "hunt-tra-101-0007": 4869,
+      "hunt-tra-101-0014": 3510
+    }
+  },
+  "control_splunk": {
+    "rows": 92,
+    "tokens": 699235,
+    "labels": 17229,
+    "longest": 15199,
+    "questions": 22,
+    "questions_by_kind": {
+      "attack_count": 5,
+      "background": 11,
+      "attack_entity": 6
+    },
+    "labels_by_call": {
+      "splunk_query": 7283,
+      "splunk_search": 4379,
+      "submit": 5567
+    },
+    "labels_by_source": {
+      "rft": 17229
+    },
+    "labels_by_case": {
+      "cloud-data-exfil": 10926,
+      "paws-yarn-ball": 6303
+    }
+  },
+  "candidate": {
+    "rows": 137,
+    "tokens": 1072546,
+    "labels": 32867,
+    "longest": 15643,
+    "questions": 37,
+    "questions_by_kind": {
+      "event_id": 3,
+      "attack_entity": 14,
+      "chain_entity": 1,
+      "attack_timing": 9,
+      "attack_count": 8,
+      "background": 2
+    },
+    "labels_by_call": {
+      "bash_exec": 13933,
+      "splunk_query": 8841,
+      "submit": 8386,
+      "splunk_search": 1707
+    },
+    "labels_by_source": {
+      "rft": 27494,
+      "guided_replay": 5373
+    },
+    "labels_by_case": {
+      "hunt-tra-101-0012": 1879,
+      "northstar": 3750,
+      "alderbrook": 2052,
+      "chain-tra-101-0002": 5383,
+      "hunt-tra-101-0007": 4869,
+      "cedar": 4321,
+      "cloud-data-exfil": 5313,
+      "paws-yarn-ball": 1790,
+      "hunt-tra-101-0014": 3510
+    }
+  },
+  "candidate_splunk": {
+    "rows": 92,
+    "tokens": 711041,
+    "labels": 17226,
+    "longest": 15538,
+    "questions": 33,
+    "questions_by_kind": {
+      "attack_timing": 9,
+      "attack_entity": 14,
+      "attack_count": 8,
+      "background": 2
+    },
+    "labels_by_call": {
+      "splunk_query": 8841,
+      "submit": 6678,
+      "splunk_search": 1707
+    },
+    "labels_by_source": {
+      "guided_replay": 5373,
+      "rft": 11853
+    },
+    "labels_by_case": {
+      "alderbrook": 2052,
+      "cedar": 4321,
+      "cloud-data-exfil": 5313,
+      "northstar": 3750,
+      "paws-yarn-ball": 1790
+    }
+  },
+  "control_sha256": "e0a33ad47c388478693bc5b9dc4f93a217c3657eb7049d7e34a3cb9a049f15d6",
+  "recipe_sha256": "8b5305711367ac009160293d0851d4ebddce626c12f8689844958af5ccde79ce",
+  "dataset_sha256": "93392e000c903a05e1feffbeb47f33ad52f632fc2fc3ce72f89ee20f86a57c85",
+  "recoveries": 18,
+  "unchanged_windows_rows": 45,
+  "supervised_first_steps": 5,
+  "guidance_contexts": {
+    "empty_directory": 3,
+    "observation": 3,
+    "miss": 10
+  },
+  "questions_by_source": {
+    "guided": 16,
+    "fresh_student": 5,
+    "historical_student": 12
+  },
+  "planned_before_sampling_sha256": "f1fa6e5debbd62b62772b580869dc12ad53f1e4e0b5a428675b52c05921be94d",
+  "selection_record_sha256": "d06bc47bcac1e4a704f7837c2a48cd7b39c98595cdc95d154d5ed0a47d6d6226"
+}

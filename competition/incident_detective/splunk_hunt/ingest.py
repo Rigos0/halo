@@ -136,6 +136,20 @@ def render_indexes_conf(indexes: tuple[str, ...] = INDEX_NAMES) -> str:
     return "\n".join(blocks)
 
 
+def render_epoch_json_stanza(sourcetype: str) -> str:
+    return "\n".join(
+        [
+            f"[{sourcetype}]",
+            "INDEXED_EXTRACTIONS = json",
+            "KV_MODE = none",
+            "SHOULD_LINEMERGE = false",
+            "TRUNCATE = 0",
+            "TIMESTAMP_FIELDS = ts",
+            "TZ = UTC",
+        ]
+    )
+
+
 def render_props_conf() -> str:
     """Render local/props.conf for all EchoLake and PANW sourcetypes."""
     sections = [
@@ -166,39 +180,9 @@ def render_props_conf() -> str:
                 "REPORT-squid = squid_access_kv",
             ]
         ),
-        "\n".join(
-            [
-                "[zeek:conn]",
-                "INDEXED_EXTRACTIONS = json",
-                "KV_MODE = none",
-                "SHOULD_LINEMERGE = false",
-                "TRUNCATE = 0",
-                "TIMESTAMP_FIELDS = ts",
-                "TZ = UTC",
-            ]
-        ),
-        "\n".join(
-            [
-                "[zeek:dns]",
-                "INDEXED_EXTRACTIONS = json",
-                "KV_MODE = none",
-                "SHOULD_LINEMERGE = false",
-                "TRUNCATE = 0",
-                "TIMESTAMP_FIELDS = ts",
-                "TZ = UTC",
-            ]
-        ),
-        "\n".join(
-            [
-                "[zeek:http]",
-                "INDEXED_EXTRACTIONS = json",
-                "KV_MODE = none",
-                "SHOULD_LINEMERGE = false",
-                "TRUNCATE = 0",
-                "TIMESTAMP_FIELDS = ts",
-                "TZ = UTC",
-            ]
-        ),
+        render_epoch_json_stanza("zeek:conn"),
+        render_epoch_json_stanza("zeek:dns"),
+        render_epoch_json_stanza("zeek:http"),
         "\n".join(
             [
                 "[aws:cloudtrail]",

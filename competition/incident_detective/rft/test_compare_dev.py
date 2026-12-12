@@ -6,10 +6,10 @@ import pytest
 BASE = "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 a9904d24bcc1d289a1950fa9d2b978c47cf903b9"
 
 
-def save_run(folder, size, correct, checkpoint):
+def save_run(folder, size, correct, checkpoint, suite=None):
     traces = folder / "trajectories/jsonl"
     traces.mkdir(parents=True)
-    suite = "run1-win-dev" if size == 48 else "run1-splunk-dev"
+    suite = suite or ("run1-win-dev" if size == 48 else "run1-splunk-dev")
     (folder / "protocol.txt").write_text(f"Dataset practice/{suite}\nProvider Modal H100\nCheckpoint {checkpoint}\n")
     (folder / "run_request.json").write_text(json.dumps({"main_phase_list": "a", "splunk_phase_list": "b"}))
     grades, answers = [], {}
@@ -23,7 +23,7 @@ def save_run(folder, size, correct, checkpoint):
                 "case": "case",
                 "question": q,
                 "submitted": answer,
-                "kind": "count",
+                "kind": ("attack_entity", "attack_count", "attack_timing", "background")[index % 4],
                 "correct": index < correct,
                 "precise": index < correct,
             }
@@ -95,3 +95,82 @@ def test_different_protocol_incomplete_or_duplicate_grades_fail(tmp_path):
     (trained / "protocol.txt").write_text("Dataset 45\nCheckpoint trained\n")
     with pytest.raises(ValueError, match="protocols differ"):
         compare_dev.compare(base, trained, 48, "run1-win-dev")
+
+
+@pytest.fixture
+def runs(tmp_path):
+    return {
+        "win_base": save_run(tmp_path / "win-base", 48, 11, BASE),
+        "win_candidate": save_run(tmp_path / "win-candidate", 48, 14, "new"),
+        "splunk_base": save_run(tmp_path / "splunk-base", 45, 18, BASE),
+        "splunk_candidate": save_run(tmp_path / "splunk-candidate", 45, 19, "new"),
+        "control_win": save_run(tmp_path / "win-control", 48, 20, "control"),
+        "control_splunk": save_run(tmp_path / "splunk-control", 45, 16, "control"),
+        "transfer_base": save_run(tmp_path / "transfer-base", 4, 2, BASE, "decision-transfer"),
+        "transfer_candidate": save_run(tmp_path / "transfer-candidate", 4, 1, "new", "decision-transfer"),
+        "transfer_control": save_run(tmp_path / "transfer-control", 4, 3, "control", "decision-transfer"),
+        "transfer_size": 4,
+    }
+
+
+def test_three_way_report_keeps_legacy_gate_and_separates_kinds(runs):
+    report = compare_dev.paired_eval(**runs)
+    assert report["repeat"]
+    assert report["windows"]["vs_control"]["lost"] == 6
+    assert report["windows"]["control"]["precise"] == 20
+    assert report["windows"]["control"]["trace"]["questions_with_loop"] == 1
+    splunk = report["splunk"]
+    assert splunk["vs_base"]["gained"] == splunk["gained"] == 1
+    assert splunk["vs_base"]["by_kind"]["entity_count"]["gained"] == 0
+    kinds = splunk["vs_control"]["by_kind"]
+    assert kinds["entity_count"]["gained"] == 2
+    assert kinds["attack_timing"]["gained"] == 1
+    assert kinds["background"]["gained"] == 0
+    assert report["transfer"]["vs_control"]["lost"] == 2
+    assert report["transfer"]["vs_base"]["lost"] == 1
+    assert "timing_diagnostic" not in report["transfer"]
+
+
+def test_optional_arms_require_complete_distinct_matched_runs(runs):
+    with pytest.raises(ValueError, match="both control directories"):
+        compare_dev.paired_eval(**(runs | {"control_win": None}))
+    with pytest.raises(ValueError, match="Transfer needs"):
+        compare_dev.paired_eval(**(runs | {"transfer_candidate": None}))
+    with pytest.raises(ValueError, match="Incomplete"):
+        compare_dev.paired_eval(**(runs | {"transfer_size": 5}))
+    with pytest.raises(ValueError, match="Mismatched control"):
+        compare_dev.paired_eval(**(runs | {"transfer_control": runs["transfer_base"]}))
+    same = {
+        "control_win": runs["win_candidate"],
+        "control_splunk": runs["splunk_candidate"],
+        "transfer_control": runs["transfer_candidate"],
+    }
+    with pytest.raises(ValueError, match="distinct"):
+        compare_dev.paired_eval(**(runs | same))
+    trace = runs["transfer_control"] / "trajectories/jsonl/case.jsonl"
+    trace.write_text(trace.read_text().replace("fixed prompt", "different prompt", 1))
+    with pytest.raises(ValueError, match="System prompts differ"):
+        compare_dev.paired_eval(**runs)
+
+
+def test_timestamp_diagnostic_requires_explicit_zone_and_never_rescores(runs):
+    for arm in ("control_splunk", "splunk_base", "splunk_candidate"):
+        results = runs[arm] / "results.jsonl"
+        grades = runs[arm] / "grades.jsonl"
+        record = json.loads(results.read_text())
+        rows = [json.loads(line) for line in grades.read_text().splitlines()]
+        for index, value in ((22, "2024-01-02T03:04:05.321Z"), (26, "2024-01-02 03:04:05")):
+            rows[index]["submitted"] = value
+            record["graded_per_item"][str(index)].update(submitted=value, expected="2024-01-02T03:04:05Z")
+        results.write_text(json.dumps(record))
+        grades.write_text("\n".join(map(json.dumps, rows)))
+    report = compare_dev.paired_eval(**runs)
+    splunk = report["splunk"]
+    assert splunk["candidate"]["correct"] == 19
+    assert splunk["timing_diagnostic"]["candidate"] == {
+        "questions": 11,
+        "timestamp_references": 2,
+        "same_second": 1,
+        "same_second_graded_wrong": 1,
+    }
+    assert "2024-01-02" not in json.dumps(report)

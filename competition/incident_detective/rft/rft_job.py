@@ -26,6 +26,7 @@ for folder in (HERE, HERE.parent, HERE.parent / "windows_hunt", HERE.parent / "s
 
 modal_eval = importlib.import_module("modal_eval")
 modal_job = importlib.import_module("modal_job")
+investigation = importlib.import_module("investigation")
 
 ENVIRONMENT = "halo-competition"
 TRAIN_SETS = ("run1-win-train", "run1-splunk-train")
@@ -42,14 +43,14 @@ state = modal.Volume.from_name(modal_eval.VOLUME, version=2)
 orchestrator_image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install("pyyaml==6.0.2", "python-dotenv==1.2.1")
-    .add_local_python_source("modal_eval", "modal_job")
+    .add_local_python_source("modal_eval", "modal_job", "investigation")
     .add_local_file(HERE.parent / "worker.sh", str(CODE / "worker.sh"))
     .add_local_file(HERE / "capture_proxy.py", str(CODE / "capture_proxy.py"))
     .add_local_dir(HERE.parent / "windows_hunt", str(CODE / "windows_hunt"), ignore=["test_*.py", "__pycache__"])
 )
 
 selection_image = (
-    modal_job.image.add_local_python_source("modal_eval", "modal_job")
+    modal_job.image.add_local_python_source("modal_eval", "modal_job", "investigation")
     .add_local_file(HERE / "rebuild.py", "/opt/pilot/rebuild.py")
     .add_local_file(HERE / "rows.py", "/opt/pilot/rows.py")
     .add_local_file(HERE.parent / "windows_hunt" / "replay_server.py", "/opt/pilot/replay_server.py")
@@ -81,7 +82,8 @@ def harness_image():
 class Server:
     """One H100 running vLLM behind the capture proxy, with a token per harness run."""
 
-    def __init__(self, sandbox_app, run_id, checkpoint, tags, temperature):
+    def __init__(self, sandbox_app, run_id, checkpoint, tags, temperature, *, lifetime=86400, capture=True):
+        self.lifetime = lifetime
         self.tokens = {tag: secrets.token_urlsafe(24) for tag in tags}
         upstream_key = secrets.token_urlsafe(32)
         served, revision, is_local, command = modal_eval.resolve_vllm_target(checkpoint)
@@ -94,6 +96,8 @@ class Server:
         env = {"HF_HOME": "/weights", "PROXY_TAGS": json.dumps({token: tag for tag, token in self.tokens.items()})}
         if temperature is not None:
             env["SAMPLE_TEMPERATURE"] = str(temperature)
+        if not capture:
+            env["CAPTURE_LOG"] = "/dev/null"
         self.sandbox = modal.Sandbox.create(
             "bash",
             "-c",
@@ -107,13 +111,20 @@ class Server:
             volumes=volumes,
             encrypted_ports=[8000],
             secrets=[modal.Secret.from_dict({"VLLM_API_KEY": upstream_key})],
-            timeout=86400,
+            timeout=lifetime,
             idle_timeout=SERVER_IDLE_SECONDS,
         )
-        self.sandbox.set_tags({"run_id": run_id})
         self.label = served if not revision else f"{served}@{revision}"
         self.served, self.revision = served, revision or "local"
         say(f"H100 {self.sandbox.object_id} serving {self.label}")
+        try:
+            self.sandbox.set_tags({"run_id": run_id})
+            self._wait_until_ready()
+        except BaseException:
+            self.stop()
+            raise
+
+    def _wait_until_ready(self):
         probe = self.sandbox.exec(
             "curl",
             "-fsS",
@@ -123,7 +134,7 @@ class Server:
             "--retry-delay",
             "5",
             "http://localhost:8000/health",
-            timeout=1800,
+            timeout=min(1800, self.lifetime - 120),
         )
         if probe.wait():
             tail = self.sandbox.exec("tail", "-50", "/tmp/vllm.log")
@@ -141,21 +152,26 @@ class Server:
         self.sandbox.terminate()
 
 
-def run_harness(sandbox_app, run_id, server, tag, practice_set, results):
-    splunk = practice_set.split("--")[-1] in SPLUNK_SETS
+def run_harness(sandbox_app, run_id, server, tag, practice_set, results, scope=None):
+    splunk = scope is not None or practice_set.split("--")[-1] in SPLUNK_SETS
+    volumes = {"/state": state, "/practice": practice}
+    if scope is not None:
+        volumes = {
+            "/state/images": state.with_mount_options(sub_path="/images", read_only=True),
+            "/practice": practice.with_mount_options(sub_path=f"/{scope}"),
+        }
     sandbox = modal.Sandbox.create(
         "dockerd",
         app=sandbox_app,
         runtime="vm",
         image=harness_image(),
-        volumes={"/state": state, "/practice": practice},
+        volumes=volumes,
         cpu=16 if splunk else 8,
         memory=65536 if splunk else 32768,
-        timeout=86400,
+        timeout=server.lifetime,
         idle_timeout=HARNESS_IDLE_SECONDS,
         readiness_probe=modal.Probe.with_exec("docker", "info", interval_ms=1000),
     )
-    sandbox.set_tags({"run_id": run_id})
     say(f"{tag}: harness {sandbox.object_id} on {practice_set}")
     env = {
         "PRACTICE_SET": practice_set,
@@ -168,6 +184,7 @@ def run_harness(sandbox_app, run_id, server, tag, practice_set, results):
         env["SPLUNK_PRACTICE"] = "1"
     tail = []
     try:
+        sandbox.set_tags({"run_id": run_id})
         sandbox.wait_until_ready(timeout=300)
         process = sandbox.exec(
             "bash",
@@ -180,11 +197,12 @@ def run_harness(sandbox_app, run_id, server, tag, practice_set, results):
             secrets=[modal.Secret.from_dict({"OPENAI_API_KEY": server.tokens[tag]})],
             stderr=modal.stream_type.StreamType.STDOUT,
             bufsize=1,
-            timeout=86000,
+            timeout=server.lifetime - 400,
         )
         run_dir = None
         for line in process.stdout:
-            tail = (tail + [line])[-40:]
+            if scope is None:
+                tail = (tail + [line])[-40:]
             if line.startswith("Run files: "):
                 run_dir = line.removeprefix("Run files: ").strip()
             if line.startswith("all: "):
@@ -196,13 +214,13 @@ def run_harness(sandbox_app, run_id, server, tag, practice_set, results):
         results[tag] = {"set": practice_set, "run_dir": None, "exit": -1, "tail": "".join(tail)[-3000:] + repr(error)}
         say(f"{tag}: failed {error!r}")
     finally:
-        sandbox.terminate()
+        sandbox.terminate(wait=scope is not None)
 
 
-def run_all(sandbox_app, run_id, server, jobs):
+def run_all(sandbox_app, run_id, server, jobs, scope=None):
     results = {}
     threads = [
-        threading.Thread(target=run_harness, args=(sandbox_app, run_id, server, tag, name, results))
+        threading.Thread(target=run_harness, args=(sandbox_app, run_id, server, tag, name, results, scope))
         for tag, name in jobs
     ]
     for thread in threads:
@@ -234,6 +252,114 @@ def score(grades):
         "total": len(grades),
         "blank": sum(grade.get("submitted") in (None, "") for grade in grades),
     }
+
+
+@app.function(
+    image=orchestrator_image,
+    volumes={"/practice": practice, "/artifacts": modal_job.artifacts},
+    timeout=4200,
+    cpu=2,
+    memory=8192,
+    retries=0,
+)
+def run_investigation(run_id: str, scope: str, suite: str, samples: int, checkpoint: str):
+    investigation.validate_request(run_id, scope, suite, samples, checkpoint)
+    train = suite == investigation.TRAIN
+    lifetime = 3600 if train else 1800
+    sandbox_app = modal.App.lookup(SANDBOX_APP, environment_name=ENVIRONMENT, create_if_missing=True)
+    modal_job.artifacts.reload()
+    dest = modal_job.mount / run_id
+    path = dest / "rft_summary.json"
+    call_id = modal.current_function_call_id()
+    summary = {
+        "run_id": run_id,
+        "call_id": call_id,
+        "scope": scope,
+        "suite": suite,
+        "samples": samples,
+        "temperature": 0.7 if train else 0.0,
+        "lifetime_seconds": lifetime,
+        "harness": modal_eval.CISCO,
+        "server": modal_eval.SERVER,
+        "stage": "validating",
+    }
+    try:
+        dest.mkdir(exist_ok=False)
+    except FileExistsError:
+        if path.is_file() and json.loads(path.read_text()).get("call_id") == call_id:
+            stop_sandboxes(sandbox_app, run_id)
+        raise
+    modal_job.save(path, summary)
+    try:
+        practice.reload()
+        questions, digest = investigation.verified_inputs(Path("/practice"), scope, suite)
+        jobs = [(f"s{index}-{suite}", suite) for index in range(samples)]
+        summary.update(stage="sampling" if train else "evaluating", archive_sha256=digest, questions=len(questions))
+        modal_job.save(path, summary)
+        server = Server(
+            sandbox_app,
+            run_id,
+            checkpoint or None,
+            [tag for tag, _ in jobs],
+            summary["temperature"] if train else None,
+            lifetime=lifetime,
+            capture=train,
+        )
+        try:
+            summary.update(checkpoint=server.label, sandbox=server.sandbox.object_id)
+            modal_job.save(path, summary)
+            results = run_all(sandbox_app, run_id, server, jobs, scope=scope)
+            sampling = {}
+            summary["sampling"] = sampling
+            for tag, _ in jobs:
+                result = results.get(tag, {"exit": -1, "run_dir": None})
+                record = {"set": suite, "exit": result["exit"], "run_dir": result["run_dir"]}
+                sampling[tag] = record
+                if record["run_dir"]:
+                    record["volume_path"] = str(investigation.result_path(scope, suite, record["run_dir"]))
+            if any(record["exit"] or not record["run_dir"] for record in sampling.values()):
+                raise RuntimeError("One or more practice runs failed")
+            if len({record["run_dir"] for record in sampling.values()}) != samples:
+                raise RuntimeError("Duplicate practice result directory")
+            if train:
+                entries = server.capture()
+                if {entry["tag"] for entry in entries} != sampling.keys():
+                    raise ValueError("Missing or unexpected capture tags")
+                with (dest / "capture.jsonl").open("x") as stream:
+                    for entry in entries:
+                        stream.write(json.dumps(entry) + "\n")
+                summary["captured_requests"] = len(entries)
+        finally:
+            server.stop()
+        for tag, record in sampling.items():
+            grades = read_grades("/practice" + record["volume_path"])
+            investigation.verify_grades(grades, questions)
+            record.update(score(grades))
+            if train:
+                record["grades"] = f"{tag}.jsonl"
+                with (dest / record["grades"]).open("x") as stream:
+                    for grade in grades:
+                        stream.write(json.dumps(grade) + "\n")
+        summary["stage"] = "complete"
+        modal_job.save(path, summary)
+        return summary
+    except BaseException as error:
+        summary.update(failed_at=summary["stage"], stage="failed", error=type(error).__name__)
+        modal_job.save(path, summary)
+        raise
+    finally:
+        stop_sandboxes(sandbox_app, run_id)
+
+
+@app.local_entrypoint()
+def investigate(run_id: str, scope: str, suite: str, samples: int, checkpoint: str = ""):
+    if (
+        modal.Workspace.from_context().hydrate().name != "era-compute"
+        or os.environ.get("MODAL_ENVIRONMENT") != ENVIRONMENT
+    ):
+        raise RuntimeError("Run in era-compute / halo-competition")
+    investigation.validate_request(run_id, scope, suite, samples, checkpoint)
+    say(json.dumps(run_investigation.remote(run_id, scope, suite, samples, checkpoint)))
 
 
 def subset(name, run_id, max_cases):

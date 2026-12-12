@@ -108,8 +108,8 @@ finetune:
   recipe: "competition/incident_detective/windows_hunt/train-complete.yaml"  # path of the Halo config you trained with
   command: ""  # the training command you ran. Its seed goes in result.seed.
   dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: "competition/incident_detective/rft/rebuild.py"  # path of the code that generated it
-  generated_with: ["Modal: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16", "Codex: gpt-6.2-sol"]  # models that generated the data, each as "<service>: <model>"
+  dataset_code: "competition/incident_detective/rft/select_decisions.py"  # path of the code that generated it
+  generated_with: ["Modal: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16", "Codex: gpt-6.2-sol", "Codex: GPT-6", "Claude Code: claude-sonnet-5-5", "Antigravity CLI: gemini-4-neon-high"]  # models that generated the data, each as "<service>: <model>"
   eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: "https://huggingface.co/datasets/fdtn-ai/Sec-ACE-release-dataset/tree/2760e51fab39e7d29df5f0bc6278ccaaec72f7b2"  # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
@@ -156,14 +156,16 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: ["competition/incident_detective/rft/results/complete-rm-01/"]  # paths with logs, traces or profiles
+artifacts: ["competition/incident_detective/rft/results/complete-rm-01/", "competition/incident_detective/rft/results/decision-rm-01/"]  # paths with logs, traces or profiles
 agents:  # coding agents used
   - {name: "Codex", model: "GPT-6"}
   - {name: "Claude Code", model: "Claude Fable 5.2"}
   - {name: "Claude Code", model: "Claude Opus 5.5"}
+  - {name: "Claude Code", model: "claude-sonnet-5-5"}
   - {name: "Antigravity CLI", model: "gemini-4-neon"}
-notes: "Development comparison only. The training and evaluation commands for both experiments are in competition/incident_detective/RFT_HANDOFF.md."  # free form: anything else the judges should know
-limitations: "The development sets share question formats and routine Windows events with training. Neither checkpoint met both thresholds for final evaluation."  # free form: where it does not help, what it costs, what you did not test
+  - {name: "Antigravity CLI", model: "gemini-4-neon-high"}
+notes: "Development only. See competition/incident_detective/RFT_HANDOFF.md for the controls and competition/incident_detective/rft/README.md for the matched training budget."  # free form: anything else the judges should know
+limitations: "One training seed. Synthetic logs and AI-authored questions. Training and development share some question formats and routine Windows events. No checkpoint selected."  # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
