@@ -49,13 +49,10 @@ def compare(lightning, super_vl, archive, suite=investigation.TRANSFER):
     dev = suite == hosted.DEV
     if dev and archive != hosted.INDEX_SHA256:
         raise ValueError("Unexpected development archive")
-    pair = compare_dev.compare(lightning, super_vl, 45 if dev else 15, suite, provider="OpenRouter")
-    grades = {}
+    pair = compare_dev.compare(lightning, super_vl, 45 if dev else 15, suite, provider="OpenRouter", detailed=True)
     for key, name, folder in (("base", "lightning", lightning), ("candidate", "super", super_vl)):
         pair[key]["usage"] = usage(folder, hosted.ROUTES[name], archive, pair[key]["trace"])
-        grades[key] = compare_dev.load_grades(folder)
-        pair[key]["timing_diagnostic"] = compare_dev.timing_diagnostic(grades[key])
-    delta = compare_dev.paired_changes(grades["base"], grades["candidate"])
+    delta = pair["changes"]
     facts = delta["by_kind"]["entity_count"]
     if (facts["questions"], pair["base"]["timing_diagnostic"]["questions"]) != ((26, 8) if dev else (10, 5)):
         raise ValueError("Wrong question mix for this comparison")

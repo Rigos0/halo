@@ -1,0 +1,288 @@
+{
+  "run1-win-dev": {
+    "base": {
+      "run": "20261212T142437Z.PmfbgG",
+      "checkpoint": "/super/base fb0ee0bc6b3f70342afd8d84cb80dbadbaa8a1fe",
+      "correct": 24,
+      "precise": 23,
+      "blank": 2,
+      "correct_by_kind": {
+        "tactic": 12,
+        "event_id": 8,
+        "technique": 2,
+        "detection_query": 2
+      },
+      "trace": {
+        "loop_detected": 0,
+        "llm_calls": 874,
+        "empty_completion_retry": 16,
+        "questions_with_loop": 0,
+        "blank_with_loop": 0,
+        "forced_final_offers": 10,
+        "correct_after_offer": 4
+      }
+    },
+    "candidate": {
+      "run": "20261212T145826Z.ailx2h",
+      "checkpoint": "/super/rm-super-01/merged local",
+      "correct": 26,
+      "precise": 25,
+      "blank": 2,
+      "correct_by_kind": {
+        "technique": 5,
+        "tactic": 11,
+        "event_id": 8,
+        "detection_query": 2
+      },
+      "trace": {
+        "loop_detected": 0,
+        "llm_calls": 856,
+        "empty_completion_retry": 48,
+        "questions_with_loop": 0,
+        "blank_with_loop": 0,
+        "forced_final_offers": 8,
+        "correct_after_offer": 3
+      }
+    },
+    "changes": {
+      "gained": 3,
+      "lost": 1,
+      "blank_to_correct": 0,
+      "correct_to_blank": 0,
+      "questions": 48,
+      "by_kind": {
+        "detection_query": {
+          "gained": 0,
+          "lost": 0,
+          "blank_to_correct": 0,
+          "correct_to_blank": 0,
+          "questions": 12
+        },
+        "event_id": {
+          "gained": 0,
+          "lost": 0,
+          "blank_to_correct": 0,
+          "correct_to_blank": 0,
+          "questions": 12
+        },
+        "tactic": {
+          "gained": 0,
+          "lost": 1,
+          "blank_to_correct": 0,
+          "correct_to_blank": 0,
+          "questions": 12
+        },
+        "technique": {
+          "gained": 3,
+          "lost": 0,
+          "blank_to_correct": 0,
+          "correct_to_blank": 0,
+          "questions": 12
+        }
+      }
+    }
+  },
+  "run1-splunk-dev": {
+    "base": {
+      "run": "20261212T142430Z.z0DJ1W",
+      "checkpoint": "/super/base fb0ee0bc6b3f70342afd8d84cb80dbadbaa8a1fe",
+      "correct": 31,
+      "precise": 31,
+      "blank": 1,
+      "correct_by_kind": {
+        "attack_entity": 12,
+        "attack_count": 10,
+        "background": 9
+      },
+      "trace": {
+        "loop_detected": 1,
+        "llm_calls": 373,
+        "splunk_calls": 334,
+        "empty_completion_retry": 1,
+        "questions_with_loop": 1,
+        "blank_with_loop": 1,
+        "forced_final_offers": 2,
+        "correct_after_offer": 0,
+        "splunk_errors": 26,
+        "splunk_timeouts": 0
+      },
+      "timing_diagnostic": {
+        "questions": 8,
+        "timestamp_references": 8,
+        "same_second": 6,
+        "same_second_graded_wrong": 6
+      }
+    },
+    "candidate": {
+      "run": "20261212T145757Z.4F4fMz",
+      "checkpoint": "/super/rm-super-01/merged local",
+      "correct": 31,
+      "precise": 31,
+      "blank": 3,
+      "correct_by_kind": {
+        "attack_entity": 12,
+        "attack_count": 10,
+        "background": 9
+      },
+      "trace": {
+        "loop_detected": 3,
+        "llm_calls": 405,
+        "splunk_calls": 359,
+        "splunk_errors": 26,
+        "splunk_timeouts": 3,
+        "questions_with_loop": 3,
+        "blank_with_loop": 3,
+        "forced_final_offers": 2,
+        "correct_after_offer": 0
+      },
+      "timing_diagnostic": {
+        "questions": 8,
+        "timestamp_references": 8,
+        "same_second": 6,
+        "same_second_graded_wrong": 6
+      }
+    },
+    "changes": {
+      "gained": 2,
+      "lost": 2,
+      "blank_to_correct": 0,
+      "correct_to_blank": 1,
+      "questions": 45,
+      "by_kind": {
+        "attack_count": {
+          "gained": 0,
+          "lost": 0,
+          "blank_to_correct": 0,
+          "correct_to_blank": 0,
+          "questions": 10
+        },
+        "attack_entity": {
+          "gained": 2,
+          "lost": 2,
+          "blank_to_correct": 0,
+          "correct_to_blank": 1,
+          "questions": 16
+        },
+        "attack_timing": {
+          "gained": 0,
+          "lost": 0,
+          "blank_to_correct": 0,
+          "correct_to_blank": 0,
+          "questions": 8
+        },
+        "background": {
+          "gained": 0,
+          "lost": 0,
+          "blank_to_correct": 0,
+          "correct_to_blank": 0,
+          "questions": 11
+        },
+        "entity_count": {
+          "gained": 2,
+          "lost": 2,
+          "blank_to_correct": 0,
+          "correct_to_blank": 1,
+          "questions": 26
+        }
+      }
+    }
+  },
+  "decision-transfer": {
+    "base": {
+      "run": "20261212T142431Z.ZkmXvx",
+      "checkpoint": "/super/base fb0ee0bc6b3f70342afd8d84cb80dbadbaa8a1fe",
+      "correct": 15,
+      "precise": 15,
+      "blank": 0,
+      "correct_by_kind": {
+        "attack_entity": 5,
+        "attack_count": 5,
+        "attack_timing": 5
+      },
+      "trace": {
+        "loop_detected": 0,
+        "llm_calls": 81,
+        "splunk_calls": 68,
+        "questions_with_loop": 0,
+        "blank_with_loop": 0,
+        "forced_final_offers": 0,
+        "correct_after_offer": 0,
+        "splunk_errors": 6,
+        "splunk_timeouts": 0
+      },
+      "timing_diagnostic": {
+        "questions": 5,
+        "timestamp_references": 5,
+        "same_second": 2,
+        "same_second_graded_wrong": 0
+      }
+    },
+    "candidate": {
+      "run": "20261212T145757Z.AS5sno",
+      "checkpoint": "/super/rm-super-01/merged local",
+      "correct": 15,
+      "precise": 15,
+      "blank": 0,
+      "correct_by_kind": {
+        "attack_entity": 5,
+        "attack_count": 5,
+        "attack_timing": 5
+      },
+      "trace": {
+        "loop_detected": 0,
+        "llm_calls": 87,
+        "splunk_calls": 70,
+        "questions_with_loop": 0,
+        "blank_with_loop": 0,
+        "forced_final_offers": 0,
+        "correct_after_offer": 0,
+        "splunk_errors": 10,
+        "splunk_timeouts": 0
+      },
+      "timing_diagnostic": {
+        "questions": 5,
+        "timestamp_references": 5,
+        "same_second": 0,
+        "same_second_graded_wrong": 0
+      }
+    },
+    "changes": {
+      "gained": 0,
+      "lost": 0,
+      "blank_to_correct": 0,
+      "correct_to_blank": 0,
+      "questions": 15,
+      "by_kind": {
+        "attack_count": {
+          "gained": 0,
+          "lost": 0,
+          "blank_to_correct": 0,
+          "correct_to_blank": 0,
+          "questions": 5
+        },
+        "attack_entity": {
+          "gained": 0,
+          "lost": 0,
+          "blank_to_correct": 0,
+          "correct_to_blank": 0,
+          "questions": 5
+        },
+        "attack_timing": {
+          "gained": 0,
+          "lost": 0,
+          "blank_to_correct": 0,
+          "correct_to_blank": 0,
+          "questions": 5
+        },
+        "entity_count": {
+          "gained": 0,
+          "lost": 0,
+          "blank_to_correct": 0,
+          "correct_to_blank": 0,
+          "questions": 10
+        }
+      }
+    }
+  },
+  "repeat": false
+}

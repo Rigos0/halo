@@ -85,7 +85,7 @@ def trace_metrics(folder, grades):
             elif event["kind"] == "tool_call" and event["tool"] in {"splunk_search", "splunk_query"}:
                 counts["splunk_calls"] += 1
                 reply = event["observation"].lstrip().lower()
-                if reply.startswith("[error]"):
+                if reply.startswith(("[error]", f"[{event['tool']} error]")):
                     counts["splunk_errors"] += 1
                     counts["splunk_timeouts"] += int("timed out" in reply or "timeout" in reply)
     if prompts.keys() != grades.keys() or not (loops | forced) <= prompts.keys():
@@ -153,7 +153,7 @@ def paired_changes(left, right):
     return {**changes(left, right), "by_kind": breakdown}
 
 
-def compare(base, candidate, size, suite, control=None, *, provider="Modal H100"):
+def compare(base, candidate, size, suite, control=None, *, provider="Modal H100", detailed=False):
     folders = {"base": base, "candidate": candidate}
     if control is not None:
         folders["control"] = control
@@ -174,6 +174,10 @@ def compare(base, candidate, size, suite, control=None, *, provider="Modal H100"
         if prompts[arm] != prompts["base"]:
             raise ValueError("System prompts differ")
         report[arm] = {"run": folder.name, "checkpoint": checkpoint, **totals(rows), "trace": trace}
+        if detailed and suite != "run1-win-dev":
+            report[arm]["timing_diagnostic"] = timing_diagnostic(rows)
+    if detailed:
+        return {**report, "changes": paired_changes(grades["base"], grades["candidate"])}
     report.update(changes(grades["base"], grades["candidate"]))
     if control is not None:
         for arm in ("base", "control"):

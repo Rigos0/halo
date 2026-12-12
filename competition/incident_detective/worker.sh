@@ -85,7 +85,7 @@ image_id=$(docker image inspect "$image" --format '{{.Id}}')
 if [[ "$model" == openrouter/* ]]; then
     export OPENROUTER_PROVIDER=CoreWeave
 fi
-provider=${OPENROUTER_PROVIDER:-Modal H100}
+provider=${INFERENCE_PROVIDER:-${OPENROUTER_PROVIDER:-Modal H100}}
 if [[ "$stage" == replay ]]; then
     provider="recorded attempts"
 fi

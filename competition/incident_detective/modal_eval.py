@@ -26,12 +26,27 @@ PILOT_MODEL = "openrouter/nvidia/nemotron-3.5-lightning"
 REPLAY_MODEL = "openai/recorded-attempts"
 REPLAY_PORT = 8001
 CHECKPOINT = "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
+EVAL_GPU = "H100!"
 REVISION = "a9904d24bcc1d289a1950fa9d2b978c47cf903b9"
 SERVER = "vllm/vllm-openai@sha256:c2f3b1b964e47809b722b5e75b61b1e7b39a50f70388cf2bf2418f16a9f31da2"
 CASE = "defense/OTRFCompoundChains/otrf-apt29-day1"
 HERE = Path(__file__).resolve().parent
 DEFENSE_STAGES = {"defense", "offline", "splunk"}
 RUN_ID = re.compile(r"[0-9]{8}T[0-9]{6}Z\.[A-Za-z0-9]{6}")
+
+
+def cisco_image():
+    return (
+        modal.Image.from_registry("ubuntu:24.04")
+        .env({"DEBIAN_FRONTEND": "noninteractive"})
+        .apt_install("ca-certificates", "curl", "docker.io", "docker-compose-v2", "git", "python3-venv", "zstd")
+        .run_commands(
+            f"git init -q /opt/sec-ace && cd /opt/sec-ace && git fetch -q --depth=1 "
+            f"https://github.com/cisco-foundation-ai/Sec-ACE.git {CISCO} && git checkout -q FETCH_HEAD",
+            "python3 -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir /opt/sec-ace",
+        )
+        .env({"PATH": "/opt/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"})
+    )
 
 
 def has_splunk_practice_cases(cases_dir):
@@ -178,7 +193,13 @@ def main():
     cases.add_argument("--cases", type=Path, help="Local data root of practice cases, for practice and replay")
     cases.add_argument("--dev-set", choices=DEV_SIZES, help="Use the existing dev cases without uploading local files")
     cases.add_argument("--transfer-scope", help="Isolated practice snapshot for the hosted model comparison")
-    parser.add_argument("--hosted-base", choices=("lightning", "super"), help="BF16 OpenRouter transfer arm")
+    cases.add_argument("--training-scope", help="Capture attempts on the pinned training snapshot")
+    parser.add_argument("--hosted-base", choices=("lightning", "super"), help="BF16 OpenRouter model")
+    guides = parser.add_mutually_exclusive_group()
+    guides.add_argument(
+        "--schema-reminder", nargs="?", const="reminder", choices=("reminder", "format"), help="Training teacher only"
+    )
+    guides.add_argument("--investigation-guide", action="store_true", help="Lightning training captures only")
     parser.add_argument("--attempts", type=Path, help="Local folder of recorded attempts, for the replay stage")
     parser.add_argument("--replay-scope", help="Isolate a recorded replay on a verified training snapshot")
     parser.add_argument("--score-run", help="Score an existing Defense run ID on isolated CPU without inference")
@@ -223,24 +244,27 @@ def main():
     lifetime = int(max_hours * 3600)
     if args.dev_set and (args.stage != "practice" or not (args.checkpoint or args.hosted_base)):
         parser.error("--dev-set requires practice and an explicit --checkpoint or --hosted-base")
-    if args.transfer_scope and not args.hosted_base:
-        parser.error("--transfer-scope requires --hosted-base")
+    scope = args.transfer_scope or args.training_scope
+    if args.schema_reminder and not (args.training_scope and args.hosted_base == "super"):
+        parser.error("--schema-reminder requires a Super teacher and a training snapshot")
+    if args.investigation_guide and not (args.training_scope and args.hosted_base == "lightning"):
+        parser.error("--investigation-guide requires Lightning and a training snapshot")
+    if scope and not args.hosted_base:
+        parser.error("A training or transfer snapshot requires --hosted-base")
     if args.hosted_base:
-        if (
-            args.stage != "practice"
-            or args.checkpoint
-            or not (args.transfer_scope or args.dev_set == "run1-splunk-dev")
-        ):
-            parser.error("Choose Splunk development or isolated transfer with no checkpoint")
+        if args.stage != "practice" or args.checkpoint or not (scope or args.dev_set == "run1-splunk-dev"):
+            parser.error("Choose Splunk development or an isolated snapshot with no checkpoint")
         hosted = importlib.import_module("rft.hosted")
         investigation = importlib.import_module("rft.investigation")
+        if args.training_scope and args.training_scope != hosted.TRAIN_SCOPE:
+            parser.error("Capture requires the pinned training snapshot")
         if args.transfer_scope:
             try:
                 investigation.validate_request("hosted", args.transfer_scope, investigation.TRANSFER, 1, "")
             except ValueError as error:
                 parser.error(str(error))
-    if (args.stage in {"practice", "replay"}) != bool(args.cases or args.dev_set or args.transfer_scope):
-        parser.error("Practice needs --cases, --dev-set or --transfer-scope. Replay needs --cases.")
+    if (args.stage in {"practice", "replay"}) != bool(args.cases or args.dev_set or scope):
+        parser.error("Practice needs cases, a development set or a snapshot. Replay needs --cases.")
     if (args.stage == "replay") != bool(args.attempts):
         parser.error("Pass --attempts with the replay stage, and only with them")
     if args.replay_scope and (args.stage != "replay" or not args.splunk_practice):
@@ -266,17 +290,7 @@ def main():
         parser.error("Set OPENROUTER_API_KEY in the checkout's .env")
     app = modal.App.lookup(APP, environment_name=ENVIRONMENT, create_if_missing=True)
     volume = modal.Volume.from_name(VOLUME, environment_name=ENVIRONMENT, create_if_missing=True, version=2)
-    image = (
-        modal.Image.from_registry("ubuntu:24.04")
-        .env({"DEBIAN_FRONTEND": "noninteractive"})
-        .apt_install("ca-certificates", "curl", "docker.io", "docker-compose-v2", "git", "python3-venv", "zstd")
-        .run_commands(
-            f"git init -q /opt/sec-ace && cd /opt/sec-ace && git fetch -q --depth=1 "
-            f"https://github.com/cisco-foundation-ai/Sec-ACE.git {CISCO} && git checkout -q FETCH_HEAD",
-            "python3 -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir /opt/sec-ace",
-        )
-        .env({"PATH": "/opt/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"})
-    )
+    image = cisco_image()
     if args.score_run:
         score_saved(app, image, volume, args.stage, args.score_run)
         return
@@ -290,7 +304,7 @@ def main():
     )
     practice_set = args.cases.name if args.cases else args.dev_set
     if args.hosted_base:
-        practice_set = args.dev_set or investigation.TRANSFER
+        practice_set = args.dev_set or (investigation.TRAIN if args.training_scope else investigation.TRANSFER)
         splunk_practice = True
         for module in (hosted, investigation):
             worker = worker.add_local_file(module.__file__, f"/opt/{Path(module.__file__).name}", copy=True)
@@ -307,10 +321,10 @@ def main():
                 upload.put_directory(args.cases / "defense", f"{prefix}/{practice_set}/defense")
                 for record in sorted(args.attempts.glob("*/*/attempt.json")) if args.attempts else ():
                     upload.put_file(record, f"{prefix}/{practice_set}/attempts/{record.relative_to(args.attempts)}")
-        if args.replay_scope or args.transfer_scope:
+        if args.replay_scope or scope:
             volumes = {
                 "/state/images": volume.with_mount_options(sub_path="/images", read_only=True),
-                "/practice": practice.with_mount_options(sub_path=f"/{args.transfer_scope or practice_set}"),
+                "/practice": practice.with_mount_options(sub_path=f"/{scope or practice_set}"),
             }
         else:
             volumes["/practice"] = practice
@@ -344,7 +358,7 @@ def main():
             server = modal.Sandbox.create(
                 *vllm_cmd,
                 app=app,
-                gpu="H100",
+                gpu=EVAL_GPU,
                 image=modal.Image.from_registry(SERVER).entrypoint([]),
                 env={"HF_HOME": "/weights"},
                 volumes=server_volumes,
@@ -415,7 +429,8 @@ def main():
                     "-u",
                     "/opt/hosted.py",
                     args.hosted_base,
-                    args.transfer_scope or args.dev_set,
+                    scope or args.dev_set,
+                    "investigate" if args.investigation_guide else args.schema_reminder or "original",
                     secrets=[modal.Secret.from_dict({**credentials, "OPENROUTER_API_KEY": key})],
                     bufsize=1,
                     timeout=min(lifetime, 10800),
@@ -452,9 +467,11 @@ def main():
             if code := process.wait():
                 raise SystemExit(code)
             if args.hosted_base:
-                investigation.result_path(args.transfer_scope or "", practice_set, run_id)
+                investigation.result_path(scope or "", practice_set, run_id)
                 if sandbox.exec("cp", hosted.LOG, f"{run_id}/usage.jsonl").wait():
                     raise RuntimeError("Missing hosted usage record")
+                if args.training_scope and sandbox.exec("cp", hosted.CAPTURE, f"{run_id}/capture.jsonl").wait():
+                    raise RuntimeError("Missing training attempts")
         finally:
             sandbox.terminate(wait=True)
     if full:

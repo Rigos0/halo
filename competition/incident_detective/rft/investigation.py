@@ -9,19 +9,24 @@ import yaml
 
 TRAIN = "decision-train"
 TRANSFER = "decision-transfer"
+RESERVE = "decision-reserve"
 RUN_NAME = r"[a-z0-9][a-z0-9-]{0,80}"
 
 
-def validate_request(run_id, scope, suite, samples, checkpoint):
+def validate_request(run_id, scope, suite, samples, checkpoint, diagnose=False):
     if not re.fullmatch(RUN_NAME, run_id):
         raise ValueError("Invalid run ID")
+    if checkpoint and not re.fullmatch(f"/artifacts/{RUN_NAME}/merged", checkpoint):
+        raise ValueError("Expected a merged checkpoint")
+    if diagnose and (suite != TRAIN or samples != 1):
+        raise ValueError("Diagnose only one greedy pass on the training suite")
     if suite == TRAIN:
         prefix = "decision-training-"
-        if checkpoint or samples not in (1, 2):
+        if not diagnose and (checkpoint or samples not in (1, 2)):
             raise ValueError("Training requires one or two samples of the pinned base")
-    elif suite == TRANSFER:
-        prefix = "decision-transfer-"
-        if samples != 1 or (checkpoint and not re.fullmatch(f"/artifacts/{RUN_NAME}/merged", checkpoint)):
+    elif suite in (TRANSFER, RESERVE):
+        prefix = f"{suite}-"
+        if samples != 1:
             raise ValueError("Transfer requires one sample of the pinned base or a merged checkpoint")
     else:
         raise ValueError("Unknown decision suite")

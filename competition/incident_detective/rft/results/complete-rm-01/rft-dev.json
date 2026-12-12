@@ -20,7 +20,7 @@
         "loop_detected": 4,
         "questions_with_loop": 4,
         "splunk_calls": 607,
-        "splunk_errors": 21,
+        "splunk_errors": 22,
         "splunk_timeouts": 0
       }
     },

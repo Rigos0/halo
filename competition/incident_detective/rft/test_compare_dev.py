@@ -1,11 +1,29 @@
 import json
 
+import behavior
 import compare_dev
 import compare_hosted
+import compare_super
 import hosted
 import pytest
+import super_trial
 
 BASE = "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 a9904d24bcc1d289a1950fa9d2b978c47cf903b9"
+
+
+def test_episode_counts_actions_without_relying_on_content():
+    events = [
+        {"kind": "llm_call", "tokens_in": 16385, "tokens_out": 4096},
+        {"kind": "tool_call", "tool": "bash_exec"},
+        {"kind": "tool_call", "tool": "splunk_query", "args": {"max_results": 1}},
+        {"kind": "forced_final_turn_offered"},
+    ]
+    report = behavior.episode(events)
+    assert report["query_in_first_three_actions"] and report["opens_with_shell"]
+    assert report["unsupported_limit"] == 1
+    assert report["above_16k"] and report["last_output_at_cap"]
+    assert report["forced_offer"] and not report["forced_submission"]
+    assert not report["opens_with_query"]
 
 
 def save_run(folder, size, correct, checkpoint, suite=None):
@@ -46,6 +64,17 @@ def save_run(folder, size, correct, checkpoint, suite=None):
     (folder / "grades.jsonl").write_text("\n".join(map(json.dumps, grades)))
     (traces / "case.jsonl").write_text("\n".join(map(json.dumps, events)))
     return folder
+
+
+def test_splunk_error_count_includes_schema_failures_without_counting_results(tmp_path):
+    folder = save_run(tmp_path / "run", 2, 1, "model")
+    log = folder / "trajectories/jsonl/case.jsonl"
+    events = [json.loads(line) for line in log.read_text().splitlines()]
+    for tool in ("splunk_query", "splunk_search"):
+        events.insert(-1, {"kind": "tool_call", "tool": tool, "observation": f"[{tool} error] unexpected argument"})
+    log.write_text("\n".join(map(json.dumps, events)))
+    trace, _ = compare_dev.trace_metrics(folder, compare_dev.load_grades(folder))
+    assert (trace["splunk_calls"], trace["splunk_errors"], trace["splunk_timeouts"]) == (4, 3, 1)
 
 
 def test_hosted_screen_checks_receipts_and_requires_entity_or_count_gains(tmp_path):
@@ -229,3 +258,36 @@ def test_timestamp_diagnostic_requires_explicit_zone_and_never_rescores(runs):
         "same_second_graded_wrong": 1,
     }
     assert "2024-01-02" not in json.dumps(report)
+
+
+def test_super_compares_one_pinned_base_to_one_fit_across_three_suites(tmp_path):
+    base, trained = [], []
+    for arm, folders, label in (
+        ("base", base, f"/super/base {super_trial.REVISION}"),
+        ("fit", trained, "/super/small/merged local"),
+    ):
+        for suite, size in super_trial.SUITES.items():
+            path = save_run(tmp_path / arm / suite, size, 6 if arm == "base" else 8, label, suite)
+            (path / "protocol.txt").write_text(
+                f"Dataset practice/{suite}\nProvider Modal B200 TP2\nCheckpoint {label}\n"
+                f"Server {super_trial.SERVER}\nModel openai/nemotron-super\nvLLM seed 42\n"
+            )
+            if size != 48:
+                rows = [json.loads(row) for row in (path / "grades.jsonl").read_text().splitlines()]
+                for i, row in enumerate(rows):
+                    if i < (26 if size == 45 else 10):
+                        row["kind"] = "attack_entity" if i % 2 else "attack_count"
+                    else:
+                        row["kind"] = "attack_timing" if i >= (37 if size == 45 else 10) else "background"
+                (path / "grades.jsonl").write_text("\n".join(map(json.dumps, rows)))
+            folders.append(path)
+    report = compare_super.compare("small", base, trained)
+    assert report["repeat"]
+    assert report["run1-splunk-dev"]["changes"]["by_kind"]["entity_count"]["gained"] == 2
+    with pytest.raises(ValueError, match="checkpoint"):
+        compare_super.compare("other", base, trained)
+    with pytest.raises(ValueError, match="seed"):
+        for path in (base[2], trained[2]):
+            protocol = path / "protocol.txt"
+            protocol.write_text(protocol.read_text().replace("seed 42", "seed 77"))
+        compare_super.compare("small", base, trained)

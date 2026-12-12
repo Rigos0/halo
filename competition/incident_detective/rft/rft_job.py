@@ -64,23 +64,21 @@ def say(text):
 
 
 def harness_image():
+    root = CODE if CODE.is_dir() else HERE.parent
     return (
-        modal.Image.from_registry("ubuntu:24.04")
-        .env({"DEBIAN_FRONTEND": "noninteractive"})
-        .apt_install("ca-certificates", "curl", "docker.io", "docker-compose-v2", "git", "python3-venv", "zstd")
-        .run_commands(
-            "git init -q /opt/sec-ace && cd /opt/sec-ace && git fetch -q --depth=1 "
-            f"https://github.com/cisco-foundation-ai/Sec-ACE.git {modal_eval.CISCO} && git checkout -q FETCH_HEAD",
-            "python3 -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir /opt/sec-ace",
-        )
-        .env({"PATH": "/opt/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"})
-        .add_local_file(CODE / "worker.sh", "/opt/worker.sh", copy=True)
-        .add_local_dir(CODE / "windows_hunt", "/opt/windows_hunt", copy=True)
+        modal_eval.cisco_image()
+        .add_local_file(root / "worker.sh", "/opt/worker.sh", copy=True)
+        .add_local_dir(root / "windows_hunt", "/opt/windows_hunt", copy=True, ignore=["test_*.py", "__pycache__"])
     )
 
 
 class Server:
     """One H100 running vLLM behind the capture proxy, with a token per harness run."""
+
+    provider = "Modal H100"
+    model = "openai/nemotron-lightning"
+    image = modal_eval.SERVER
+    seed = None
 
     def __init__(self, sandbox_app, run_id, checkpoint, tags, temperature, *, lifetime=86400, capture=True):
         self.lifetime = lifetime
@@ -103,10 +101,12 @@ class Server:
             "-c",
             script,
             app=sandbox_app,
-            gpu="H100",
+            gpu=modal_eval.EVAL_GPU,
             image=modal.Image.from_registry(modal_eval.SERVER)
             .entrypoint([])
-            .add_local_file(CODE / "capture_proxy.py", "/opt/capture_proxy.py", copy=True),
+            .add_local_file(
+                (CODE if CODE.is_dir() else HERE) / "capture_proxy.py", "/opt/capture_proxy.py", copy=True
+            ),
             env=env,
             volumes=volumes,
             encrypted_ports=[8000],
@@ -178,8 +178,11 @@ def run_harness(sandbox_app, run_id, server, tag, practice_set, results, scope=N
         "OPENAI_API_BASE": server.url,
         "CHECKPOINT": server.served,
         "REVISION": server.revision,
-        "SERVER_IMAGE": modal_eval.SERVER,
+        "SERVER_IMAGE": server.image,
+        "INFERENCE_PROVIDER": server.provider,
     }
+    if server.seed is not None:
+        env["VLLM_SEED"] = str(server.seed)
     if splunk:
         env["SPLUNK_PRACTICE"] = "1"
     tail = []
@@ -192,7 +195,7 @@ def run_harness(sandbox_app, run_id, server, tag, practice_set, results, scope=N
             "practice",
             modal_eval.DATASET,
             modal_eval.CASE,
-            "openai/nemotron-lightning",
+            server.model,
             env=env,
             secrets=[modal.Secret.from_dict({"OPENAI_API_KEY": server.tokens[tag]})],
             stderr=modal.stream_type.StreamType.STDOUT,
@@ -262,8 +265,8 @@ def score(grades):
     memory=8192,
     retries=0,
 )
-def run_investigation(run_id: str, scope: str, suite: str, samples: int, checkpoint: str):
-    investigation.validate_request(run_id, scope, suite, samples, checkpoint)
+def run_investigation(run_id: str, scope: str, suite: str, samples: int, checkpoint: str, diagnose: bool = False):
+    investigation.validate_request(run_id, scope, suite, samples, checkpoint, diagnose)
     train = suite == investigation.TRAIN
     lifetime = 3600 if train else 1800
     sandbox_app = modal.App.lookup(SANDBOX_APP, environment_name=ENVIRONMENT, create_if_missing=True)
@@ -277,7 +280,8 @@ def run_investigation(run_id: str, scope: str, suite: str, samples: int, checkpo
         "scope": scope,
         "suite": suite,
         "samples": samples,
-        "temperature": 0.7 if train else 0.0,
+        "temperature": 0.7 if train and not diagnose else 0.0,
+        "diagnose": diagnose,
         "lifetime_seconds": lifetime,
         "harness": modal_eval.CISCO,
         "server": modal_eval.SERVER,
@@ -352,14 +356,14 @@ def run_investigation(run_id: str, scope: str, suite: str, samples: int, checkpo
 
 
 @app.local_entrypoint()
-def investigate(run_id: str, scope: str, suite: str, samples: int, checkpoint: str = ""):
+def investigate(run_id: str, scope: str, suite: str, samples: int, checkpoint: str = "", diagnose: bool = False):
     if (
         modal.Workspace.from_context().hydrate().name != "era-compute"
         or os.environ.get("MODAL_ENVIRONMENT") != ENVIRONMENT
     ):
         raise RuntimeError("Run in era-compute / halo-competition")
-    investigation.validate_request(run_id, scope, suite, samples, checkpoint)
-    say(json.dumps(run_investigation.remote(run_id, scope, suite, samples, checkpoint)))
+    investigation.validate_request(run_id, scope, suite, samples, checkpoint, diagnose)
+    say(json.dumps(run_investigation.remote(run_id, scope, suite, samples, checkpoint, diagnose)))
 
 
 def subset(name, run_id, max_cases):

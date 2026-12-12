@@ -60,7 +60,9 @@
       "questions_with_loop": 0,
       "blank_with_loop": 0,
       "forced_final_offers": 1,
-      "correct_after_offer": 0
+      "correct_after_offer": 0,
+      "splunk_errors": 33,
+      "splunk_timeouts": 0
     },
     "usage": {
       "requests": 401,

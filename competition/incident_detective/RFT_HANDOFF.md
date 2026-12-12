@@ -47,7 +47,7 @@ The stricter Windows precision check counted 19 RFT and seven hybrid passes. Eac
 
 * Complete RFT gained 11 Windows answers and lost two relative to base. It improved on six of the 12 cases, tied on five and declined on one. Of the 20 correct answers, 15 came on questions where the harness offered a final turn. On Splunk it gained three background questions and lost two entity questions and one count question.
 * The hybrid gained five answers and lost 17. On 12 questions the base answered correctly, the hybrid left a blank after a loop. All 32 loop detections followed two identical tool calls. The 175 teacher investigations contained no consecutive duplicate calls. The traces establish the regression, but they do not isolate its cause. Both the training mix and the number of optimizer steps changed.
-* Splunk logged 21 explicit tool errors in the base run, 15 in complete RFT and eight in the hybrid. None of these error replies reported a timeout.
+* Splunk logged 22 explicit tool errors in the base run, 15 in complete RFT and eight in the hybrid. The count includes errors prefixed with the tool name. None of these error replies reported a timeout.
 
 [Selection counts and hashes](rft/results/complete-rm-01/selection.json) · [RFT training](rft/results/complete-rm-01/rft-train.json) · [Hybrid training](rft/results/complete-rm-01/hybrid-train.json). Each training record includes the logged losses, token audit, checkpoint path and path to the training log on the private volume.
 
@@ -120,7 +120,7 @@ Scores on the held-out dev suites, all on the same Modal H100 vLLM server:
 | Splunk (45 questions) | **18** | 5 | 5 | 15 |
 | Windows (48 questions) | **11** | 11 | 15 | 13 |
 
-Runs 1 and 1b used short written explanations. Run 2 used the model’s own reasoning on successful attempts. Treat changes of a few answers cautiously. These are single runs.
+Runs 1 and 1b used short written explanations. Run 2 used the model's own reasoning on successful attempts. Treat changes of a few answers cautiously. These are single runs.
 
 We took three samples at temperature 0.7 and kept at most two conversations per question.
 

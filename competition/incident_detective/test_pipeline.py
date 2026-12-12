@@ -602,6 +602,14 @@ class TestModalConfigAndCodeStyle(unittest.TestCase):
             ["offline", "--checkpoint", "candidate@main"],
             ["practice", "--workspace", "other", "--dev-set", "run1-win-dev", "--checkpoint", "candidate"],
             ["practice", "--hosted-base", "super"],
+            ["practice", "--training-scope", "decision-training-rm-04"],
+            ["practice", "--hosted-base", "super", "--training-scope", "decision-transfer-rm-04"],
+            ["practice", "--hosted-base", "super", "--training-scope", "decision-training-other"],
+            ["practice", "--hosted-base", "super", "--dev-set", "run1-splunk-dev", "--schema-reminder"],
+            ["practice", "--hosted-base", "lightning", "--training-scope", "decision-training-rm-04", "--schema-reminder"],
+            ["practice", "--hosted-base", "super", "--training-scope", "decision-training-rm-04", "--investigation-guide"],
+            ["practice", "--hosted-base", "lightning", "--dev-set", "run1-splunk-dev", "--investigation-guide"],
+            ["practice", "--hosted-base", "lightning", "--transfer-scope", "decision-transfer-1", "--investigation-guide"],
             ["practice", "--transfer-scope", "decision-transfer-1"],
             ["practice", "--hosted-base", "super", "--transfer-scope", "decision-training-1"],
             ["defense", "--hosted-base", "super", "--transfer-scope", "decision-transfer-1"],
@@ -644,6 +652,7 @@ class TestModalConfigAndCodeStyle(unittest.TestCase):
 
     def test_modal_eval_checkpoint_and_splunk_detection(self):
         modal_eval = load_modal_eval_module()
+        self.assertEqual(modal_eval.EVAL_GPU, "H100!")
         model, rev, is_local, cmd = modal_eval.resolve_vllm_target(None)
         self.assertEqual((model, rev, is_local), (modal_eval.CHECKPOINT, modal_eval.REVISION, False))
         self.assertIn("--revision", cmd)

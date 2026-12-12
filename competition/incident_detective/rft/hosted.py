@@ -21,9 +21,40 @@ else:
 UPSTREAM = "https://openrouter.ai/api/v1/chat/completions"
 LOCAL_API = "http://127.0.0.1:8002/v1"
 LOG = "/tmp/hosted-usage.jsonl"
+CAPTURE = "/tmp/training-capture.jsonl"
 DEV = "run1-splunk-dev"
 INDEX_SHA256 = "f05eac3736b8b6f2a6b7c4963c74461aa3dbcfc6e837b521fb22aa4bf787be38"
 CASE_SHA256 = "29a8b57e8d2517ebd2a6cdefab664dcb7a3f6ac2c207921cab577456b3385775"
+TRAIN_SCOPE = "decision-training-rm-04"
+REMINDER = "For Splunk tools, splunk_query accepts only query. The max_results argument belongs to splunk_search."
+GUIDES = {
+    "reminder": REMINDER,
+    "format": (
+        'Splunk tool arguments have these shapes. For splunk_query use {"query":"<SPL>"}. '
+        'For splunk_search use {"keywords":"<keywords>","max_results":10}. '
+        "The query tool takes one argument. To bound query output use the SPL head command."
+    ),
+    "investigate": (
+        "This investigation uses live Splunk. The evidence is in the named index. "
+        "Use one tool call per turn. Start with splunk_query using only the query argument. "
+        "Scope every query to the named index. Select the relevant sourcetype and inspect one event if needed. "
+        "Read exact field names and values. Within three turns run a compact summary in Splunk. "
+        "Use stats count for records, stats dc(field) for unique values and stats min(_time) or max(_time) "
+        "for time bounds. The displayed rows are only a preview. "
+        "Follow the identified entity to the next source. Match the join key, direction, time boundary and units. "
+        "If a query fails, inspect the schema or change the filter. Avoid repeating a call or using the shell. "
+        "Once the results establish the requested value, call submit exactly once with that value and stop. "
+        "Use whole-second UTC ISO 8601 for timestamps unless the question specifies another format."
+    ),
+}
+GUIDE_MODELS = {"reminder": "super", "format": "super", "investigate": "lightning"}
+GUIDE_HASHES = {mode: hashlib.sha256(guide.encode()).hexdigest() for mode, guide in GUIDES.items()}
+TRAIN_SHA256 = "39a7956472cd7db8b172f8ee1014cb8d1ee960a7b5141ce0778b6f548b45259f"
+TRAIN_CASES = {
+    "alderbrook": "1e2b49182881e58f73b1f45f4b3179f8dec9df71ae67a2c07954bfb1917372c9",
+    "cedar": "7c76ddffc3bd8b376336fd4d1b302502d5ac23b87b284e9d205bf625daa3c5fa",
+    "northstar": "8a0042664f02ab630e156f8e269fdecd9756b16d42200f0db240436de7ef49c6",
+}
 
 
 class Route(NamedTuple):
@@ -44,7 +75,20 @@ ROUTES = {
 }
 
 
+def check_training_cases(root):
+    files = sorted((root / investigation.TRAIN / "defense").glob("*/*/challenge.yaml"))
+    hashes = {path.parent.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in files}
+    if len(files) != len(TRAIN_CASES) or hashes != TRAIN_CASES:
+        raise ValueError("Training cases changed")
+
+
 def verified_archive(root, scope):
+    if scope == TRAIN_SCOPE:
+        check_training_cases(root)
+        questions, digest = investigation.verified_inputs(root, scope, investigation.TRAIN)
+        if digest != TRAIN_SHA256 or len(questions) != 42:
+            raise ValueError("Unexpected training snapshot")
+        return digest
     if scope == DEV:
         (case,) = (root / DEV / "defense").glob("*/*/challenge.yaml")
         if hashlib.sha256(case.read_bytes()).hexdigest() != CASE_SHA256:
@@ -60,7 +104,7 @@ def verified_archive(root, scope):
     return digest
 
 
-def routed(body, route):
+def routed(body, route, *, guide=None):
     if (
         body.get("model") != "nemotron-bf16"
         or not body.get("messages")
@@ -70,6 +114,16 @@ def routed(body, route):
         or body.get("temperature") != 0
     ):
         raise ValueError("Unexpected investigation request")
+    if guide:
+        first, *rest = body["messages"]
+        if (
+            route != ROUTES[GUIDE_MODELS[guide]]
+            or first.get("role") != "system"
+            or not isinstance(first["content"], str)
+        ):
+            raise ValueError("Expected the requested teacher and a system message")
+        initial = {**first, "content": first["content"] + "\n\n" + GUIDES[guide]}
+        body = {**body, "messages": [initial, *rest]}
     provider = {
         "only": [route.endpoint],
         "allow_fallbacks": False,
@@ -99,11 +153,35 @@ def receipt(data, route):
     }
 
 
+def training_call(body, data, route):
+    choice = data["choices"][0]
+    message = choice["message"]
+    return {
+        "tag": route.model,
+        "messages": body["messages"],
+        "tools": body.get("tools") or [],
+        "response": {
+            "role": "assistant",
+            "content": message.get("content") or "",
+            "reasoning_content": message.get("reasoning_content") or message.get("reasoning") or "",
+            "tool_calls": message.get("tool_calls") or [],
+        },
+        "finish_reason": choice.get("finish_reason"),
+        "usage": {key: data["usage"][key] for key in ("prompt_tokens", "completion_tokens", "total_tokens")},
+    }
+
+
 class Meter:
-    def __init__(self, route, archive, path):
+    def __init__(self, route, archive, path, *, capture=None, guide=None):
+        if guide and (guide not in GUIDES or capture is None or route != ROUTES[GUIDE_MODELS[guide]]):
+            raise ValueError("Guides are only available for the specified teacher and training capture")
+        if capture is not None and archive != TRAIN_SHA256:
+            raise ValueError("Capture requires the pinned training archive")
         self.route = route
         self.archive = archive
         self.path = path
+        self.capture = capture
+        self.guide = guide
         self.lock = threading.Condition()
         self.spent = Decimal(0)
         self.pending = 0
@@ -118,8 +196,17 @@ class Meter:
             self.pending += 1
             return True
 
-    def settle(self, record, *, reserved=True):
+    def settle(self, record, *, reserved=True, sample=None):
         with self.lock:
+            if sample is not None:
+                if self.capture is None:
+                    raise ValueError("Capture requires the pinned training archive")
+                line = json.dumps(sample)
+                if self.guide:
+                    record["reminder_sha256"] = GUIDE_HASHES[self.guide]
+                record["sample_sha256"] = hashlib.sha256(line.encode()).hexdigest()
+                with self.capture.open("a") as stream:
+                    stream.write(line + "\n")
             if reserved:
                 self.spent += Decimal(record["cost"]) if "cost" in record else self.maximum
                 self.pending -= 1
@@ -148,7 +235,7 @@ class Handler(BaseHTTPRequestHandler):
         meter = self.server.meter
         try:
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            payload = json.dumps(routed(body, meter.route)).encode()
+            payload = json.dumps(routed(body, meter.route, guide=meter.guide)).encode()
         except (KeyError, ValueError, TypeError):
             meter.settle({"error": "request"}, reserved=False)
             self.reply(400, b'{"error":{"message":"Unexpected practice request"}}')
@@ -158,6 +245,7 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(402, b'{"error":{"message":"Practice budget exhausted"}}')
             return
         record = {"error": "unverified response"}
+        sample = None
         try:
             request = urllib.request.Request(
                 UPSTREAM,
@@ -169,26 +257,35 @@ class Handler(BaseHTTPRequestHandler):
             )
             with urllib.request.urlopen(request, timeout=115) as response:
                 data = response.read()
-            record = receipt(json.loads(data), meter.route)
+            completion = json.loads(data)
+            record = receipt(completion, meter.route)
+            if meter.capture is not None:
+                sample = training_call(body, completion, meter.route)
             status = 200
         except urllib.error.HTTPError as error:
             status = error.code
             record = {"error": status}
             data = b'{"error":{"message":"Provider request failed"}}'
         except (OSError, ValueError, LookupError, TypeError, ArithmeticError):
+            record["error"] = "unverified response"
             status, data = 502, b'{"error":{"message":"Unverified response"}}'
         finally:
-            meter.settle(record)
+            meter.settle(record, sample=sample)
         self.reply(status, data)
 
 
 if __name__ == "__main__":
-    arm, scope = sys.argv[1:]
+    arm, scope, mode = sys.argv[1:]
+    if mode != "original" and mode not in GUIDES:
+        raise ValueError("Unknown sampling condition")
     digest = verified_archive(Path("/practice"), scope)
     path = Path(LOG)
     path.touch(exist_ok=False)
+    capture = Path(CAPTURE) if scope == TRAIN_SCOPE else None
+    if capture is not None:
+        capture.touch(exist_ok=False)
     server = ThreadingHTTPServer(("127.0.0.1", 8002), Handler)
-    server.meter = Meter(ROUTES[arm], digest, path)
+    server.meter = Meter(ROUTES[arm], digest, path, capture=capture, guide=None if mode == "original" else mode)
     sys.stdout.write(f"Verified practice archive {digest}\n")
     sys.stdout.flush()
     server.serve_forever()

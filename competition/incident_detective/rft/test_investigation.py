@@ -21,6 +21,10 @@ MERGED = "/artifacts/arm-01/merged"
         (TRANSFER_SCOPE, investigation.TRANSFER, 2, ""),
         (TRANSFER_SCOPE, investigation.TRANSFER, 1, "/artifacts/../merged"),
         (TRANSFER_SCOPE, "run1-splunk-dev", 1, ""),
+        (TRANSFER_SCOPE, investigation.RESERVE, 1, MERGED),
+        ("decision-reserve-v1", investigation.TRANSFER, 1, ""),
+        ("decision-reserve-v1", investigation.TRAIN, 1, ""),
+        ("decision-reserve-v1", investigation.RESERVE, 2, ""),
     ],
 )
 def test_refuse_unscoped_or_mixed_runs(scope, suite, samples, checkpoint):
@@ -28,7 +32,21 @@ def test_refuse_unscoped_or_mixed_runs(scope, suite, samples, checkpoint):
         investigation.validate_request("arm-01", scope, suite, samples, checkpoint)
 
 
+def test_greedy_diagnosis_is_limited_to_single_pass_training_captures():
+    for checkpoint in ("", MERGED):
+        investigation.validate_request("arm-02", TRAIN_SCOPE, investigation.TRAIN, 1, checkpoint, True)
+    for suite, scope, samples, checkpoint in (
+        (investigation.TRAIN, TRAIN_SCOPE, 2, MERGED),
+        (investigation.TRAIN, TRAIN_SCOPE, 1, "/artifacts/../merged"),
+        (investigation.TRANSFER, TRANSFER_SCOPE, 1, MERGED),
+        (investigation.RESERVE, "decision-reserve-v1", 1, ""),
+    ):
+        with pytest.raises(ValueError):
+            investigation.validate_request("arm-02", scope, suite, samples, checkpoint, True)
+
+
 def test_restrict_transfer_checkpoints_and_result_paths():
+    investigation.validate_request("arm-02", "decision-reserve-v1", investigation.RESERVE, 1, MERGED)
     investigation.validate_request("base", TRANSFER_SCOPE, investigation.TRANSFER, 1, "")
     investigation.validate_request("arm-02", TRANSFER_SCOPE, investigation.TRANSFER, 1, MERGED)
     investigation.validate_request("sample", TRAIN_SCOPE, investigation.TRAIN, 2, "")
