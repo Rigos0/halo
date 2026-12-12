@@ -9,13 +9,34 @@ The new selector checks the whole conversation. It requires a passing, precise g
 | `rm-rft-complete-01` | 137 | 26 | 32,870 |
 | `rm-hybrid-complete-01` | 945 | 201 | 142,030 |
 
-Both start from the pinned BF16 base with rank 16 expert LoRA for one epoch at 0.00003, seed 42. The RFT data covers four Windows and 22 Splunk questions. The hybrid adds all 493 Windows and 315 Splunk teacher rows from the verified Run 1 file. It excludes Cloud OpsBench. The two sources cover 175 distinct training questions together. The RFT arm has no Windows detection query examples. Two of its passing investigations recover from intermediate tool errors. The model learns those actions along with the recovery. The hybrid includes 22 teacher detection queries.
+Both start from the pinned BF16 base with rank 16 expert LoRA for one epoch at 0.00003, seed 42. The RFT data covers four Windows and 22 Splunk questions. Filtering whole attempts removed the orphaned steps. Windows submission coverage stayed at four questions. The hybrid adds all 493 Windows and 315 Splunk teacher rows from the verified Run 1 file. It excludes Cloud OpsBench. The two sources cover 175 distinct training questions together. The RFT arm has no Windows detection query examples. Two of its passing investigations recover from intermediate tool errors. The model learns those actions along with the recovery. The hybrid includes 22 teacher detection queries.
 
 The capture contains 12,883 requests in 687 conversations. Of these, 534 lacked a precise passing grade, 43 had a break in the history, 27 had out-of-scope evidence, 12 exceeded the token limit, eight had incomplete tool calls and 37 were additional attempts for a selected question. This leaves 26 whole attempts. Halo masked every turn except the final assistant message in each row. The longest row in either file was 15,643 tokens.
 
+## December 12 development results
+
+Each checkpoint used the same two development sets on an H100. These are single runs. We required gains over base on both suites and at least 14 Windows and 19 Splunk answers correct before repeating a checkpoint. Neither qualified. We kept both checkpoints private and ran no new Sec-ACE Defense inference.
+
+| Checkpoint | Windows /48 | Splunk /45 | Total /93 | Blanks | Questions with loops |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Base | 11 | 18 | 29 | 11 | 7 |
+| Run 1 | 11 | 5 | 16 | 31 | 30 |
+| Run 1b | 15 | 5 | 20 | 31 | 30 |
+| Run 2 | 13 | 15 | 28 | 9 | 7 |
+| [Complete RFT](rft/results/complete-rm-01/rft-dev.json) | 20 | 18 | 38 | 7 | 0 |
+| [Hybrid](rft/results/complete-rm-01/hybrid-dev.json) | 8 | 9 | 17 | 34 | 32 |
+
+The stricter Windows precision check counted 19 RFT and seven hybrid passes. Each lost one detection query under that check.
+
+* Complete RFT gained 11 Windows answers and lost two relative to base. It improved on six of the 12 cases, tied on five and declined on one. Of the 20 correct answers, 15 came on questions where the harness offered a final turn. On Splunk it gained three background questions and lost two entity questions and one count question.
+* The hybrid gained five answers and lost 17. On 12 questions the base answered correctly, the hybrid left a blank after a loop. All 32 loop detections followed two identical tool calls. The 175 teacher investigations contained no consecutive duplicate calls. The traces establish the regression, but they do not isolate its cause. Both the training mix and the number of optimizer steps changed.
+* Splunk logged 21 explicit tool errors in the base run, 15 in complete RFT and eight in the hybrid. None of these error replies reported a timeout.
+
+[Selection counts and hashes](rft/results/complete-rm-01/selection.json) · [RFT training](rft/results/complete-rm-01/rft-train.json) · [Hybrid training](rft/results/complete-rm-01/hybrid-train.json). Each training record includes the logged losses, token audit, checkpoint path and path to the training log on the private volume.
+
 ## Reproduce from the private captures
 
-Use the shared Modal volumes in the [training guide](TRAINING_GUIDE.md). The original source is `rft-run2-02` and the rebuilt files are in `complete-rm-01`. Each new build and training job needs an unused output name. The missing Windows sample has no passing grades and contributes nothing.
+Use the shared Modal volumes in the [training guide](TRAINING_GUIDE.md). The original source is `rft-run2-02` and the rebuilt files are in `complete-rm-01`. Each new build and training job needs an unused output name. The failed Windows sample produced no grades and contributes nothing.
 
 ```bash
 export MODAL_PROFILE=era-compute MODAL_ENVIRONMENT=halo-competition
@@ -52,11 +73,11 @@ done
 
 ## Compare complete runs
 
-The examples below use the original Run 2 checkpoint. Set `win` and `splunk` to the final directory names printed by the two practice runs for another checkpoint. Save the private results outside the checkout.
+The example below uses the new complete RFT checkpoint. For the hybrid, use `20261212T113153Z.LbzUXr` and `20261212T113148Z.fSCNMt`. Set `win` and `splunk` to the final directory names printed by the two practice runs for another checkpoint. Save the private results outside the checkout.
 
 ```bash
-win=20261211T131921Z.KjYgZB
-splunk=20261211T131916Z.JH0lDA
+win=20261212T112534Z.3GF6cQ
+splunk=20261212T112535Z.SxXp1R
 win_base=20261210T144208Z.GpmlOt
 splunk_base=20261210T144008Z.5fANbv
 out=$(mktemp -d "$D/compare.XXXXXX")
@@ -67,7 +88,7 @@ done
 run_incident python "$I/rft/compare_dev.py" "$out/$win_base" "$out/$win" "$out/$splunk_base" "$out/$splunk"
 ```
 
-The comparator checks the model revision, protocols, question IDs, submitted answers and trace coverage. It counts explicit Splunk error replies. A timeout parameter in a tool request is ordinary configuration. The repeat decision uses grader-correct answers. Report precision-filtered passes separately. Require at least 14/48 Windows and 19/45 Splunk with gains over base on both suites for one checkpoint. Repeat both suites before considering [Sec-ACE](README.md#run-or-rescore-defense).
+The comparator checks the model revision, protocols, system prompts, question IDs, submitted answers and trace coverage. It counts explicit Splunk error replies. A timeout parameter in a tool request is ordinary configuration. The repeat decision uses grader-correct answers. Report precision-filtered passes separately. Require at least 14/48 Windows and 19/45 Splunk with gains over base on both suites for one checkpoint. Repeat both suites before considering [Sec-ACE](README.md#run-or-rescore-defense).
 
 Keep final exam data outside training and checkpoint selection. Among 175 training questions, 80 reuse a dev question template. Their scenarios and target Windows technique families differ. The Windows splits share routine background events. Comparing sets of five consecutive lowercase alphanumeric words in each scenario plus question yielded no pair with Jaccard similarity at least 0.80 against 93 dev or 326 raw Defense questions. This text check cannot rule out semantic overlap.
 

@@ -1,0 +1,103 @@
+{
+  "repeat": false,
+  "splunk": {
+    "base": {
+      "blank": 5,
+      "checkpoint": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+      "correct": 18,
+      "correct_by_kind": {
+        "attack_count": 8,
+        "attack_entity": 9,
+        "background": 1
+      },
+      "precise": 18,
+      "run": "20261210T144008Z.5fANbv",
+      "trace": {
+        "blank_with_loop": 4,
+        "correct_after_offer": 4,
+        "empty_completion_retry": 5,
+        "forced_final_offers": 19,
+        "loop_detected": 4,
+        "questions_with_loop": 4,
+        "splunk_calls": 607,
+        "splunk_errors": 21,
+        "splunk_timeouts": 0
+      }
+    },
+    "blank_to_correct": 2,
+    "candidate": {
+      "blank": 3,
+      "checkpoint": "/artifacts/rm-rft-complete-01/merged local",
+      "correct": 18,
+      "correct_by_kind": {
+        "attack_count": 7,
+        "attack_entity": 7,
+        "background": 4
+      },
+      "precise": 18,
+      "run": "20261212T112535Z.SxXp1R",
+      "trace": {
+        "blank_with_loop": 0,
+        "correct_after_offer": 3,
+        "empty_completion_retry": 10,
+        "forced_final_offers": 18,
+        "loop_detected": 0,
+        "questions_with_loop": 0,
+        "splunk_calls": 636,
+        "splunk_errors": 15,
+        "splunk_timeouts": 0
+      }
+    },
+    "correct_to_blank": 1,
+    "gained": 3,
+    "lost": 3,
+    "questions": 45
+  },
+  "windows": {
+    "base": {
+      "blank": 6,
+      "checkpoint": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+      "correct": 11,
+      "correct_by_kind": {
+        "event_id": 6,
+        "tactic": 5
+      },
+      "precise": 11,
+      "run": "20261210T144208Z.GpmlOt",
+      "trace": {
+        "blank_with_loop": 3,
+        "correct_after_offer": 6,
+        "empty_completion_retry": 11,
+        "forced_final_offers": 37,
+        "loop_detected": 3,
+        "questions_with_loop": 3
+      }
+    },
+    "blank_to_correct": 4,
+    "candidate": {
+      "blank": 4,
+      "checkpoint": "/artifacts/rm-rft-complete-01/merged local",
+      "correct": 20,
+      "correct_by_kind": {
+        "detection_query": 3,
+        "event_id": 7,
+        "tactic": 8,
+        "technique": 2
+      },
+      "precise": 19,
+      "run": "20261212T112534Z.3GF6cQ",
+      "trace": {
+        "blank_with_loop": 0,
+        "correct_after_offer": 15,
+        "empty_completion_retry": 14,
+        "forced_final_offers": 40,
+        "loop_detected": 0,
+        "questions_with_loop": 0
+      }
+    },
+    "correct_to_blank": 1,
+    "gained": 11,
+    "lost": 2,
+    "questions": 48
+  }
+}

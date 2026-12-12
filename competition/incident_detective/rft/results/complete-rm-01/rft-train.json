@@ -1,0 +1,43 @@
+{
+  "audit": {
+    "assistant_tokens": 32870,
+    "assistant_tokens_by_source": {
+      "rft": 32870
+    },
+    "calls": 137,
+    "dataset_sha256": "e0a33ad47c388478693bc5b9dc4f93a217c3657eb7049d7e34a3cb9a049f15d6",
+    "longest": 15643,
+    "rows": 137,
+    "submissions_by_source": {
+      "rft": 26
+    },
+    "tokens": 1060740
+  },
+  "base_revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+  "checkpoint": "/artifacts/rm-rft-complete-01/merged",
+  "logged_losses": [
+    0.7411069273948669,
+    0.5773672461509705,
+    0.4597304344177246,
+    0.47899346351623534
+  ],
+  "missing_reasoning": 0,
+  "nonzero_lora_tensors": 116,
+  "rows_by_domain": {
+    "Splunk": 92,
+    "Windows": 45
+  },
+  "steps": 18,
+  "submissions_by_kind": {
+    "attack_count": 5,
+    "attack_entity": 6,
+    "background": 11,
+    "chain_entity": 1,
+    "event_id": 3
+  },
+  "tensor_count": 6243,
+  "train_loss": 0.5506,
+  "train_runtime_s": 384.8,
+  "training_log": "/artifacts/rm-rft-complete-01/training.log",
+  "unique_questions": 26
+}

@@ -40,9 +40,11 @@ def load_grades(folder):
 
 
 def trace_metrics(folder, grades):
-    counts = Counter()
-    seen = set()
+    counts = Counter(loop_detected=0)
+    prompts = {}
     cases = set()
+    loops = set()
+    forced = set()
     for path in sorted((folder / "trajectories/jsonl").rglob("*.jsonl")):
         events = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
         if not events or events[0]["kind"] != "task_start" or events[-1]["kind"] != "task_end":
@@ -53,19 +55,29 @@ def trace_metrics(folder, grades):
         cases.add(case)
         for event in events:
             if event["kind"] == "system_prompt":
-                seen.add((case, event["question_id"]))
+                key = case, event["question_id"]
+                if key in prompts:
+                    raise ValueError(f"Duplicate system prompt for {key}")
+                prompts[key] = event["content"]
+            elif event["kind"] == "forced_final_turn_offered":
+                forced.add((case, event["question_id"]))
             elif event["kind"] == "error":
                 counts[event["error_kind"]] += 1
+                if event["error_kind"] == "loop_detected":
+                    loops.add((case, event["question_id"]))
             elif event["kind"] == "tool_call" and event["tool"] in {"splunk_search", "splunk_query"}:
                 counts["splunk_calls"] += 1
                 reply = event["observation"].lstrip().lower()
                 if reply.startswith("[error]"):
                     counts["splunk_errors"] += 1
-                    if "timed out" in reply or "timeout" in reply:
-                        counts["splunk_timeouts"] += 1
-    if seen != grades.keys():
+                    counts["splunk_timeouts"] += int("timed out" in reply or "timeout" in reply)
+    if prompts.keys() != grades.keys() or not (loops | forced) <= prompts.keys():
         raise ValueError(f"Trace coverage differs from grades in {folder}")
-    return dict(counts)
+    counts["questions_with_loop"] = len(loops)
+    counts["blank_with_loop"] = sum(blank(grades[key]) for key in loops)
+    counts["forced_final_offers"] = len(forced)
+    counts["correct_after_offer"] = sum(grades[key]["correct"] for key in forced)
+    return dict(counts), prompts
 
 
 def protocol(folder):
@@ -77,11 +89,15 @@ def protocol(folder):
     return checkpoint, [line for line in lines if not line.startswith("Checkpoint ")], request
 
 
+def blank(row):
+    return not (row["submitted"] or "").strip()
+
+
 def totals(grades):
     return {
         "correct": sum(row["correct"] for row in grades.values()),
         "precise": sum(row["correct"] and row["precise"] for row in grades.values()),
-        "blank": sum(not (row["submitted"] or "").strip() for row in grades.values()),
+        "blank": sum(blank(row) for row in grades.values()),
         "correct_by_kind": dict(Counter(row["kind"] for row in grades.values() if row["correct"])),
     }
 
@@ -96,16 +112,22 @@ def compare(base, candidate, size, suite):
     left, right = load_grades(base), load_grades(candidate)
     if len(left) != size or left.keys() != right.keys() or any(left[k]["kind"] != right[k]["kind"] for k in left):
         raise ValueError("Incomplete or different questions")
+    base_trace, base_prompts = trace_metrics(base, left)
+    candidate_trace, candidate_prompts = trace_metrics(candidate, right)
+    if base_prompts != candidate_prompts:
+        raise ValueError("System prompts differ")
     return {
-        "base": {"run": base.name, "checkpoint": baseline, **totals(left), "trace": trace_metrics(base, left)},
+        "base": {"run": base.name, "checkpoint": baseline, **totals(left), "trace": base_trace},
         "candidate": {
             "run": candidate.name,
             "checkpoint": checkpoint,
             **totals(right),
-            "trace": trace_metrics(candidate, right),
+            "trace": candidate_trace,
         },
         "gained": sum(right[k]["correct"] and not left[k]["correct"] for k in left),
         "lost": sum(left[k]["correct"] and not right[k]["correct"] for k in left),
+        "blank_to_correct": sum(right[k]["correct"] and blank(left[k]) for k in left),
+        "correct_to_blank": sum(left[k]["correct"] and blank(right[k]) for k in left),
         "questions": size,
     }
 

@@ -1,0 +1,46 @@
+{
+  "capture_sha256": "8348693eda63067f615f99deb94dbd72e592f9f3bfe52fd4e652ef0f8a7df5ba",
+  "captured_requests": 12883,
+  "clean": {
+    "rows": 137,
+    "sha256": "e0a33ad47c388478693bc5b9dc4f93a217c3657eb7049d7e34a3cb9a049f15d6",
+    "sources": {
+      "rft": 137
+    }
+  },
+  "conversations": 687,
+  "domains": {
+    "EchoLakeHunt": 4,
+    "splunk-practice": 22
+  },
+  "dropped": {
+    "discontinuous history": 43,
+    "failed or ungraded": 534,
+    "incomplete tool turn": 8,
+    "out of scope observation": 27,
+    "over token limit": 12,
+    "per question cap": 37
+  },
+  "graded_samples": [
+    "s0-run1-splunk-train",
+    "s0-run1-win-train",
+    "s1-run1-splunk-train",
+    "s2-run1-splunk-train",
+    "s2-run1-win-train"
+  ],
+  "hybrid": {
+    "rows": 945,
+    "sha256": "4c13d94659282a47928010ee7f992a281db2d822e23897d5a494a59b62e9d5a9",
+    "sources": {
+      "rft": 137,
+      "splunk_hunt": 315,
+      "windows_hunt": 493
+    }
+  },
+  "kept_conversations": 26,
+  "questions_solved": 89,
+  "recipe_sha256": "8b5305711367ac009160293d0851d4ebddce626c12f8689844958af5ccde79ce",
+  "rows": 137,
+  "run1_sha256": "65971c647d0b7c681f7d2447f5ba9efa381a1a942508aeace6cc1ce4faa5b4d3",
+  "source": "rft-run2-02"
+}

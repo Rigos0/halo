@@ -28,12 +28,13 @@ def save_run(folder, size, correct, checkpoint):
                 "precise": index < correct,
             }
         )
-        events.append({"kind": "system_prompt", "question_id": q})
+        events.append({"kind": "system_prompt", "question_id": q, "content": "fixed prompt"})
     events.extend(
         [
             {"kind": "tool_call", "tool": "splunk_search", "args": {"timeout": 1}, "observation": "Found timeout=1"},
             {"kind": "tool_call", "tool": "splunk_query", "observation": "[ERROR] Read timed out"},
-            {"kind": "error", "error_kind": "loop_detected"},
+            {"kind": "error", "error_kind": "loop_detected", "question_id": str(size - 1)},
+            {"kind": "forced_final_turn_offered", "question_id": "0"},
             {"kind": "task_end"},
         ]
     )
@@ -56,12 +57,18 @@ def test_promotion_requires_both_suites_and_one_checkpoint(tmp_path):
     assert report["windows"]["candidate"]["precise"] == 13
     assert report["windows"]["gained"] == 3
     assert report["windows"]["lost"] == 0
+    assert report["windows"]["blank_to_correct"] == 3
+    assert report["windows"]["correct_to_blank"] == 0
     assert report["splunk"]["candidate"]["blank"] == 26
     assert report["splunk"]["candidate"]["trace"] == {
         "splunk_calls": 2,
         "splunk_errors": 1,
         "splunk_timeouts": 1,
         "loop_detected": 1,
+        "questions_with_loop": 1,
+        "blank_with_loop": 1,
+        "forced_final_offers": 1,
+        "correct_after_offer": 1,
     }
     flat = save_run(tmp_path / "flat", 45, 18, "trained")
     assert not compare_dev.paired_eval(base, trained, splunk, flat)["repeat"]
@@ -77,6 +84,10 @@ def test_different_protocol_incomplete_or_duplicate_grades_fail(tmp_path):
     trained = save_run(tmp_path / "trained", 48, 14, "trained")
     with pytest.raises(ValueError, match="Incomplete"):
         compare_dev.compare(base, trained, 49, "run1-win-dev")
+    trace = trained / "trajectories/jsonl/case.jsonl"
+    trace.write_text(trace.read_text().replace("fixed prompt", "different prompt", 1))
+    with pytest.raises(ValueError, match="System prompts differ"):
+        compare_dev.compare(base, trained, 48, "run1-win-dev")
     grades = trained / "grades.jsonl"
     grades.write_text(grades.read_text() + "\n" + grades.read_text().splitlines()[0])
     with pytest.raises(ValueError, match="Duplicated"):

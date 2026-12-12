@@ -7,7 +7,7 @@
 # are. Section 7 also says which submission is judged.
 #
 # You submit by pushing your final code, with this file filled in, to your public fork before the cutoff,
-# Dec 10, 11:59 PM CET. Pull requests are not submissions, and nothing replies when you push. The judges
+# Dec 13, 11:59 PM PT (Dec 14, 7:59 AM UTC). Pull requests are not submissions, and nothing replies when you push. The judges
 # rerun and measure your submission after the cutoff.
 #
 # Nothing checks this file before then. Keep to the fields below and to the type of each value: a key this
@@ -34,7 +34,7 @@ partner_tracks: []
 title: "Incident Detective"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Evaluate evidence-based investigation on recorded security logs with NVIDIA Nemotron Lightning."
+description: "Test expert LoRA on complete, verified Windows and Splunk investigations with Nemotron Lightning."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -44,7 +44,8 @@ base_commit: "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
 # ------------------------------------------------------------------------------------------------------------
 # 2. How we run it                                                                              (every track)
 # ------------------------------------------------------------------------------------------------------------
-# We run this from a clean checkout on the public Halo image, on a single node, and compare with what you
+# We run this from a clean checkout on the public Halo image of the release base_commit is on (1.3.0 before the
+# branch moved to 1.3.1, 1.3.1 after), on a single node, and compare with what you
 # report in section 3. Apart from retraining and evaluating a model, the whole rerun has 30 minutes. In that
 # time your command runs at least twice on the base commit and twice on yours, so keep it to a few minutes.
 # The same command runs on the base commit, so use only scripts and config keys that exist there: Halo refuses
@@ -104,13 +105,13 @@ optimization:
 finetune:
   checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
-  recipe: "competition/incident_detective/splunk_sft/train.yaml"            # path of the Halo config you trained with
-  command: "MODAL_PROFILE=era-compute MODAL_ENVIRONMENT=halo-competition uv run --no-project --python 3.12 --with modal==1.7.0 modal run --detach competition/incident_detective/splunk_sft/modal_job.py --run-id splunk-recovery-dec07-02 --data ../incident-detective-data/splunk-recovery/train.jsonl"           # the training command you ran. Its seed goes in result.seed.
+  recipe: "competition/incident_detective/windows_hunt/train-complete.yaml"  # path of the Halo config you trained with
+  command: ""  # the training command you ran. Its seed goes in result.seed.
   dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: "competition/incident_detective/splunk_sft/data/"      # path of the code that generated it
-  generated_with: []    # models that generated the data, each as "<service>: <model>"
+  dataset_code: "competition/incident_detective/rft/rebuild.py"  # path of the code that generated it
+  generated_with: ["Modal: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16", "Codex: gpt-6.2-sol"]  # models that generated the data, each as "<service>: <model>"
   eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
+  eval_data: "https://huggingface.co/datasets/fdtn-ai/Sec-ACE-release-dataset/tree/2760e51fab39e7d29df5f0bc6278ccaaec72f7b2"  # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
@@ -155,10 +156,14 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
-agents: [{name: "Codex", model: "GPT-6"}, {name: "Claude Code", model: "Claude Fable 5.2"}]          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+artifacts: ["competition/incident_detective/rft/results/complete-rm-01/"]  # paths with logs, traces or profiles
+agents:  # coding agents used
+  - {name: "Codex", model: "GPT-6"}
+  - {name: "Claude Code", model: "Claude Fable 5.2"}
+  - {name: "Claude Code", model: "Claude Opus 5.5"}
+  - {name: "Antigravity CLI", model: "gemini-4-neon"}
+notes: "Development comparison only. The training and evaluation commands for both experiments are in competition/incident_detective/RFT_HANDOFF.md."  # free form: anything else the judges should know
+limitations: "The development sets share question formats and routine Windows events with training. Neither checkpoint met both thresholds for final evaluation."  # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

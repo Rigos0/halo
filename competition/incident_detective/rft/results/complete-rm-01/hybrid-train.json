@@ -1,0 +1,71 @@
+{
+  "audit": {
+    "assistant_tokens": 142030,
+    "assistant_tokens_by_source": {
+      "rft": 32870,
+      "splunk_hunt": 32840,
+      "windows_hunt": 76320
+    },
+    "calls": 945,
+    "dataset_sha256": "4c13d94659282a47928010ee7f992a281db2d822e23897d5a494a59b62e9d5a9",
+    "longest": 15643,
+    "rows": 945,
+    "submissions_by_source": {
+      "rft": 26,
+      "splunk_hunt": 85,
+      "windows_hunt": 90
+    },
+    "tokens": 5709012
+  },
+  "base_revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+  "checkpoint": "/artifacts/rm-hybrid-complete-01/merged",
+  "logged_losses": [
+    2.073920965194702,
+    2.1445062160491943,
+    1.6574413299560546,
+    1.7435419082641601,
+    1.3347308158874511,
+    1.1819129943847657,
+    1.0649964332580566,
+    0.8675249099731446,
+    0.8602575302124024,
+    0.7622336864471435,
+    0.8614382743835449,
+    0.7819833755493164,
+    0.6837972640991211,
+    0.7449788570404052,
+    0.7427809715270997,
+    0.6755064487457275,
+    0.6104365348815918,
+    0.6833593368530273,
+    0.6303533554077149,
+    0.7018105983734131,
+    0.7218969345092774,
+    0.6304176330566407,
+    0.7909779071807861,
+    0.6311044692993164
+  ],
+  "missing_reasoning": 0,
+  "nonzero_lora_tensors": 116,
+  "rows_by_domain": {
+    "Splunk": 407,
+    "Windows": 538
+  },
+  "steps": 119,
+  "submissions_by_kind": {
+    "attack_count": 25,
+    "attack_entity": 44,
+    "attack_timing": 5,
+    "background": 33,
+    "chain_entity": 6,
+    "detection_query": 22,
+    "event_id": 20,
+    "tactic": 25,
+    "technique": 21
+  },
+  "tensor_count": 6243,
+  "train_loss": 0.928,
+  "train_runtime_s": 800.7,
+  "training_log": "/artifacts/rm-hybrid-complete-01/training.log",
+  "unique_questions": 175
+}
