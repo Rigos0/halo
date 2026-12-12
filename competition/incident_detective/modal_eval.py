@@ -1,5 +1,6 @@
 import argparse
 import hashlib
+import importlib
 import io
 import json
 import os
@@ -176,6 +177,8 @@ def main():
     cases = parser.add_mutually_exclusive_group()
     cases.add_argument("--cases", type=Path, help="Local data root of practice cases, for practice and replay")
     cases.add_argument("--dev-set", choices=DEV_SIZES, help="Use the existing dev cases without uploading local files")
+    cases.add_argument("--transfer-scope", help="Isolated practice snapshot for the hosted model comparison")
+    parser.add_argument("--hosted-base", choices=("lightning", "super"), help="BF16 OpenRouter transfer arm")
     parser.add_argument("--attempts", type=Path, help="Local folder of recorded attempts, for the replay stage")
     parser.add_argument("--replay-scope", help="Isolate a recorded replay on a verified training snapshot")
     parser.add_argument("--score-run", help="Score an existing Defense run ID on isolated CPU without inference")
@@ -218,10 +221,26 @@ def main():
         parser.error("Use an immutable Hub checkpoint of the form owner/model@40-character-revision")
     max_hours = args.max_hours or (1 if args.stage == "practice" else 24)
     lifetime = int(max_hours * 3600)
-    if args.dev_set and (args.stage != "practice" or not args.checkpoint):
-        parser.error("--dev-set requires practice and an explicit --checkpoint")
-    if (args.stage in {"practice", "replay"}) != bool(args.cases or args.dev_set):
-        parser.error("Practice requires --cases or --dev-set. Replay requires --cases.")
+    if args.dev_set and (args.stage != "practice" or not (args.checkpoint or args.hosted_base)):
+        parser.error("--dev-set requires practice and an explicit --checkpoint or --hosted-base")
+    if args.transfer_scope and not args.hosted_base:
+        parser.error("--transfer-scope requires --hosted-base")
+    if args.hosted_base:
+        if (
+            args.stage != "practice"
+            or args.checkpoint
+            or not (args.transfer_scope or args.dev_set == "run1-splunk-dev")
+        ):
+            parser.error("Choose Splunk development or isolated transfer with no checkpoint")
+        hosted = importlib.import_module("rft.hosted")
+        investigation = importlib.import_module("rft.investigation")
+        if args.transfer_scope:
+            try:
+                investigation.validate_request("hosted", args.transfer_scope, investigation.TRANSFER, 1, "")
+            except ValueError as error:
+                parser.error(str(error))
+    if (args.stage in {"practice", "replay"}) != bool(args.cases or args.dev_set or args.transfer_scope):
+        parser.error("Practice needs --cases, --dev-set or --transfer-scope. Replay needs --cases.")
     if (args.stage == "replay") != bool(args.attempts):
         parser.error("Pass --attempts with the replay stage, and only with them")
     if args.replay_scope and (args.stage != "replay" or not args.splunk_practice):
@@ -241,9 +260,9 @@ def main():
     if workspace != args.workspace:
         parser.error(f"Select the {args.workspace} Modal profile. Current workspace is {workspace!r}")
     serve_vllm = full or bool(args.checkpoint)
-    hosted = args.stage in {"pilot", "practice"} and not args.checkpoint
-    key = dotenv_values(HERE.parents[1] / ".env").get("OPENROUTER_API_KEY") if hosted else None
-    if hosted and not key:
+    uses_router = args.stage in {"pilot", "practice"} and not args.checkpoint
+    key = dotenv_values(HERE.parents[1] / ".env").get("OPENROUTER_API_KEY") if uses_router else None
+    if uses_router and not key:
         parser.error("Set OPENROUTER_API_KEY in the checkout's .env")
     app = modal.App.lookup(APP, environment_name=ENVIRONMENT, create_if_missing=True)
     volume = modal.Volume.from_name(VOLUME, environment_name=ENVIRONMENT, create_if_missing=True, version=2)
@@ -264,12 +283,17 @@ def main():
     worker = image.add_local_file(HERE / "worker.sh", "/opt/worker.sh", copy=True).add_local_dir(
         HERE / "windows_hunt", "/opt/windows_hunt", copy=True, ignore=["test_*.py", "__pycache__"]
     )
-    large = serve_vllm or bool(args.cases)
+    large = serve_vllm or bool(args.cases or args.hosted_base)
     volumes = {"/state": volume}
     splunk_practice = args.dev_set == "run1-splunk-dev" or (
         bool(args.cases) and (args.splunk_practice or has_splunk_practice_cases(args.cases))
     )
     practice_set = args.cases.name if args.cases else args.dev_set
+    if args.hosted_base:
+        practice_set = args.dev_set or investigation.TRANSFER
+        splunk_practice = True
+        for module in (hosted, investigation):
+            worker = worker.add_local_file(module.__file__, f"/opt/{Path(module.__file__).name}", copy=True)
     if practice_set:
         practice = modal.Volume.from_name(
             PRACTICE_VOLUME, environment_name=ENVIRONMENT, create_if_missing=bool(args.cases), version=2
@@ -283,13 +307,16 @@ def main():
                 upload.put_directory(args.cases / "defense", f"{prefix}/{practice_set}/defense")
                 for record in sorted(args.attempts.glob("*/*/attempt.json")) if args.attempts else ():
                     upload.put_file(record, f"{prefix}/{practice_set}/attempts/{record.relative_to(args.attempts)}")
-        if args.replay_scope:
+        if args.replay_scope or args.transfer_scope:
             volumes = {
                 "/state/images": volume.with_mount_options(sub_path="/images", read_only=True),
-                "/practice": practice.with_mount_options(sub_path=f"/{practice_set}"),
+                "/practice": practice.with_mount_options(sub_path=f"/{args.transfer_scope or practice_set}"),
             }
         else:
             volumes["/practice"] = practice
+            if args.hosted_base:
+                volumes.pop("/state")
+                volumes["/state/images"] = volume.with_mount_options(sub_path="/images", read_only=True)
     with modal.enable_output(), ExitStack() as cleanup:
         model = PILOT_MODEL
         env = {"PRACTICE_SET": practice_set} if practice_set else {}
@@ -371,6 +398,33 @@ def main():
         sys.stdout.flush()
         try:
             sandbox.wait_until_ready(timeout=180)
+            if args.hosted_base:
+                token = secrets.token_urlsafe(32)
+                route = hosted.ROUTES[args.hosted_base]
+                model = "openai/nemotron-bf16"
+                env.update(
+                    OPENAI_API_BASE=hosted.LOCAL_API,
+                    OPENROUTER_PROVIDER="OpenRouter",
+                    CHECKPOINT=route.model,
+                    REVISION=route.endpoint,
+                    SERVER_IMAGE=hosted.UPSTREAM,
+                )
+                credentials = {"OPENAI_API_KEY": token}
+                proxy = sandbox.exec(
+                    "python",
+                    "-u",
+                    "/opt/hosted.py",
+                    args.hosted_base,
+                    args.transfer_scope or args.dev_set,
+                    secrets=[modal.Secret.from_dict({**credentials, "OPENROUTER_API_KEY": key})],
+                    bufsize=1,
+                    timeout=min(lifetime, 10800),
+                )
+                ready = next(iter(proxy.stdout), "")
+                if not ready.startswith("Verified practice archive "):
+                    raise RuntimeError("The hosted service failed its input checks")
+                sys.stdout.write(ready)
+                sys.stdout.flush()
             process = sandbox.exec(
                 "bash",
                 "/opt/worker.sh",
@@ -386,12 +440,21 @@ def main():
             )
             run_id = ""
             for line in process.stdout:
+                if args.hosted_base:
+                    if line.startswith("Run files: "):
+                        run_id = line.removeprefix("Run files: ").strip()
+                    elif not line.startswith("all: "):
+                        continue
                 if full and line.startswith(f"Run files: /state/results/{args.stage}/"):
                     run_id = line.strip().rsplit("/", 1)[-1]
                 sys.stdout.write(line)
                 sys.stdout.flush()
             if code := process.wait():
                 raise SystemExit(code)
+            if args.hosted_base:
+                investigation.result_path(args.transfer_scope or "", practice_set, run_id)
+                if sandbox.exec("cp", hosted.LOG, f"{run_id}/usage.jsonl").wait():
+                    raise RuntimeError("Missing hosted usage record")
         finally:
             sandbox.terminate(wait=True)
     if full:

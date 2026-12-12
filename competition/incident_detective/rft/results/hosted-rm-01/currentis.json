@@ -1,0 +1,128 @@
+{
+  "archive_sha256": "f05eac3736b8b6f2a6b7c4963c74461aa3dbcfc6e837b521fb22aa4bf787be38",
+  "lightning": {
+    "run": "20261212T134836Z.RMwSPx",
+    "checkpoint": "nvidia/nemotron-3.5-lightning coreweave/bf16",
+    "correct": 18,
+    "precise": 18,
+    "blank": 5,
+    "correct_by_kind": {
+      "attack_entity": 7,
+      "attack_count": 9,
+      "background": 2
+    },
+    "trace": {
+      "loop_detected": 2,
+      "llm_calls": 889,
+      "splunk_calls": 637,
+      "splunk_errors": 29,
+      "splunk_timeouts": 0,
+      "empty_completion_retry": 13,
+      "questions_with_loop": 2,
+      "blank_with_loop": 2,
+      "forced_final_offers": 20,
+      "correct_after_offer": 5
+    },
+    "usage": {
+      "requests": 902,
+      "prompt_tokens": 14733476,
+      "cached_tokens": 12678336,
+      "completion_tokens": 336755,
+      "finish_reasons": {
+        "tool_calls": 886,
+        "length": 16
+      },
+      "cost_usd": "0.2805869484"
+    },
+    "timing_diagnostic": {
+      "questions": 8,
+      "timestamp_references": 8,
+      "same_second": 4,
+      "same_second_graded_wrong": 4
+    }
+  },
+  "super": {
+    "run": "20261212T134857Z.XSVdRT",
+    "checkpoint": "nvidia/nemotron-3.5-super-vl crusoe/bf16",
+    "correct": 31,
+    "precise": 31,
+    "blank": 0,
+    "correct_by_kind": {
+      "attack_entity": 13,
+      "attack_count": 9,
+      "background": 9
+    },
+    "trace": {
+      "loop_detected": 0,
+      "llm_calls": 400,
+      "splunk_calls": 356,
+      "empty_completion_retry": 1,
+      "questions_with_loop": 0,
+      "blank_with_loop": 0,
+      "forced_final_offers": 1,
+      "correct_after_offer": 0
+    },
+    "usage": {
+      "requests": 401,
+      "prompt_tokens": 3449955,
+      "cached_tokens": 2569008,
+      "completion_tokens": 72127,
+      "finish_reasons": {
+        "tool_calls": 400,
+        "length": 1
+      },
+      "cost_usd": "0.3192414786"
+    },
+    "timing_diagnostic": {
+      "questions": 8,
+      "timestamp_references": 8,
+      "same_second": 6,
+      "same_second_graded_wrong": 6
+    }
+  },
+  "super_vs_lightning": {
+    "gained": 14,
+    "lost": 1,
+    "blank_to_correct": 3,
+    "correct_to_blank": 0,
+    "questions": 45,
+    "by_kind": {
+      "attack_count": {
+        "gained": 0,
+        "lost": 0,
+        "blank_to_correct": 0,
+        "correct_to_blank": 0,
+        "questions": 10
+      },
+      "attack_entity": {
+        "gained": 7,
+        "lost": 1,
+        "blank_to_correct": 2,
+        "correct_to_blank": 0,
+        "questions": 16
+      },
+      "attack_timing": {
+        "gained": 0,
+        "lost": 0,
+        "blank_to_correct": 0,
+        "correct_to_blank": 0,
+        "questions": 8
+      },
+      "background": {
+        "gained": 7,
+        "lost": 0,
+        "blank_to_correct": 1,
+        "correct_to_blank": 0,
+        "questions": 11
+      },
+      "entity_count": {
+        "gained": 7,
+        "lost": 1,
+        "blank_to_correct": 2,
+        "correct_to_blank": 0,
+        "questions": 26
+      }
+    }
+  },
+  "meets_screen": true
+}

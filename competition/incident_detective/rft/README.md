@@ -1,5 +1,17 @@
 # Can Lightning recover from an unproductive Splunk search?
 
+**The new labels helped on Juniper but hurt on Currentis.** On Currentis the new fit lost four answers the base got right and gained none. All seven blank answers followed a loop. The fit missed our threshold for another run. We kept both controls and [compared the untrained model sizes](HOSTED.md).
+
+| Lightning BF16 on one H100 | Windows / 48 | Currentis / 45 | Entities and counts / 26 | Juniper / 15 |
+| --- | ---: | ---: | ---: | ---: |
+| Base | 11 | 18 | 17 | 7 |
+| Complete attempts | 20 | 18 | 14 | 8 |
+| Selected decisions | 18 | 14 | 13 | 9 |
+
+The [paired results](results/decision-rm-01/comparison.json) include every gain and loss by question type. Each arm ran once per suite. The first Juniper run of the complete-attempt control stopped before scoring. We reran that arm in full. None of the three runs earned credit on the eight Currentis timestamps. Three base answers and four answers from each fit matched the reference to the second after conversion to UTC. We kept the original grades.
+
+## What we trained
+
 We changed which Splunk actions receive a training label. The [complete-attempt control](../RFT_HANDOFF.md) supervised every assistant turn in each selected investigation. That gave long investigations more weight. Only 11 Splunk questions concerned the incident itself. None asked when an event happened.
 
 The new rows keep the investigation up to a decision, including errors and empty results. We train on the search that produced supporting evidence, the final submission and up to three other useful actions. A failed search can appear in the history. Its tokens carry no loss. Every turn, including the final submission with its full history, has to fit in 16,384 tokens.

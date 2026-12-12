@@ -74,6 +74,8 @@ def trace_metrics(folder, grades):
                 if key in prompts:
                     raise ValueError(f"Duplicate system prompt for {key}")
                 prompts[key] = event["content"]
+            elif event["kind"] == "llm_call":
+                counts["llm_calls"] += 1
             elif event["kind"] == "forced_final_turn_offered":
                 forced.add((case, event["question_id"]))
             elif event["kind"] == "error":
@@ -151,7 +153,7 @@ def paired_changes(left, right):
     return {**changes(left, right), "by_kind": breakdown}
 
 
-def compare(base, candidate, size, suite, control=None):
+def compare(base, candidate, size, suite, control=None, *, provider="Modal H100"):
     folders = {"base": base, "candidate": candidate}
     if control is not None:
         folders["control"] = control
@@ -161,8 +163,8 @@ def compare(base, candidate, size, suite, control=None):
         protocols[arm] = lines, request
         if not checkpoint.strip() or protocols[arm] != protocols["base"]:
             raise ValueError("Evaluation protocols differ")
-        if f"Dataset practice/{suite}" not in lines or "Provider Modal H100" not in lines:
-            raise ValueError(f"Expected {suite} on Modal H100")
+        if f"Dataset practice/{suite}" not in lines or f"Provider {provider}" not in lines:
+            raise ValueError(f"Expected {suite} on {provider}")
         rows = load_grades(folder)
         grades[arm] = rows
         questions[arm] = {key: (row["kind"], row.get("reference_second")) for key, row in rows.items()}

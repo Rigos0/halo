@@ -292,7 +292,7 @@ def run_investigation(run_id: str, scope: str, suite: str, samples: int, checkpo
     modal_job.save(path, summary)
     try:
         practice.reload()
-        questions, digest = investigation.verified_inputs(Path("/practice"), scope, suite)
+        questions, digest = investigation.verified_inputs(Path("/practice") / scope, scope, suite)
         jobs = [(f"s{index}-{suite}", suite) for index in range(samples)]
         summary.update(stage="sampling" if train else "evaluating", archive_sha256=digest, questions=len(questions))
         modal_job.save(path, summary)

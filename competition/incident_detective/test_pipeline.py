@@ -601,6 +601,11 @@ class TestModalConfigAndCodeStyle(unittest.TestCase):
             ["defense", "--seed", "-1"],
             ["offline", "--checkpoint", "candidate@main"],
             ["practice", "--workspace", "other", "--dev-set", "run1-win-dev", "--checkpoint", "candidate"],
+            ["practice", "--hosted-base", "super"],
+            ["practice", "--transfer-scope", "decision-transfer-1"],
+            ["practice", "--hosted-base", "super", "--transfer-scope", "decision-training-1"],
+            ["defense", "--hosted-base", "super", "--transfer-scope", "decision-transfer-1"],
+            ["practice", "--hosted-base", "lightning", "--transfer-scope", "decision-transfer-1", "--checkpoint", "c"],
         ):
             with (
                 self.subTest(args=args),

@@ -1,6 +1,8 @@
 import json
 
 import compare_dev
+import compare_hosted
+import hosted
 import pytest
 
 BASE = "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 a9904d24bcc1d289a1950fa9d2b978c47cf903b9"
@@ -31,6 +33,7 @@ def save_run(folder, size, correct, checkpoint, suite=None):
         events.append({"kind": "system_prompt", "question_id": q, "content": "fixed prompt"})
     events.extend(
         [
+            {"kind": "llm_call", "question_id": "0"},
             {"kind": "tool_call", "tool": "splunk_search", "args": {"timeout": 1}, "observation": "Found timeout=1"},
             {"kind": "tool_call", "tool": "splunk_query", "observation": "[ERROR] Read timed out"},
             {"kind": "error", "error_kind": "loop_detected", "question_id": str(size - 1)},
@@ -43,6 +46,57 @@ def save_run(folder, size, correct, checkpoint, suite=None):
     (folder / "grades.jsonl").write_text("\n".join(map(json.dumps, grades)))
     (traces / "case.jsonl").write_text("\n".join(map(json.dumps, events)))
     return folder
+
+
+def test_hosted_screen_checks_receipts_and_requires_entity_or_count_gains(tmp_path):
+    folders = []
+    for arm, correct in (("lightning", 7), ("super", 9)):
+        route = hosted.ROUTES[arm]
+        folder = save_run(tmp_path / arm, 15, correct, f"{route.model} {route.endpoint}", "decision-transfer")
+        protocol = folder / "protocol.txt"
+        protocol.write_text(
+            protocol.read_text().replace("Provider Modal H100", "Provider OpenRouter")
+            + f"Model openai/nemotron-bf16\nServer {hosted.UPSTREAM}\n"
+        )
+        grades = folder / "grades.jsonl"
+        rows = [json.loads(row) for row in grades.read_text().splitlines()]
+        for i, row in enumerate(rows):
+            row["kind"] = ("attack_entity", "attack_count", "attack_timing")[i % 3]
+        grades.write_text("\n".join(map(json.dumps, rows)))
+        receipt = {
+            "model": route.model,
+            "endpoint": route.endpoint,
+            "provider": route.provider,
+            "archive_sha256": "fixture",
+            "cost": "0.001",
+            "prompt": 100,
+            "cached": 10,
+            "completion": 8,
+            "finish": "tool_calls",
+        }
+        (folder / "usage.jsonl").write_text(json.dumps(receipt))
+        folders.append(folder)
+    report = compare_hosted.compare(*folders, "fixture")
+    assert report["meets_screen"]
+    assert report["super_vs_lightning"]["by_kind"]["entity_count"]["gained"] == 1
+    with pytest.raises(ValueError, match="mixed"):
+        compare_hosted.compare(*folders, "other")
+    rows[7]["kind"], rows[11]["kind"] = rows[11]["kind"], rows[7]["kind"]
+    for folder in folders:
+        grades = folder / "grades.jsonl"
+        original = [json.loads(row) for row in grades.read_text().splitlines()]
+        grades.write_text("\n".join(json.dumps({**r, "kind": s["kind"]}) for r, s in zip(original, rows, strict=True)))
+    assert not compare_hosted.compare(*folders, "fixture")["meets_screen"]
+    (folders[-1] / "usage.jsonl").write_text("\n".join([json.dumps(receipt)] * 2))
+    with pytest.raises(ValueError, match="Receipt count"):
+        compare_hosted.compare(*folders, "fixture")
+    trace = folders[-1] / "trajectories/jsonl/case.jsonl"
+    retry = json.dumps({"kind": "error", "error_kind": "empty_completion_retry"})
+    trace.write_text(trace.read_text().replace('{"kind": "task_end"}', retry + '\n{"kind": "task_end"}'))
+    assert compare_hosted.compare(*folders, "fixture")["super"]["usage"]["requests"] == 2
+    (folders[-1] / "usage.jsonl").write_text('{"error": 429}')
+    with pytest.raises(ValueError, match="mixed"):
+        compare_hosted.compare(*folders, "fixture")
 
 
 def test_promotion_requires_both_suites_and_one_checkpoint(tmp_path):
@@ -61,6 +115,7 @@ def test_promotion_requires_both_suites_and_one_checkpoint(tmp_path):
     assert report["windows"]["correct_to_blank"] == 0
     assert report["splunk"]["candidate"]["blank"] == 26
     assert report["splunk"]["candidate"]["trace"] == {
+        "llm_calls": 1,
         "splunk_calls": 2,
         "splunk_errors": 1,
         "splunk_timeouts": 1,

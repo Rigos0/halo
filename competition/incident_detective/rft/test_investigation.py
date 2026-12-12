@@ -62,7 +62,7 @@ def test_scope_archive_and_full_grade_coverage(tmp_path):
     case = root / investigation.TRAIN / "defense/splunk/a"
     case.mkdir(parents=True)
     (case / "challenge.yaml").write_text("questions: [{id: q1}]")
-    questions, fingerprint = investigation.verified_inputs(tmp_path, TRAIN_SCOPE, investigation.TRAIN)
+    questions, fingerprint = investigation.verified_inputs(tmp_path / TRAIN_SCOPE, TRAIN_SCOPE, investigation.TRAIN)
     assert fingerprint == digest
     grade = {"case": "defense/splunk/a", "question": "q1", "correct": False, "precise": False}
     investigation.verify_grades([grade], questions)
@@ -72,17 +72,17 @@ def test_scope_archive_and_full_grade_coverage(tmp_path):
         investigation.verify_grades([grade | {"excluded": True}], questions)
     path.write_text(json.dumps(manifest | {"split": "transfer"}))
     with pytest.raises(ValueError, match="manifest"):
-        investigation.verified_inputs(tmp_path, TRAIN_SCOPE, investigation.TRAIN)
+        investigation.verified_inputs(tmp_path / TRAIN_SCOPE, TRAIN_SCOPE, investigation.TRAIN)
     path.write_text(json.dumps(manifest | {"verified_counts": {"other": {}}}))
     with pytest.raises(ValueError, match="scoped indexes"):
-        investigation.verified_inputs(tmp_path, TRAIN_SCOPE, investigation.TRAIN)
+        investigation.verified_inputs(tmp_path / TRAIN_SCOPE, TRAIN_SCOPE, investigation.TRAIN)
     path.write_text(json.dumps(manifest | {"reference_checks": 2}))
     with pytest.raises(ValueError, match="coverage"):
-        investigation.verified_inputs(tmp_path, TRAIN_SCOPE, investigation.TRAIN)
+        investigation.verified_inputs(tmp_path / TRAIN_SCOPE, TRAIN_SCOPE, investigation.TRAIN)
     path.write_text(json.dumps(manifest))
     archive.write_bytes(b"modified")
     with pytest.raises(ValueError, match="digest"):
-        investigation.verified_inputs(tmp_path, TRAIN_SCOPE, investigation.TRAIN)
+        investigation.verified_inputs(tmp_path / TRAIN_SCOPE, TRAIN_SCOPE, investigation.TRAIN)
     (root / investigation.TRANSFER).mkdir()
     with pytest.raises(ValueError, match="isolated"):
-        investigation.verified_inputs(tmp_path, TRAIN_SCOPE, investigation.TRAIN)
+        investigation.verified_inputs(tmp_path / TRAIN_SCOPE, TRAIN_SCOPE, investigation.TRAIN)

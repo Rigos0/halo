@@ -29,8 +29,7 @@ def validate_request(run_id, scope, suite, samples, checkpoint):
         raise ValueError("Missing or mismatched practice scope")
 
 
-def verified_inputs(root, scope, suite):
-    folder = root / scope
+def verified_inputs(folder, scope, suite):
     if folder.is_symlink() or {p.name for p in folder.iterdir()} != {suite, "splunk-indexes"}:
         raise ValueError("Expected one isolated practice suite and its indexes")
     indexes = folder / "splunk-indexes"
@@ -39,7 +38,7 @@ def verified_inputs(root, scope, suite):
     if (
         manifest["split"] != suite.removeprefix("decision-")
         or manifest["scope"] != scope
-        or manifest["archive_path"] != "/" + str(archive.relative_to(root))
+        or manifest["archive_path"] != f"/{scope}/{archive.relative_to(folder)}"
         or manifest["archive_bytes"] != archive.stat().st_size
         or not manifest["verified_counts"]
     ):
