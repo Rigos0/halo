@@ -357,27 +357,31 @@ def main():
     parser.add_argument("--cases", type=Path)
     parser.add_argument("--report", type=Path, required=True)
     args = parser.parse_args()
-    require_fresh_scope(args.scope, [])
-    if args.report.exists():
-        raise FileExistsError(args.report)
     files = source_files(args.source, args.split)
     checks = read_references(args.references, {index for index, _ in files})
     tasks = challenges(args.cases, args.split, checks) if args.cases else []
+    publish(args.scope, args.split, args.report, files, checks, tasks)
+
+
+def publish(scope, split, report, files, checks, tasks):
+    require_fresh_scope(scope, [])
+    if report.exists():
+        raise FileExistsError(report)
     if modal is None:
         raise RuntimeError("Install the project's Modal CLI to build this snapshot")
     modal_splunk.ensure_modal_context()
     volume = modal.Volume.from_name(
         modal_splunk.PRACTICE_VOLUME_NAME, environment_name=modal_splunk.ENVIRONMENT_NAME, version=2
     )
-    require_fresh_scope(args.scope, volume.listdir("/"))
+    require_fresh_scope(scope, volume.listdir("/"))
     with tempfile.TemporaryDirectory() as folder, modal.enable_output():
         root = Path(folder)
         expected = bundle_sources(root, files, checks)
         digest = index_sources(root, expected, checks)
-        prefix = f"/{args.scope}/splunk-indexes"
+        prefix = f"/{scope}/splunk-indexes"
         manifest = {
-            "split": args.split,
-            "scope": args.scope,
+            "split": split,
+            "scope": scope,
             "archive_path": f"{prefix}/{ARCHIVE}",
             "archive_bytes": (root / ARCHIVE).stat().st_size,
             "archive_sha256": digest,
@@ -387,14 +391,14 @@ def main():
         }
         local = root / "manifest.json"
         local.write_text(json.dumps(manifest, indent=2) + "\n")
-        require_fresh_scope(args.scope, volume.listdir("/"))
+        require_fresh_scope(scope, volume.listdir("/"))
         with volume.batch_upload(force=False) as upload:
             upload.put_file(root / ARCHIVE, manifest["archive_path"])
             upload.put_file(local, f"{prefix}/manifest.json")
             for path in tasks:
-                upload.put_file(path, f"/{args.scope}/{path.relative_to(args.cases.parent)}")
-        args.report.parent.mkdir(parents=True, exist_ok=True)
-        with args.report.open("x") as stream:
+                upload.put_file(path, f"/{scope}/decision-{split}/defense/splunk-practice/{path.parent.name}/challenge.yaml")
+        report.parent.mkdir(parents=True, exist_ok=True)
+        with report.open("x") as stream:
             json.dump(manifest, stream, indent=2)
             stream.write("\n")
         sys.stdout.write(f"Verified {len(checks)} references, indexed {len(files)} sources under {prefix}\n")

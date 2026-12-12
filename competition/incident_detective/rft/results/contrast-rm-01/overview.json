@@ -1,0 +1,532 @@
+{
+  "training": {
+    "plan_sha256": "b4fbc965bb190bfdfdd9bb3d1e1d94e5b4e02e0cdaf1289d46728fadccad6747",
+    "sites": {
+      "elmhurst": {
+        "streams": 4,
+        "events": 7537,
+        "candidates": 11,
+        "accepted": 11,
+        "replayed": 22,
+        "searches": 59
+      },
+      "highplain": {
+        "streams": 4,
+        "events": 8145,
+        "candidates": 12,
+        "accepted": 12,
+        "replayed": 24,
+        "searches": 66
+      },
+      "bayport": {
+        "streams": 3,
+        "events": 2900,
+        "candidates": 10,
+        "accepted": 10,
+        "replayed": 20,
+        "searches": 58
+      },
+      "redwood": {
+        "streams": 4,
+        "events": 3608,
+        "candidates": 10,
+        "accepted": 9,
+        "replayed": 20,
+        "searches": 64
+      },
+      "brookfield": {
+        "streams": 3,
+        "events": 6411,
+        "candidates": 10,
+        "accepted": 10,
+        "replayed": 20,
+        "searches": 60
+      },
+      "westmere": {
+        "streams": 4,
+        "events": 5763,
+        "candidates": 10,
+        "accepted": 3,
+        "replayed": 20,
+        "searches": 68
+      }
+    },
+    "files": {
+      "paired": {
+        "rows": 429,
+        "questions": 110,
+        "queries": 319,
+        "submissions": 110,
+        "by_source": {
+          "paired": 110
+        },
+        "tokens": 2098213,
+        "longest": 5344,
+        "supervised": 41860,
+        "header_tokens": 2574,
+        "after_header": 39286,
+        "sha256": "1b289d0e9c6cb33da1af4463d825417f46bfaf4c4a86046a6caddd10c86bdba2"
+      },
+      "public": {
+        "rows": 368,
+        "questions": 93,
+        "queries": 275,
+        "submissions": 93,
+        "by_source": {
+          "cloud": 32,
+          "network": 32,
+          "endpoint": 29
+        },
+        "tokens": 1822962,
+        "longest": 5688,
+        "supervised": 37386,
+        "header_tokens": 2208,
+        "after_header": 35178,
+        "sha256": "aaaf315df843fc44ac67bb0e3d60b32bbfbe81cd2d491108439f72c305566075"
+      },
+      "train": {
+        "rows": 797,
+        "questions": 203,
+        "queries": 594,
+        "submissions": 203,
+        "by_source": {
+          "endpoint": 29,
+          "paired": 110,
+          "network": 32,
+          "cloud": 32
+        },
+        "tokens": 3921175,
+        "longest": 5688,
+        "supervised": 79246,
+        "header_tokens": 4782,
+        "after_header": 74464,
+        "sha256": "2098c75aed5fb34b62fc30850d551613ead17597dac1739d740e7e6e1ec9e590"
+      }
+    },
+    "kinds": {
+      "attack_count": 72,
+      "attack_entity": 78,
+      "attack_timing": 53
+    },
+    "common_history": {
+      "pairs": 33,
+      "decisions": 66,
+      "distinct_prior_searches_or_output": 22,
+      "answer_literal_collision": 0,
+      "sha256": "b360f539fda36b730ce2af442b823345d46b0286478c9a3f90456b5eacaf2ef3"
+    },
+    "audit_superset": {
+      "sha256": "e76d819e8dd1e198b77ac981d4ed13b9ff1ba699fcbb03af62c63bfb88fa6105",
+      "questions": 219,
+      "rows": 871,
+      "checks": [
+        {
+          "target": "diagnostic",
+          "compared": 32,
+          "n": 219,
+          "common_ids": 0,
+          "prompt_only": 0,
+          "prompt_jaccard_max": 0.037037037037037035,
+          "prompt_above_0.8": 0,
+          "context_jaccard_max": 0.017241379310344827,
+          "above_0.8": 0,
+          "identical": 0
+        },
+        {
+          "target": "dev",
+          "compared": 93,
+          "n": 219,
+          "common_ids": 0,
+          "prompt_only": 0,
+          "prompt_jaccard_max": 0.0,
+          "prompt_above_0.8": 0,
+          "context_jaccard_max": 0.057692307692307696,
+          "above_0.8": 0,
+          "identical": 0
+        },
+        {
+          "target": "transfer",
+          "compared": 15,
+          "n": 219,
+          "common_ids": 0,
+          "prompt_only": 0,
+          "prompt_jaccard_max": 0.0,
+          "prompt_above_0.8": 0,
+          "context_jaccard_max": 0.0,
+          "above_0.8": 0,
+          "identical": 0
+        },
+        {
+          "target": "reserve",
+          "compared": 24,
+          "n": 219,
+          "common_ids": 0,
+          "prompt_only": 0,
+          "prompt_jaccard_max": 0.021739130434782608,
+          "prompt_above_0.8": 0,
+          "context_jaccard_max": 0.005780346820809248,
+          "above_0.8": 0,
+          "identical": 0
+        },
+        {
+          "target": "exam",
+          "compared": 326,
+          "n": 219,
+          "common_ids": 0,
+          "prompt_only": 0,
+          "prompt_jaccard_max": 0.0,
+          "prompt_above_0.8": 0,
+          "context_jaccard_max": 0.0,
+          "above_0.8": 0,
+          "identical": 0
+        }
+      ]
+    }
+  },
+  "hosted": {
+    "model": "nvidia/nemotron-3.5-lightning",
+    "endpoint": "coreweave/bf16",
+    "temperature": 0,
+    "openrouter_usd": "0.9482856768"
+  },
+  "new_investigations": {
+    "arms": {
+      "base": {
+        "n": 32,
+        "right": 3,
+        "both": 0,
+        "neither": 13,
+        "swapped": 0,
+        "blanks": 4,
+        "at_limit": 30,
+        "full": 3,
+        "calls": 989,
+        "cost_usd": "0.2345246343"
+      },
+      "unpaired": {
+        "n": 32,
+        "right": 1,
+        "both": 0,
+        "neither": 15,
+        "swapped": 1,
+        "blanks": 11,
+        "at_limit": 24,
+        "full": 1,
+        "calls": 923,
+        "cost_usd": "0.2624481090"
+      },
+      "paired": {
+        "n": 32,
+        "right": 2,
+        "both": 0,
+        "neither": 14,
+        "swapped": 1,
+        "blanks": 3,
+        "at_limit": 27,
+        "full": 2,
+        "calls": 954,
+        "cost_usd": "0.2855220786"
+      }
+    },
+    "deltas": {
+      "base": {
+        "gains": 1,
+        "losses": 2,
+        "net": -1,
+        "pairs": 0,
+        "swaps": 1,
+        "passed": false
+      },
+      "unpaired": {
+        "gains": 1,
+        "losses": 0,
+        "net": 1,
+        "pairs": 0,
+        "swaps": 0,
+        "passed": false
+      }
+    },
+    "passed": false,
+    "cost_usd": "0.7824948219",
+    "archive": "6acdb6219be61662a15a69aef54498417b714c0da1bb294a6287a11eecbeec43",
+    "order": "7ee4133b6bd2401c4484ef197d9237d22c78c08280fa90bbc1c58326afbc55c4",
+    "questions": "eac4ccab79f44ac5b2729a49ef5051cfb1fea53c39f3619b9df6bfcfe580abe9",
+    "protocol": "da9a98181baef53897bbf896e2abbd354b5a4264a49e51d9f67b408b03cc05d5",
+    "demo_tokens": {
+      "unpaired": 3521,
+      "paired": 3481
+    }
+  },
+  "training_decisions": {
+    "questions": 60,
+    "pairs": 30,
+    "by_kind": {
+      "count": 34,
+      "entity": 8,
+      "time": 18
+    },
+    "structured": {
+      "choices": 120,
+      "valid": 101,
+      "correct": 101,
+      "both_orders": [
+        44,
+        60,
+        17
+      ],
+      "cost": "0.0272153178",
+      "choices_capped": 19
+    },
+    "plain": {
+      "choices": 120,
+      "valid": 26,
+      "correct": 26,
+      "both_orders": [
+        8,
+        60,
+        3
+      ],
+      "cost": "0.0413160066",
+      "choices_capped": 94
+    },
+    "menu_consistency": {
+      "questions": 21,
+      "complete_pairs": 5
+    },
+    "requests": {
+      "comparison-01": 240,
+      "choice-tools-01": 120,
+      "generation-01": 180,
+      "isolation-01": 300
+    },
+    "cost_usd": {
+      "comparison-01": "0.0413160066",
+      "choice-tools-01": "0.0272153178",
+      "generation-01": "0.0239146479",
+      "isolation-01": "0.0733448826"
+    },
+    "total_usd": "0.1657908549",
+    "cases_sha256": "02259d04cc64692ae99c68b643f6f6691ce8c695e431b5c64745c815828289c2",
+    "isolation_plan_sha256": "bde7f2b51f5c0c8b0f10784e805f08adec9e416bd85ebc8347f9981ab63b225f",
+    "generation": {
+      "cross": {
+        "n": 60,
+        "alone": 10,
+        "pairs_both": 3,
+        "wrong": 0,
+        "includes": 10,
+        "valid": 27,
+        "matches_reference_query": 0,
+        "capped": 15,
+        "by_kind": {
+          "count": 1,
+          "entity": 3,
+          "time": 6
+        }
+      },
+      "cued": {
+        "n": 60,
+        "alone": 0,
+        "pairs_both": 0,
+        "wrong": 0,
+        "includes": 2,
+        "valid": 41,
+        "matches_reference_query": 0,
+        "capped": 0,
+        "by_kind": {
+          "count": 0,
+          "entity": 0,
+          "time": 0
+        }
+      },
+      "direct": {
+        "n": 60,
+        "alone": 1,
+        "pairs_both": 0,
+        "wrong": 0,
+        "includes": 4,
+        "valid": 41,
+        "matches_reference_query": 0,
+        "capped": 0,
+        "by_kind": {
+          "count": 1,
+          "entity": 0,
+          "time": 0
+        }
+      },
+      "flat_all": {
+        "n": 60,
+        "alone": 7,
+        "pairs_both": 1,
+        "wrong": 0,
+        "includes": 9,
+        "valid": 24,
+        "matches_reference_query": 0,
+        "capped": 28,
+        "by_kind": {
+          "count": 2,
+          "entity": 2,
+          "time": 3
+        }
+      },
+      "flat_one": {
+        "n": 60,
+        "alone": 10,
+        "pairs_both": 3,
+        "wrong": 0,
+        "includes": 10,
+        "valid": 27,
+        "matches_reference_query": 1,
+        "capped": 17,
+        "by_kind": {
+          "count": 2,
+          "entity": 3,
+          "time": 5
+        }
+      },
+      "free": {
+        "n": 60,
+        "alone": 1,
+        "pairs_both": 0,
+        "wrong": 0,
+        "includes": 3,
+        "valid": 43,
+        "matches_reference_query": 0,
+        "capped": 0,
+        "by_kind": {
+          "count": 1,
+          "entity": 0,
+          "time": 0
+        }
+      },
+      "full_one": {
+        "n": 60,
+        "alone": 0,
+        "pairs_both": 0,
+        "wrong": 0,
+        "includes": 1,
+        "valid": 43,
+        "matches_reference_query": 0,
+        "capped": 0,
+        "by_kind": {
+          "count": 0,
+          "entity": 0,
+          "time": 0
+        }
+      },
+      "menu": {
+        "n": 60,
+        "alone": 32,
+        "pairs_both": 11,
+        "wrong": 2,
+        "includes": 36,
+        "valid": 52,
+        "matches_reference_query": 28,
+        "capped": 0,
+        "by_kind": {
+          "count": 18,
+          "entity": 1,
+          "time": 13
+        }
+      },
+      "peer": {
+        "n": 60,
+        "alone": 22,
+        "pairs_both": 6,
+        "wrong": 2,
+        "includes": 23,
+        "valid": 40,
+        "matches_reference_query": 4,
+        "capped": 12,
+        "by_kind": {
+          "count": 10,
+          "entity": 5,
+          "time": 7
+        }
+      },
+      "reverse_menu": {
+        "n": 60,
+        "alone": 31,
+        "pairs_both": 9,
+        "wrong": 8,
+        "includes": 33,
+        "valid": 55,
+        "matches_reference_query": 27,
+        "capped": 1,
+        "by_kind": {
+          "count": 17,
+          "entity": 3,
+          "time": 11
+        }
+      }
+    },
+    "changes": {
+      "free_to_cued": {
+        "gain": 0,
+        "lost": 1,
+        "both": 0,
+        "neither": 59
+      },
+      "free_to_direct": {
+        "gain": 0,
+        "lost": 0,
+        "both": 1,
+        "neither": 59
+      },
+      "direct_to_menu": {
+        "gain": 31,
+        "lost": 0,
+        "both": 1,
+        "neither": 28
+      },
+      "direct_to_reverse_menu": {
+        "gain": 30,
+        "lost": 0,
+        "both": 1,
+        "neither": 29
+      },
+      "direct_to_full_one": {
+        "gain": 0,
+        "lost": 1,
+        "both": 0,
+        "neither": 59
+      },
+      "direct_to_flat_all": {
+        "gain": 7,
+        "lost": 1,
+        "both": 0,
+        "neither": 52
+      },
+      "flat_all_to_flat_one": {
+        "gain": 6,
+        "lost": 3,
+        "both": 4,
+        "neither": 47
+      },
+      "full_one_to_flat_one": {
+        "gain": 10,
+        "lost": 0,
+        "both": 0,
+        "neither": 50
+      },
+      "flat_one_to_cross": {
+        "gain": 3,
+        "lost": 3,
+        "both": 7,
+        "neither": 47
+      },
+      "flat_one_to_peer": {
+        "gain": 15,
+        "lost": 3,
+        "both": 7,
+        "neither": 35
+      },
+      "cross_to_peer": {
+        "gain": 14,
+        "lost": 2,
+        "both": 8,
+        "neither": 36
+      }
+    }
+  }
+}

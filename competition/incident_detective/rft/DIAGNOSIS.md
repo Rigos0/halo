@@ -2,6 +2,8 @@
 
 Base Lightning solved 34 of 42 investigations. The [first fit](DIRECT.md) solved 29. Five follow-ups each solved fewer. We stopped before running any of the five on development.
 
+The [next experiment](CONTRAST.md) separates choosing a search from writing one and checks whether paired demonstrations help on fresh practice cases.
+
 These are [training results](results/retrieval-rm-01/investigations.json). The same H100 inference setup ran each model once with greedy decoding. Each model saw the same starting messages and tools. The three groups have 14 questions each. The single submission column counts correct answers that ended with exactly one submit call and a normal tool finish. The total keeps the original grade even on a capped turn.
 
 | Lightning BF16 | Entity | Count | Time | Total | Single submission | Blank | Wrong answer |
