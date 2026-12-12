@@ -4,18 +4,18 @@ This page is for teammates and for the coding assistant you hand it to. It says 
 
 ## Status in one paragraph
 
-Sampling and row building finished. Training never started. The data check (`audit.py`) inside `prepare` rejected the rows with `ValueError: Missing tool calls or a conversation exceeds the length limit`. 1,645 of the 1,650 rows end in a tool call, so the cause is length: `rft/rows.py` drops rows over 50,000 characters, while the audit counts tokens, tool schemas included, against `max_length: 16384`. Rows near 50,000 characters of logs and JSON come out above 16,384 tokens. The rows are saved, so the next runs start from training and need no new sampling.
+Run #2 trained and was scored on Dec 11 as `rft-tok15k-01`: Splunk 15/45 and Windows 13/48, against base's 18 and 11. The model learns, but only by a few questions. Its first attempt, `rft-run2-02`, sampled 1,650 rows and then failed the data check: `rft/rows.py` limits rows by characters, and some rows exceeded the 16,384-token limit. Filtering the saved rows to at most 15,000 tokens fixed that. Nothing is running on Modal.
 
 ## The bar to beat
 
 Scores on the held-out dev suites, all on the same Modal H100 vLLM server:
 
-| Dev set | Base | Run #1 | Run #1b (expert LoRA) |
-|---|---:|---:|---:|
-| Splunk (45 questions) | **18** | 5 | 5 |
-| Windows (48 questions) | **11** | 11 | 15 |
+| Dev set | Base | Run #1 | Run #1b (expert LoRA) | Run #2 (`rft-tok15k-01`) |
+|---|---:|---:|---:|---:|
+| Splunk (45 questions) | **18** | 5 | 5 | 15 |
+| Windows (48 questions) | **11** | 11 | 15 | 13 |
 
-Run #1 and #1b trained on rows with short written reasoning. Expert LoRA helped Windows, but both collapsed on Splunk. Run #2 tests a fix, training on the model's own full reasoning from attempts the grader passed.
+Run-to-run noise is about 3 questions, so smaller gaps are not clear wins or losses. Run #1 and #1b trained on rows with short written reasoning. Expert LoRA helped Windows, but both collapsed on Splunk. Run #2 tests a fix, training on the model's own full reasoning from attempts the grader passed.
 
 ## What Run #2 does
 
@@ -128,7 +128,7 @@ Change one thing per run, so each result has one cause.
 
 | Run id | Change from `train-rft.yaml` and the saved rows | Question it answers |
 |---|---|---|
-| `rft-tok15k-01` | Rows up to 15,000 tokens, recipe unchanged. Running now, launched Dec 11. | Does training on the model's own reasoning fix the Splunk collapse? Run this first: it is the baseline for the others. |
+| `rft-tok15k-01` | Rows up to 15,000 tokens, recipe unchanged. Done Dec 11: Splunk 15/45, Windows 13/48, final loss about 0.09. | Does training on the model's own reasoning fix the Splunk collapse? Run this first: it is the baseline for the others. |
 | `rft-epoch1-01` | Same rows, `num_train_epochs: 1` | Is 2 epochs overfitting about 90 solved questions? |
 | `rft-splunk-01` | Splunk rows only | Does Splunk improve when Windows rows don't dominate (1,229 of 1,650)? |
 | `rft-windows-01` | Windows rows only | Same question for Windows. |
