@@ -13,15 +13,17 @@ from pathlib import Path
 import yaml
 
 if __package__:
-    from . import build_cases
+    from . import build_cases, decision_index
 else:
     import build_cases
+    import decision_index
 
 SCENARIOS = {
     "northstar": ("northstar-stolen-credentials", 371),
     "alderbrook": ("alderbrook-insider-exfiltration", 617),
     "cedar": ("cedar-vale-invoice-phishing", 823),
     "juniper": ("juniper-vale-macos-dns", 941),
+    "lantern": ("lantern-works-web-compromise", 2917),
 }
 NETWORK = {"conn", "dns", "ssl", "files", "smb_mapping", "smb_files", "smtp", "http", "x509"}
 ENDPOINT = {"src_ip", "dst_ip", "dst_port", "src_port", "outcome", "direction", "protocol", "logon_type"}
@@ -146,12 +148,20 @@ def make_task(db, org, item, rule):
     return fact, reference
 
 
-def build_split(root, destination, split):
-    book = yaml.safe_load((CASEBOOK / f"{split}.yaml").read_text())
-    rules = yaml.safe_load((CASEBOOK / f"{split}_rules.yaml").read_text())
-    expected = {"juniper"} if split == "transfer" else set(SCENARIOS) - {"juniper"}
-    if set(book) != expected:
+def build_split(root, destination, split, reserve_book=None):
+    if (split == "reserve") != (reserve_book is not None):
+        raise ValueError("Provide the independent casebook only for the reserve split")
+    folder = reserve_book or CASEBOOK
+    book = yaml.safe_load((folder / f"{split}.yaml").read_text())
+    rules = yaml.safe_load((folder / f"{split}_rules.yaml").read_text())
+    if set(book) != decision_index.INDEXES[split]:
         raise ValueError("Unexpected split membership")
+    if split == "reserve":
+        prior = set().union(
+            *(yaml.safe_load((CASEBOOK / f"{s}_rules.yaml").read_text()) for s in ("train", "transfer"))
+        )
+        if prior.intersection(rules):
+            raise ValueError("Reserve rule names overlap earlier casebooks")
     destination.mkdir(parents=True)
     references, inventory, results = [], {}, {}
     for org, questions in book.items():
@@ -199,7 +209,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("destination", type=Path)
-    parser.add_argument("split", choices=("train", "transfer"))
+    parser.add_argument("split", choices=decision_index.INDEXES)
+    parser.add_argument("--reserve-book", type=Path)
     args = parser.parse_args()
-    summary = build_split(args.root, args.destination, args.split)
+    summary = build_split(**vars(args))
     sys.stdout.write(json.dumps(summary["organizations"], indent=2) + "\n")

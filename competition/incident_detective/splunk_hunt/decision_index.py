@@ -5,6 +5,7 @@ import hashlib
 import importlib
 import json
 import math
+import os
 import re
 import sys
 import tarfile
@@ -31,7 +32,7 @@ else:
     else:
         import modal_splunk
 
-INDEXES = {"train": {"alderbrook", "cedar", "northstar"}, "transfer": {"juniper"}}
+INDEXES = {"train": {"alderbrook", "cedar", "northstar"}, "transfer": {"juniper"}, "reserve": {"lantern"}}
 ARCHIVE = "splunk-indexes.tar.zst"
 READ_ONLY_STAGES = frozenset(
     [
@@ -93,12 +94,16 @@ def fingerprint(digests):
 
 def source_fingerprint(path):
     digests = []
+    previous = 0
     with path.open("rb") as stream:
         for i, line in enumerate(stream, 1):
             event = json.loads(line)
             epoch = event.get("ts") if isinstance(event, dict) else None
             if type(epoch) not in (int, float) or not math.isfinite(epoch) or epoch <= 0:
                 raise ValueError(f"Invalid epoch ts in {path.name} at row {i}")
+            if epoch < previous:
+                raise ValueError(f"Unsorted timestamps in {path.name} at row {i}")
+            previous = epoch
             digests.append(hashlib.sha256(line.rstrip(b"\r\n")).hexdigest())
     if not digests:
         raise ValueError(f"Empty source {path.name}")
@@ -222,8 +227,41 @@ def verify_events(expected, rows):
                 raise ValueError(f"Raw event multiset differs in {index}/{kind}")
 
 
+def stage_earliest_sources(root=Path("/tmp")):
+    expected = json.loads((root / "verification.json").read_text())["expected"]
+    initial = {}
+    for index, sources in expected.items():
+        files = {}
+        for kind in sources:
+            (path,) = (root / "staging" / index / ingest.sanitize_sourcetype_dir(kind)).glob("*.jsonl")
+            with path.open("rb") as stream:
+                files[kind] = json.loads(next(stream))["ts"], path
+        earliest = min(files, key=lambda kind: (files[kind][0], kind))
+        initial[index] = {earliest: sources[earliest]}
+        for kind, (_, path) in files.items():
+            if kind == earliest:
+                continue
+            held = root / "pending" / path.relative_to(root / "staging")
+            held.parent.mkdir(parents=True, exist_ok=True)
+            path.rename(held)
+    (root / "initial.json").write_text(json.dumps(initial))
+
+
+def release_sources(root):
+    pending = root / "pending"
+    if pending.exists():
+        wait_for_counts(json.loads((root / "initial.json").read_text()))
+        for path in pending.glob("*/*/*.jsonl"):
+            target = root / "staging" / path.relative_to(pending)
+            owner = target.parent.stat()
+            os.chown(path, owner.st_uid, owner.st_gid)
+            path.rename(target)
+
+
 def verify_in_vm():
-    request = json.loads(Path("/tmp/verification.json").read_text())
+    root = Path("/tmp")
+    release_sources(root)
+    request = json.loads((root / "verification.json").read_text())
     expected = request["expected"]
     wait_for_counts(expected)
     clock = '| makeresults | eval utc=strftime(1704067200,"%Y-%m-%dT%H:%M:%SZ") | table utc'
@@ -285,6 +323,12 @@ def index_sources(root, expected, checks):
         run(box, "docker", "pull", modal_splunk.SPLUNK_IMAGE, timeout=600, stream=True)
         box.filesystem.copy_from_local(root / "sources.tar.gz", "/tmp/sources.tar.gz")
         run(box, "tar", "-C", "/tmp", "-xzf", "/tmp/sources.tar.gz")
+        run(
+            box,
+            "bash",
+            "-ec",
+            "cd /opt/splunk_hunt && python3 -c 'import decision_index; decision_index.stage_earliest_sources()'",
+        )
         modal_splunk.start_indexer(box, utc=True, pipelines=1)
         run(
             box,

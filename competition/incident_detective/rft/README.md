@@ -2,13 +2,15 @@
 
 **The new labels helped on Juniper but hurt on Currentis.** On Currentis the new fit lost four answers the base got right and gained none. All seven blank answers followed a loop. The fit missed our threshold for another run. We kept both controls and [compared the untrained model sizes](HOSTED.md).
 
-| Lightning BF16 on one H100 | Windows / 48 | Currentis / 45 | Entities and counts / 26 | Juniper / 15 |
+| Lightning BF16 | Windows / 48 | Currentis / 45 | Entities and counts / 26 | Juniper / 15 |
 | --- | ---: | ---: | ---: | ---: |
 | Base | 11 | 18 | 17 | 7 |
 | Complete attempts | 20 | 18 | 14 | 8 |
 | Selected decisions | 18 | 14 | 13 | 9 |
 
 The [paired results](results/decision-rm-01/comparison.json) include every gain and loss by question type. Each arm ran once per suite. The first Juniper run of the complete-attempt control stopped before scoring. We reran that arm in full. None of the three runs earned credit on the eight Currentis timestamps. Three base answers and four answers from each fit matched the reference to the second after conversion to UTC. We kept the original grades.
+
+The model size comparison led to a [Super fine-tune](SUPER.md) and a [Lightning student trained on Super demonstrations](TEACHERS.md). Both motivated a [closer look at individual Splunk decisions](DIRECT.md). Older evaluations requested an H100 without recording physical placement for every run. New Lightning evaluations request a strict H100.
 
 ## What we trained
 

@@ -123,18 +123,19 @@ def guided_steps(site, guide, answer):
     return result
 
 
-def build(capture, practice, guides, dest):
+def build(practice, guides, dest, capture=None):
     cases = {case: cfg for case, _, cfg in replay_server.iter_cases(practice / investigation.TRAIN)}
     if set(cases) != {f"defense/splunk-practice/{site}" for site in fresh.SITES}:
         raise ValueError("Training cases only")
     scenarios = {cfg["scenario"].strip(): case for case, cfg in cases.items()}
     student = defaultdict(list)
-    with capture.open() as stream:
-        groups = rows.conversations((json.loads(line) for line in stream), scenarios)
-    for (tag, case, qid), entries in groups.items():
-        if tag not in {"s0-decision-train", "s1-decision-train"}:
-            raise ValueError("Training samples only")
-        student[case, qid].append((tag, entries))
+    if capture is not None:
+        with capture.open() as stream:
+            groups = rows.conversations((json.loads(line) for line in stream), scenarios)
+        for (tag, case, qid), entries in groups.items():
+            if tag not in {"s0-decision-train", "s1-decision-train"}:
+                raise ValueError("Training samples only")
+            student[case, qid].append((tag, entries))
     shutil.copytree(practice / investigation.TRAIN / "defense", dest / "defense")
     sources = {}
     for case, cfg in sorted(cases.items()):
@@ -282,13 +283,17 @@ def verify(dest, replay, output):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    commands = parser.add_subparsers(dest="action", required=True)
-    prepare = commands.add_parser("prepare")
-    for key in ("capture", "practice", "guides", "dest"):
-        prepare.add_argument(key, type=Path)
+    commands = parser.add_subparsers(required=True)
+    for action in ("prepare", "opening"):
+        prepare = commands.add_parser(action)
+        prepare.set_defaults(run=build)
+        if action == "prepare":
+            prepare.add_argument("capture", type=Path)
+        for key in ("practice", "guides", "dest"):
+            prepare.add_argument(key, type=Path)
     check = commands.add_parser("verify")
+    check.set_defaults(run=verify)
     for key in ("dest", "replay", "output"):
         check.add_argument(key, type=Path)
     args = vars(parser.parse_args())
-    run = build if args.pop("action") == "prepare" else verify
-    sys.stdout.write(json.dumps(run(**args)) + "\n")
+    sys.stdout.write(json.dumps(args.pop("run")(**args)) + "\n")

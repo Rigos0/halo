@@ -73,10 +73,37 @@ def test_non_epoch_source_fails_locally(tmp_path, raw):
         di.source_fingerprint(source)
 
 
+def test_starts_each_index_with_its_earliest_source(tmp_path, monkeypatch):
+    source = tmp_path / "source"
+    records(source, "northstar", "ecar")
+    records(source, "cedar", "ecar")
+    records(source, "cedar").write_text('{"ts":1704067199}\n')
+    expected = di.bundle_sources(tmp_path, di.source_files(source, "train"), [])
+    with tarfile.open(tmp_path / "sources.tar.gz") as archive:
+        archive.extractall(tmp_path, filter="data")
+    staged = tmp_path / "staging"
+    before = {p: p.read_bytes() for p in staged.rglob("*.jsonl")}
+    di.stage_earliest_sources(tmp_path)
+    held = staged / "cedar/endpoint__ecar/ecar.jsonl"
+    assert set(staged.rglob("*.jsonl")) == before.keys() - {held}
+    calls = []
+    monkeypatch.setattr(di, "wait_for_counts", calls.append)
+    di.release_sources(tmp_path)
+    assert calls == [{"northstar": expected["northstar"], "cedar": {"zeek:conn": expected["cedar"]["zeek:conn"]}}]
+    assert {p: p.read_bytes() for p in staged.rglob("*.jsonl")} == before
+
+
+def test_reject_unsorted_input(tmp_path):
+    path = records(tmp_path)
+    path.write_bytes(b"".join(reversed(path.read_bytes().splitlines(keepends=True))))
+    with pytest.raises(ValueError, match="Unsorted"):
+        di.source_fingerprint(path)
+
+
 def test_exact_multiset_not_just_counts_or_unique_digests(tmp_path):
     path = records(tmp_path)
     first, second = path.read_bytes().splitlines()
-    path.write_bytes(b"\n".join([first, second, first]))
+    path.write_bytes(b"\n".join([first, first, second]))
     expected = {"cedar": {"zeek:conn": di.source_fingerprint(path)}}
     fields = {"index": "cedar", "sourcetype": "zeek:conn", "values_ts": "1", "error_s": "0"}
     a = fields | {"digest": hashlib.sha256(first).hexdigest()}

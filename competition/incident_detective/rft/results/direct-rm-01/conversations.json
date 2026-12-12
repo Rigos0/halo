@@ -1,0 +1,25 @@
+{
+  "counts": {
+    "questions": 42,
+    "same_initial_message_and_tools": 42,
+    "correct": 29,
+    "multi_submit_at_length": 4,
+    "correct_with_single_submission": 27,
+    "requests": 428,
+    "prompts_over_16384_tokens": 87,
+    "after_ten_actions": 140,
+    "keyword_first_search": 40,
+    "stats_or_eventstats_in_three": 18,
+    "truncated_in_first_two_retrievals": 24,
+    "missed_with_truncation": 8,
+    "matching_alias": 0
+  },
+  "characters": {
+    "guided_first_output_median": 109.0,
+    "student_first_output_median": 2757.0,
+    "guided_first_reasoning_median": 68.5,
+    "student_first_reasoning_median": 444.0,
+    "max_guided_reasoning": 99,
+    "min_student_reasoning": 226
+  }
+}

@@ -1,0 +1,440 @@
+{
+  "teacher_currentis": {
+    "base_run": "20261210T144008Z.5fANbv",
+    "candidate_run": "20261212T151824Z.10j2ow",
+    "groups": {
+      "all": {
+        "base": {
+          "questions": 45,
+          "requests": 874,
+          "shell_calls": 215,
+          "at_least_five_shell_calls": 17,
+          "opens_with_shell": 14,
+          "opens_with_query": 0,
+          "query_in_first_three_actions": 22,
+          "no_query": 0,
+          "above_16k": 24,
+          "last_output_at_cap": 19,
+          "forced_offer": 19,
+          "forced_submission": 19,
+          "repeated_call_stop": 4,
+          "unsupported_limit": 1
+        },
+        "candidate": {
+          "questions": 45,
+          "requests": 823,
+          "shell_calls": 248,
+          "at_least_five_shell_calls": 19,
+          "opens_with_shell": 10,
+          "opens_with_query": 1,
+          "query_in_first_three_actions": 32,
+          "no_query": 0,
+          "above_16k": 23,
+          "last_output_at_cap": 16,
+          "forced_offer": 18,
+          "forced_submission": 18,
+          "repeated_call_stop": 2,
+          "unsupported_limit": 0
+        }
+      },
+      "losses": {
+        "base": {
+          "questions": 7,
+          "requests": 127,
+          "shell_calls": 26,
+          "at_least_five_shell_calls": 3,
+          "opens_with_shell": 4,
+          "opens_with_query": 0,
+          "query_in_first_three_actions": 4,
+          "no_query": 0,
+          "above_16k": 4,
+          "last_output_at_cap": 4,
+          "forced_offer": 3,
+          "forced_submission": 3,
+          "repeated_call_stop": 0,
+          "unsupported_limit": 0
+        },
+        "candidate": {
+          "questions": 7,
+          "requests": 186,
+          "shell_calls": 58,
+          "at_least_five_shell_calls": 5,
+          "opens_with_shell": 2,
+          "opens_with_query": 0,
+          "query_in_first_three_actions": 5,
+          "no_query": 0,
+          "above_16k": 6,
+          "last_output_at_cap": 4,
+          "forced_offer": 5,
+          "forced_submission": 5,
+          "repeated_call_stop": 0,
+          "unsupported_limit": 0
+        }
+      },
+      "losses_entities": {
+        "base": {
+          "questions": 6,
+          "requests": 120,
+          "shell_calls": 25,
+          "at_least_five_shell_calls": 3,
+          "opens_with_shell": 3,
+          "opens_with_query": 0,
+          "query_in_first_three_actions": 4,
+          "no_query": 0,
+          "above_16k": 4,
+          "last_output_at_cap": 4,
+          "forced_offer": 3,
+          "forced_submission": 3,
+          "repeated_call_stop": 0,
+          "unsupported_limit": 0
+        },
+        "candidate": {
+          "questions": 6,
+          "requests": 155,
+          "shell_calls": 51,
+          "at_least_five_shell_calls": 4,
+          "opens_with_shell": 2,
+          "opens_with_query": 0,
+          "query_in_first_three_actions": 4,
+          "no_query": 0,
+          "above_16k": 5,
+          "last_output_at_cap": 3,
+          "forced_offer": 4,
+          "forced_submission": 4,
+          "repeated_call_stop": 0,
+          "unsupported_limit": 0
+        }
+      },
+      "gains": {
+        "base": {
+          "questions": 2,
+          "requests": 42,
+          "shell_calls": 18,
+          "at_least_five_shell_calls": 1,
+          "opens_with_shell": 0,
+          "opens_with_query": 0,
+          "query_in_first_three_actions": 0,
+          "no_query": 0,
+          "above_16k": 1,
+          "last_output_at_cap": 1,
+          "forced_offer": 1,
+          "forced_submission": 1,
+          "repeated_call_stop": 1,
+          "unsupported_limit": 0
+        },
+        "candidate": {
+          "questions": 2,
+          "requests": 59,
+          "shell_calls": 25,
+          "at_least_five_shell_calls": 2,
+          "opens_with_shell": 0,
+          "opens_with_query": 0,
+          "query_in_first_three_actions": 2,
+          "no_query": 0,
+          "above_16k": 2,
+          "last_output_at_cap": 1,
+          "forced_offer": 1,
+          "forced_submission": 1,
+          "repeated_call_stop": 0,
+          "unsupported_limit": 0
+        }
+      },
+      "gains_entities": {
+        "base": {},
+        "candidate": {}
+      }
+    }
+  },
+  "direct_currentis": {
+    "base_run": "20261210T144008Z.5fANbv",
+    "candidate_run": "20261212T161224Z.8rNa4P",
+    "groups": {
+      "all": {
+        "base": {
+          "questions": 45,
+          "requests": 874,
+          "shell_calls": 215,
+          "at_least_five_shell_calls": 17,
+          "opens_with_shell": 14,
+          "opens_with_query": 0,
+          "query_in_first_three_actions": 22,
+          "no_query": 0,
+          "above_16k": 24,
+          "last_output_at_cap": 19,
+          "forced_offer": 19,
+          "forced_submission": 19,
+          "repeated_call_stop": 4,
+          "unsupported_limit": 1
+        },
+        "candidate": {
+          "questions": 45,
+          "requests": 677,
+          "shell_calls": 73,
+          "at_least_five_shell_calls": 4,
+          "opens_with_shell": 0,
+          "opens_with_query": 1,
+          "query_in_first_three_actions": 33,
+          "no_query": 0,
+          "above_16k": 15,
+          "last_output_at_cap": 11,
+          "forced_offer": 11,
+          "forced_submission": 11,
+          "repeated_call_stop": 0,
+          "unsupported_limit": 0
+        }
+      },
+      "losses": {
+        "base": {
+          "questions": 6,
+          "requests": 94,
+          "shell_calls": 18,
+          "at_least_five_shell_calls": 2,
+          "opens_with_shell": 2,
+          "opens_with_query": 0,
+          "query_in_first_three_actions": 3,
+          "no_query": 0,
+          "above_16k": 3,
+          "last_output_at_cap": 3,
+          "forced_offer": 2,
+          "forced_submission": 2,
+          "repeated_call_stop": 0,
+          "unsupported_limit": 0
+        },
+        "candidate": {
+          "questions": 6,
+          "requests": 93,
+          "shell_calls": 14,
+          "at_least_five_shell_calls": 1,
+          "opens_with_shell": 0,
+          "opens_with_query": 1,
+          "query_in_first_three_actions": 5,
+          "no_query": 0,
+          "above_16k": 2,
+          "last_output_at_cap": 1,
+          "forced_offer": 1,
+          "forced_submission": 1,
+          "repeated_call_stop": 0,
+          "unsupported_limit": 0
+        }
+      },
+      "losses_entities": {
+        "base": {
+          "questions": 4,
+          "requests": 79,
+          "shell_calls": 15,
+          "at_least_five_shell_calls": 2,
+          "opens_with_shell": 2,
+          "opens_with_query": 0,
+          "query_in_first_three_actions": 1,
+          "no_query": 0,
+          "above_16k": 3,
+          "last_output_at_cap": 3,
+          "forced_offer": 2,
+          "forced_submission": 2,
+          "repeated_call_stop": 0,
+          "unsupported_limit": 0
+        },
+        "candidate": {
+          "questions": 4,
+          "requests": 69,
+          "shell_calls": 10,
+          "at_least_five_shell_calls": 1,
+          "opens_with_shell": 0,
+          "opens_with_query": 0,
+          "query_in_first_three_actions": 3,
+          "no_query": 0,
+          "above_16k": 2,
+          "last_output_at_cap": 1,
+          "forced_offer": 1,
+          "forced_submission": 1,
+          "repeated_call_stop": 0,
+          "unsupported_limit": 0
+        }
+      },
+      "gains": {
+        "base": {
+          "questions": 4,
+          "requests": 77,
+          "shell_calls": 10,
+          "at_least_five_shell_calls": 1,
+          "opens_with_shell": 0,
+          "opens_with_query": 0,
+          "query_in_first_three_actions": 1,
+          "no_query": 0,
+          "above_16k": 1,
+          "last_output_at_cap": 1,
+          "forced_offer": 1,
+          "forced_submission": 1,
+          "repeated_call_stop": 2,
+          "unsupported_limit": 0
+        },
+        "candidate": {
+          "questions": 4,
+          "requests": 53,
+          "shell_calls": 0,
+          "at_least_five_shell_calls": 0,
+          "opens_with_shell": 0,
+          "opens_with_query": 0,
+          "query_in_first_three_actions": 1,
+          "no_query": 0,
+          "above_16k": 0,
+          "last_output_at_cap": 0,
+          "forced_offer": 0,
+          "forced_submission": 0,
+          "repeated_call_stop": 0,
+          "unsupported_limit": 0
+        }
+      },
+      "gains_entities": {
+        "base": {},
+        "candidate": {}
+      }
+    }
+  },
+  "direct_juniper": {
+    "base_run": "20261212T132129Z.Bcgr7a",
+    "candidate_run": "20261212T161253Z.CtJNCa",
+    "groups": {
+      "all": {
+        "base": {
+          "questions": 15,
+          "requests": 337,
+          "shell_calls": 167,
+          "at_least_five_shell_calls": 10,
+          "opens_with_shell": 13,
+          "opens_with_query": 0,
+          "query_in_first_three_actions": 2,
+          "no_query": 0,
+          "above_16k": 11,
+          "last_output_at_cap": 8,
+          "forced_offer": 9,
+          "forced_submission": 9,
+          "repeated_call_stop": 2,
+          "unsupported_limit": 0
+        },
+        "candidate": {
+          "questions": 15,
+          "requests": 182,
+          "shell_calls": 60,
+          "at_least_five_shell_calls": 3,
+          "opens_with_shell": 8,
+          "opens_with_query": 2,
+          "query_in_first_three_actions": 8,
+          "no_query": 2,
+          "above_16k": 5,
+          "last_output_at_cap": 3,
+          "forced_offer": 3,
+          "forced_submission": 3,
+          "repeated_call_stop": 1,
+          "unsupported_limit": 0
+        }
+      },
+      "losses": {
+        "base": {
+          "questions": 2,
+          "requests": 46,
+          "shell_calls": 18,
+          "at_least_five_shell_calls": 1,
+          "opens_with_shell": 2,
+          "opens_with_query": 0,
+          "query_in_first_three_actions": 0,
+          "no_query": 0,
+          "above_16k": 2,
+          "last_output_at_cap": 1,
+          "forced_offer": 1,
+          "forced_submission": 1,
+          "repeated_call_stop": 0,
+          "unsupported_limit": 0
+        },
+        "candidate": {
+          "questions": 2,
+          "requests": 40,
+          "shell_calls": 29,
+          "at_least_five_shell_calls": 1,
+          "opens_with_shell": 1,
+          "opens_with_query": 0,
+          "query_in_first_three_actions": 1,
+          "no_query": 1,
+          "above_16k": 1,
+          "last_output_at_cap": 1,
+          "forced_offer": 1,
+          "forced_submission": 1,
+          "repeated_call_stop": 0,
+          "unsupported_limit": 0
+        }
+      },
+      "losses_entities": {
+        "base": {},
+        "candidate": {}
+      },
+      "gains": {
+        "base": {
+          "questions": 6,
+          "requests": 152,
+          "shell_calls": 84,
+          "at_least_five_shell_calls": 5,
+          "opens_with_shell": 6,
+          "opens_with_query": 0,
+          "query_in_first_three_actions": 0,
+          "no_query": 0,
+          "above_16k": 5,
+          "last_output_at_cap": 3,
+          "forced_offer": 4,
+          "forced_submission": 4,
+          "repeated_call_stop": 2,
+          "unsupported_limit": 0
+        },
+        "candidate": {
+          "questions": 6,
+          "requests": 75,
+          "shell_calls": 13,
+          "at_least_five_shell_calls": 1,
+          "opens_with_shell": 5,
+          "opens_with_query": 1,
+          "query_in_first_three_actions": 3,
+          "no_query": 0,
+          "above_16k": 2,
+          "last_output_at_cap": 1,
+          "forced_offer": 1,
+          "forced_submission": 1,
+          "repeated_call_stop": 0,
+          "unsupported_limit": 0
+        }
+      },
+      "gains_entities": {
+        "base": {
+          "questions": 2,
+          "requests": 41,
+          "shell_calls": 14,
+          "at_least_five_shell_calls": 1,
+          "opens_with_shell": 2,
+          "opens_with_query": 0,
+          "query_in_first_three_actions": 0,
+          "no_query": 0,
+          "above_16k": 1,
+          "last_output_at_cap": 0,
+          "forced_offer": 1,
+          "forced_submission": 1,
+          "repeated_call_stop": 1,
+          "unsupported_limit": 0
+        },
+        "candidate": {
+          "questions": 2,
+          "requests": 34,
+          "shell_calls": 5,
+          "at_least_five_shell_calls": 1,
+          "opens_with_shell": 1,
+          "opens_with_query": 1,
+          "query_in_first_three_actions": 1,
+          "no_query": 0,
+          "above_16k": 1,
+          "last_output_at_cap": 1,
+          "forced_offer": 1,
+          "forced_submission": 1,
+          "repeated_call_stop": 0,
+          "unsupported_limit": 0
+        }
+      }
+    }
+  }
+}

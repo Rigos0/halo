@@ -1,0 +1,48 @@
+{
+  "rows": 341,
+  "sources": {
+    "background": 39,
+    "open": 126,
+    "hard": 90,
+    "rft": 45,
+    "time": 11,
+    "repair": 30
+  },
+  "actions": {
+    "splunk_query": 195,
+    "bash_exec": 41,
+    "submit": 94,
+    "splunk_search": 11
+  },
+  "openings": {
+    "splunk_query": 61,
+    "splunk_search": 8,
+    "bash_exec": 4
+  },
+  "questions": 94,
+  "kinds": {
+    "background": 12,
+    "attack_timing": 25,
+    "attack_entity": 31,
+    "event_id": 3,
+    "attack_count": 22,
+    "chain_entity": 1
+  },
+  "dataset_sha256": "7f2816852c04397f6e8be0f713d85b690ae68ed13bf8d61072d5950c8a4c1bc1",
+  "inputs": {
+    "open": "112b4baa736514bd979972f0b7d515b32a727c624d43ab4d8a274ac6afe30cd0",
+    "repair": "65e61b0fbd101fc2d831c60f61254736a7ab5e493146dafb7554cb080b0ba5bc",
+    "hard": "a58679e9a7ee3e129c59dc1dbdbe165c4e7dc77b987ded667209eeec0c52d575",
+    "time": "4a4b8a7923640ae36b5342b34f42ac2fdfdd91a5238b6524ca5df5b941ea269a",
+    "background": "eef7e4ce131c04458c6fde115601d81713d38a7b8ca379eb2a3a0b9560274cfa",
+    "control": "e0a33ad47c388478693bc5b9dc4f93a217c3657eb7049d7e34a3cb9a049f15d6"
+  },
+  "replays": {
+    "hard": "20261212T155306Z.IPSo7Y",
+    "time": "20261212T152654Z.nXpji5",
+    "background": "20261212T122549Z.iEHpD4"
+  },
+  "plan_sha256": "aded0ea47567785d5d0882af82773931b1cdb0e399970d5ef376aa3d6990face",
+  "opening_replay": "20261212T155057Z.m4fzLv",
+  "recipe": "competition/incident_detective/windows_hunt/train-complete.yaml"
+}

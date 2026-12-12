@@ -1,0 +1,249 @@
+{
+  "plan_sha256": "6ac631f17a3cbe6be4d8277190223ae7c88c904115eaf5145cd1a34e8efc6abc",
+  "original": {
+    "run": "20261210T144008Z.5fANbv",
+    "checkpoint": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+    "correct": 18,
+    "precise": 18,
+    "blank": 5,
+    "correct_by_kind": {
+      "attack_entity": 9,
+      "attack_count": 8,
+      "background": 1
+    },
+    "trace": {
+      "loop_detected": 4,
+      "llm_calls": 874,
+      "splunk_calls": 607,
+      "splunk_errors": 22,
+      "splunk_timeouts": 0,
+      "empty_completion_retry": 5,
+      "questions_with_loop": 4,
+      "blank_with_loop": 4,
+      "forced_final_offers": 19,
+      "correct_after_offer": 4
+    },
+    "timing_diagnostic": {
+      "questions": 8,
+      "timestamp_references": 8,
+      "same_second": 3,
+      "same_second_graded_wrong": 3
+    }
+  },
+  "repeat": {
+    "run": "20261212T162749Z.VjViX3",
+    "checkpoint": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+    "correct": 17,
+    "precise": 17,
+    "blank": 3,
+    "correct_by_kind": {
+      "attack_entity": 8,
+      "attack_count": 6,
+      "background": 3
+    },
+    "trace": {
+      "loop_detected": 2,
+      "llm_calls": 831,
+      "splunk_calls": 655,
+      "splunk_errors": 15,
+      "splunk_timeouts": 0,
+      "empty_completion_retry": 5,
+      "questions_with_loop": 2,
+      "blank_with_loop": 2,
+      "forced_final_offers": 17,
+      "correct_after_offer": 1
+    },
+    "timing_diagnostic": {
+      "questions": 8,
+      "timestamp_references": 8,
+      "same_second": 2,
+      "same_second_graded_wrong": 2
+    }
+  },
+  "repeat_vs_original": {
+    "gained": 3,
+    "lost": 4,
+    "blank_to_correct": 1,
+    "correct_to_blank": 0,
+    "questions": 45,
+    "by_kind": {
+      "attack_count": {
+        "gained": 0,
+        "lost": 2,
+        "blank_to_correct": 0,
+        "correct_to_blank": 0,
+        "questions": 10
+      },
+      "attack_entity": {
+        "gained": 1,
+        "lost": 2,
+        "blank_to_correct": 0,
+        "correct_to_blank": 0,
+        "questions": 16
+      },
+      "attack_timing": {
+        "gained": 0,
+        "lost": 0,
+        "blank_to_correct": 0,
+        "correct_to_blank": 0,
+        "questions": 8
+      },
+      "background": {
+        "gained": 2,
+        "lost": 0,
+        "blank_to_correct": 1,
+        "correct_to_blank": 0,
+        "questions": 11
+      },
+      "entity_count": {
+        "gained": 1,
+        "lost": 4,
+        "blank_to_correct": 0,
+        "correct_to_blank": 0,
+        "questions": 26
+      }
+    }
+  },
+  "fit_run": "20261212T161224Z.8rNa4P",
+  "fit_vs_repeat": {
+    "gained": 5,
+    "lost": 6,
+    "blank_to_correct": 1,
+    "correct_to_blank": 2,
+    "questions": 45,
+    "by_kind": {
+      "attack_count": {
+        "gained": 2,
+        "lost": 1,
+        "blank_to_correct": 0,
+        "correct_to_blank": 1,
+        "questions": 10
+      },
+      "attack_entity": {
+        "gained": 1,
+        "lost": 4,
+        "blank_to_correct": 0,
+        "correct_to_blank": 1,
+        "questions": 16
+      },
+      "attack_timing": {
+        "gained": 1,
+        "lost": 0,
+        "blank_to_correct": 1,
+        "correct_to_blank": 0,
+        "questions": 8
+      },
+      "background": {
+        "gained": 1,
+        "lost": 1,
+        "blank_to_correct": 0,
+        "correct_to_blank": 0,
+        "questions": 11
+      },
+      "entity_count": {
+        "gained": 3,
+        "lost": 5,
+        "blank_to_correct": 0,
+        "correct_to_blank": 2,
+        "questions": 26
+      }
+    }
+  },
+  "stability": {
+    "all": {
+      "questions": 45,
+      "both": {
+        "questions": 14,
+        "fit_correct": 9
+      },
+      "original_only": {
+        "questions": 4,
+        "fit_correct": 3
+      },
+      "repeat_only": {
+        "questions": 3,
+        "fit_correct": 2
+      },
+      "neither": {
+        "questions": 24,
+        "fit_correct": 2
+      }
+    },
+    "attack_entity": {
+      "questions": 16,
+      "both": {
+        "questions": 7,
+        "fit_correct": 4
+      },
+      "original_only": {
+        "questions": 2,
+        "fit_correct": 1
+      },
+      "repeat_only": {
+        "questions": 1,
+        "fit_correct": 0
+      },
+      "neither": {
+        "questions": 6,
+        "fit_correct": 0
+      }
+    },
+    "attack_count": {
+      "questions": 10,
+      "both": {
+        "questions": 6,
+        "fit_correct": 5
+      },
+      "original_only": {
+        "questions": 2,
+        "fit_correct": 2
+      },
+      "repeat_only": {
+        "questions": 0,
+        "fit_correct": 0
+      },
+      "neither": {
+        "questions": 2,
+        "fit_correct": 0
+      }
+    },
+    "attack_timing": {
+      "questions": 8,
+      "both": {
+        "questions": 0,
+        "fit_correct": 0
+      },
+      "original_only": {
+        "questions": 0,
+        "fit_correct": 0
+      },
+      "repeat_only": {
+        "questions": 0,
+        "fit_correct": 0
+      },
+      "neither": {
+        "questions": 8,
+        "fit_correct": 1
+      }
+    },
+    "background": {
+      "questions": 11,
+      "both": {
+        "questions": 1,
+        "fit_correct": 0
+      },
+      "original_only": {
+        "questions": 0,
+        "fit_correct": 0
+      },
+      "repeat_only": {
+        "questions": 2,
+        "fit_correct": 2
+      },
+      "neither": {
+        "questions": 8,
+        "fit_correct": 1
+      }
+    }
+  }
+}

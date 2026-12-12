@@ -52,7 +52,7 @@ def bundle(tmp_path):
 def test_casebook_splits_and_scoped_queries(bundle, tmp_path, db):
     cases.load_events(bundle, "juniper", tmp_path / "events", db)
     used = set()
-    for split, expected in (("train", set(cases.SCENARIOS) - {"juniper"}), ("transfer", {"juniper"})):
+    for split, expected in (("train", {"northstar", "alderbrook", "cedar"}), ("transfer", {"juniper"})):
         book = yaml.safe_load((cases.CASEBOOK / f"{split}.yaml").read_text())
         rules = yaml.safe_load((cases.CASEBOOK / f"{split}_rules.yaml").read_text())
         assert set(book) == expected == decision_index.INDEXES[split]
@@ -78,6 +78,22 @@ def test_casebook_splits_and_scoped_queries(bundle, tmp_path, db):
         path = tmp_path / "checks.json"
         path.write_text(json.dumps(checks))
         assert decision_index.read_references(path, expected) == checks
+
+
+def test_independent_casebook_is_disjoint_and_can_only_enter_its_own_split(tmp_path):
+    sets = list(decision_index.INDEXES.values())
+    assert set.union(*sets) == cases.SCENARIOS.keys()
+    assert sum(map(len, sets)) == len(cases.SCENARIOS)
+    assert decision_index.INDEXES["reserve"] == {"lantern"}
+    for name in ("train", "transfer"):
+        with pytest.raises(ValueError, match="only for the reserve"):
+            cases.build_split(tmp_path, tmp_path / "out", name, tmp_path)
+    with pytest.raises(ValueError, match="independent casebook"):
+        cases.build_split(tmp_path, tmp_path / "out", "reserve")
+    (tmp_path / "reserve.yaml").write_text("lantern: []")
+    (tmp_path / "reserve_rules.yaml").write_bytes((cases.CASEBOOK / "train_rules.yaml").read_bytes())
+    with pytest.raises(ValueError, match="overlap"):
+        cases.build_split(tmp_path, tmp_path / "out", "reserve", tmp_path)
 
 
 def test_sensor_streams_merge_in_time_order_without_empty_families(bundle, tmp_path, db):

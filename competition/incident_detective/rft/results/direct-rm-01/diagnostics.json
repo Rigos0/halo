@@ -1,0 +1,395 @@
+{
+  "training_snapshot": "39a7956472cd7db8b172f8ee1014cb8d1ee960a7b5141ce0778b6f548b45259f",
+  "training_run": "20261212T161553Z.LeITxt",
+  "manual_review_misses": {
+    "correlate_sessions": 5,
+    "change_or_match_entity": 3,
+    "event_order": 3,
+    "fields_or_syntax": 2
+  },
+  "observations": {
+    "hosted_lightning": {
+      "questions": 42,
+      "correct": 28,
+      "blank": 7,
+      "by_kind": {
+        "attack_timing": {
+          "correct": 10,
+          "questions": 14
+        },
+        "attack_entity": {
+          "correct": 10,
+          "questions": 14
+        },
+        "attack_count": {
+          "correct": 8,
+          "questions": 14
+        }
+      },
+      "requests": 810,
+      "shell_calls": 242,
+      "at_least_five_shell_calls": 16,
+      "first_turn_with_shell": 30,
+      "first_turn_with_keyword_search": 12,
+      "first_turn_with_spl": 0,
+      "first_turn_multiple_calls": 0,
+      "spl_within_three_turns": 14,
+      "stats_or_eventstats_within_three_turns": 2,
+      "at_least_one_stats_or_eventstats": 28,
+      "prompt_above_16384": 23,
+      "at_least_30_requests": 15,
+      "last_finish_length": 3,
+      "fewer_than_six_requests": 5
+    },
+    "hosted_super": {
+      "questions": 42,
+      "correct": 40,
+      "blank": 1,
+      "by_kind": {
+        "attack_timing": {
+          "correct": 13,
+          "questions": 14
+        },
+        "attack_entity": {
+          "correct": 14,
+          "questions": 14
+        },
+        "attack_count": {
+          "correct": 13,
+          "questions": 14
+        }
+      },
+      "requests": 249,
+      "shell_calls": 35,
+      "at_least_five_shell_calls": 0,
+      "first_turn_with_shell": 28,
+      "first_turn_with_keyword_search": 37,
+      "first_turn_with_spl": 2,
+      "first_turn_multiple_calls": 25,
+      "spl_within_three_turns": 39,
+      "stats_or_eventstats_within_three_turns": 33,
+      "at_least_one_stats_or_eventstats": 39,
+      "prompt_above_16384": 0,
+      "at_least_30_requests": 0,
+      "last_finish_length": 0,
+      "fewer_than_six_requests": 22,
+      "vs_hosted_lightning": {
+        "gained": 12,
+        "lost": 0,
+        "blank_to_correct": 6,
+        "correct_to_blank": 0,
+        "questions": 42,
+        "by_kind": {
+          "attack_count": {
+            "gained": 5,
+            "lost": 0,
+            "blank_to_correct": 3,
+            "correct_to_blank": 0,
+            "questions": 14
+          },
+          "attack_entity": {
+            "gained": 4,
+            "lost": 0,
+            "blank_to_correct": 1,
+            "correct_to_blank": 0,
+            "questions": 14
+          },
+          "attack_timing": {
+            "gained": 3,
+            "lost": 0,
+            "blank_to_correct": 2,
+            "correct_to_blank": 0,
+            "questions": 14
+          },
+          "entity_count": {
+            "gained": 9,
+            "lost": 0,
+            "blank_to_correct": 4,
+            "correct_to_blank": 0,
+            "questions": 28
+          }
+        }
+      }
+    },
+    "hosted_with_guide": {
+      "questions": 42,
+      "correct": 30,
+      "blank": 5,
+      "by_kind": {
+        "attack_timing": {
+          "correct": 13,
+          "questions": 14
+        },
+        "attack_entity": {
+          "correct": 10,
+          "questions": 14
+        },
+        "attack_count": {
+          "correct": 7,
+          "questions": 14
+        }
+      },
+      "requests": 543,
+      "shell_calls": 65,
+      "at_least_five_shell_calls": 4,
+      "first_turn_with_shell": 10,
+      "first_turn_with_keyword_search": 3,
+      "first_turn_with_spl": 29,
+      "first_turn_multiple_calls": 0,
+      "spl_within_three_turns": 36,
+      "stats_or_eventstats_within_three_turns": 8,
+      "at_least_one_stats_or_eventstats": 26,
+      "prompt_above_16384": 13,
+      "at_least_30_requests": 6,
+      "last_finish_length": 0,
+      "fewer_than_six_requests": 7,
+      "vs_hosted_lightning": {
+        "gained": 7,
+        "lost": 5,
+        "blank_to_correct": 2,
+        "correct_to_blank": 1,
+        "questions": 42,
+        "by_kind": {
+          "attack_count": {
+            "gained": 2,
+            "lost": 3,
+            "blank_to_correct": 0,
+            "correct_to_blank": 0,
+            "questions": 14
+          },
+          "attack_entity": {
+            "gained": 2,
+            "lost": 2,
+            "blank_to_correct": 0,
+            "correct_to_blank": 1,
+            "questions": 14
+          },
+          "attack_timing": {
+            "gained": 3,
+            "lost": 0,
+            "blank_to_correct": 2,
+            "correct_to_blank": 0,
+            "questions": 14
+          },
+          "entity_count": {
+            "gained": 4,
+            "lost": 5,
+            "blank_to_correct": 0,
+            "correct_to_blank": 1,
+            "questions": 28
+          }
+        }
+      }
+    },
+    "base_sample_0": {
+      "questions": 42,
+      "correct": 31,
+      "blank": 7,
+      "by_kind": {
+        "attack_timing": {
+          "correct": 12,
+          "questions": 14
+        },
+        "attack_entity": {
+          "correct": 10,
+          "questions": 14
+        },
+        "attack_count": {
+          "correct": 9,
+          "questions": 14
+        }
+      },
+      "requests": 707,
+      "shell_calls": 230,
+      "at_least_five_shell_calls": 16,
+      "first_turn_with_shell": 31,
+      "first_turn_with_keyword_search": 11,
+      "first_turn_with_spl": 0,
+      "first_turn_multiple_calls": 0,
+      "spl_within_three_turns": 11,
+      "stats_or_eventstats_within_three_turns": 2,
+      "at_least_one_stats_or_eventstats": 20,
+      "prompt_above_16384": 24,
+      "at_least_30_requests": 9,
+      "last_finish_length": 7,
+      "fewer_than_six_requests": 5,
+      "vs_hosted_lightning": {
+        "gained": 8,
+        "lost": 5,
+        "blank_to_correct": 5,
+        "correct_to_blank": 3,
+        "questions": 42,
+        "by_kind": {
+          "attack_count": {
+            "gained": 4,
+            "lost": 3,
+            "blank_to_correct": 2,
+            "correct_to_blank": 1,
+            "questions": 14
+          },
+          "attack_entity": {
+            "gained": 2,
+            "lost": 2,
+            "blank_to_correct": 1,
+            "correct_to_blank": 2,
+            "questions": 14
+          },
+          "attack_timing": {
+            "gained": 2,
+            "lost": 0,
+            "blank_to_correct": 2,
+            "correct_to_blank": 0,
+            "questions": 14
+          },
+          "entity_count": {
+            "gained": 6,
+            "lost": 5,
+            "blank_to_correct": 3,
+            "correct_to_blank": 3,
+            "questions": 28
+          }
+        }
+      }
+    },
+    "base_sample_1": {
+      "questions": 42,
+      "correct": 32,
+      "blank": 3,
+      "by_kind": {
+        "attack_timing": {
+          "correct": 12,
+          "questions": 14
+        },
+        "attack_entity": {
+          "correct": 12,
+          "questions": 14
+        },
+        "attack_count": {
+          "correct": 8,
+          "questions": 14
+        }
+      },
+      "requests": 821,
+      "shell_calls": 264,
+      "at_least_five_shell_calls": 18,
+      "first_turn_with_shell": 31,
+      "first_turn_with_keyword_search": 11,
+      "first_turn_with_spl": 0,
+      "first_turn_multiple_calls": 0,
+      "spl_within_three_turns": 7,
+      "stats_or_eventstats_within_three_turns": 0,
+      "at_least_one_stats_or_eventstats": 30,
+      "prompt_above_16384": 24,
+      "at_least_30_requests": 14,
+      "last_finish_length": 13,
+      "fewer_than_six_requests": 3,
+      "vs_hosted_lightning": {
+        "gained": 7,
+        "lost": 3,
+        "blank_to_correct": 4,
+        "correct_to_blank": 0,
+        "questions": 42,
+        "by_kind": {
+          "attack_count": {
+            "gained": 2,
+            "lost": 2,
+            "blank_to_correct": 1,
+            "correct_to_blank": 0,
+            "questions": 14
+          },
+          "attack_entity": {
+            "gained": 3,
+            "lost": 1,
+            "blank_to_correct": 1,
+            "correct_to_blank": 0,
+            "questions": 14
+          },
+          "attack_timing": {
+            "gained": 2,
+            "lost": 0,
+            "blank_to_correct": 2,
+            "correct_to_blank": 0,
+            "questions": 14
+          },
+          "entity_count": {
+            "gained": 5,
+            "lost": 3,
+            "blank_to_correct": 2,
+            "correct_to_blank": 0,
+            "questions": 28
+          }
+        }
+      }
+    },
+    "rm-direct-01": {
+      "questions": 42,
+      "correct": 29,
+      "blank": 3,
+      "by_kind": {
+        "attack_timing": {
+          "correct": 9,
+          "questions": 14
+        },
+        "attack_entity": {
+          "correct": 9,
+          "questions": 14
+        },
+        "attack_count": {
+          "correct": 11,
+          "questions": 14
+        }
+      },
+      "requests": 428,
+      "shell_calls": 40,
+      "at_least_five_shell_calls": 3,
+      "first_turn_with_shell": 8,
+      "first_turn_with_keyword_search": 32,
+      "first_turn_with_spl": 2,
+      "first_turn_multiple_calls": 0,
+      "spl_within_three_turns": 29,
+      "stats_or_eventstats_within_three_turns": 18,
+      "at_least_one_stats_or_eventstats": 32,
+      "prompt_above_16384": 9,
+      "at_least_30_requests": 5,
+      "last_finish_length": 5,
+      "fewer_than_six_requests": 18,
+      "vs_hosted_lightning": {
+        "gained": 9,
+        "lost": 8,
+        "blank_to_correct": 5,
+        "correct_to_blank": 2,
+        "questions": 42,
+        "by_kind": {
+          "attack_count": {
+            "gained": 4,
+            "lost": 1,
+            "blank_to_correct": 2,
+            "correct_to_blank": 0,
+            "questions": 14
+          },
+          "attack_entity": {
+            "gained": 2,
+            "lost": 3,
+            "blank_to_correct": 1,
+            "correct_to_blank": 1,
+            "questions": 14
+          },
+          "attack_timing": {
+            "gained": 3,
+            "lost": 4,
+            "blank_to_correct": 2,
+            "correct_to_blank": 1,
+            "questions": 14
+          },
+          "entity_count": {
+            "gained": 6,
+            "lost": 4,
+            "blank_to_correct": 3,
+            "correct_to_blank": 1,
+            "questions": 28
+          }
+        }
+      }
+    }
+  }
+}

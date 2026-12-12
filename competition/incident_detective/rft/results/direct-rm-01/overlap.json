@@ -1,0 +1,133 @@
+{
+  "dataset_sha256": "7f2816852c04397f6e8be0f713d85b690ae68ed13bf8d61072d5950c8a4c1bc1",
+  "rows": 341,
+  "questions": 94,
+  "comparisons": {
+    "all": [
+      {
+        "target": "dev",
+        "compared": 93,
+        "n": 94,
+        "common_ids": 0,
+        "prompt_only": 3,
+        "context_jaccard_max": 0.4878048780487805,
+        "above_0.8": 0,
+        "identical": 0
+      },
+      {
+        "target": "transfer",
+        "compared": 15,
+        "n": 94,
+        "common_ids": 0,
+        "prompt_only": 0,
+        "context_jaccard_max": 0.3225806451612903,
+        "above_0.8": 0,
+        "identical": 0
+      },
+      {
+        "target": "reserve",
+        "compared": 24,
+        "n": 94,
+        "common_ids": 0,
+        "prompt_only": 0,
+        "context_jaccard_max": 0.3125,
+        "above_0.8": 0,
+        "identical": 0
+      },
+      {
+        "target": "exam",
+        "compared": 326,
+        "n": 94,
+        "common_ids": 0,
+        "prompt_only": 0,
+        "context_jaccard_max": 0.019736842105263157,
+        "above_0.8": 0,
+        "identical": 0
+      }
+    ],
+    "new": [
+      {
+        "target": "dev",
+        "compared": 93,
+        "n": 42,
+        "common_ids": 0,
+        "prompt_only": 0,
+        "context_jaccard_max": 0.0,
+        "above_0.8": 0,
+        "identical": 0
+      },
+      {
+        "target": "transfer",
+        "compared": 15,
+        "n": 42,
+        "common_ids": 0,
+        "prompt_only": 0,
+        "context_jaccard_max": 0.3225806451612903,
+        "above_0.8": 0,
+        "identical": 0
+      },
+      {
+        "target": "reserve",
+        "compared": 24,
+        "n": 42,
+        "common_ids": 0,
+        "prompt_only": 0,
+        "context_jaccard_max": 0.3125,
+        "above_0.8": 0,
+        "identical": 0
+      },
+      {
+        "target": "exam",
+        "compared": 326,
+        "n": 42,
+        "common_ids": 0,
+        "prompt_only": 0,
+        "context_jaccard_max": 0.0,
+        "above_0.8": 0,
+        "identical": 0
+      }
+    ],
+    "reserve": [
+      {
+        "target": "dev",
+        "compared": 93,
+        "n": 24,
+        "common_ids": 0,
+        "prompt_only": 0,
+        "context_jaccard_max": 0.006329113924050633,
+        "above_0.8": 0,
+        "identical": 0
+      },
+      {
+        "target": "transfer",
+        "compared": 15,
+        "n": 24,
+        "common_ids": 0,
+        "prompt_only": 0,
+        "context_jaccard_max": 0.39622641509433965,
+        "above_0.8": 0,
+        "identical": 0
+      },
+      {
+        "target": "exam",
+        "compared": 326,
+        "n": 24,
+        "common_ids": 0,
+        "prompt_only": 0,
+        "context_jaccard_max": 0.0,
+        "above_0.8": 0,
+        "identical": 0
+      },
+      {
+        "target": "practice pool",
+        "compared": 271,
+        "n": 24,
+        "common_ids": 0,
+        "prompt_only": 0,
+        "context_jaccard_max": 0.3125,
+        "above_0.8": 0,
+        "identical": 0
+      }
+    ]
+  }
+}

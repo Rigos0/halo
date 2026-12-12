@@ -1,0 +1,76 @@
+{
+  "training_sha256": "7f2816852c04397f6e8be0f713d85b690ae68ed13bf8d61072d5950c8a4c1bc1",
+  "prefix_sha256": "21561f882dbb07af41be792b9d8c56dcf7c1fa62adc5c3b4baf28b9e6370bd14",
+  "counts": {
+    "base": {
+      "hard-open": {
+        "probes": 25,
+        "same_prompt_and_tools": 19,
+        "supervised_splunk_query": 19,
+        "same_action_type": 0,
+        "scoped_opener": 0
+      },
+      "hard-pivot": {
+        "probes": 21,
+        "same_prompt_and_tools": 21,
+        "supervised_splunk_query": 21,
+        "same_action_type": 18
+      },
+      "hard-end": {
+        "probes": 25,
+        "same_prompt_and_tools": 25,
+        "supervised_submit": 25,
+        "same_action_type": 12,
+        "answer_match": 11
+      },
+      "teacher-open": {
+        "probes": 30,
+        "same_prompt_and_tools": 30,
+        "supervised_splunk_query": 30,
+        "same_action_type": 0,
+        "scoped_opener": 0
+      },
+      "teacher-pivot": {
+        "probes": 30
+      },
+      "teacher-end": {
+        "probes": 30
+      }
+    },
+    "rm-direct-01": {
+      "hard-open": {
+        "probes": 25,
+        "same_prompt_and_tools": 19,
+        "supervised_splunk_query": 19,
+        "same_action_type": 0,
+        "scoped_opener": 0
+      },
+      "hard-pivot": {
+        "probes": 21,
+        "same_prompt_and_tools": 21,
+        "supervised_splunk_query": 21,
+        "same_action_type": 12
+      },
+      "hard-end": {
+        "probes": 25,
+        "same_prompt_and_tools": 25,
+        "supervised_submit": 25,
+        "same_action_type": 21,
+        "answer_match": 18
+      },
+      "teacher-open": {
+        "probes": 30,
+        "same_prompt_and_tools": 30,
+        "supervised_splunk_query": 30,
+        "same_action_type": 1,
+        "scoped_opener": 1
+      },
+      "teacher-pivot": {
+        "probes": 30
+      },
+      "teacher-end": {
+        "probes": 30
+      }
+    }
+  }
+}

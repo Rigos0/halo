@@ -1,0 +1,207 @@
+{
+  "plan_sha256": "bb72f0d985cebe07d5cb663c4ce5481b3fea099aacb2b91edb89140c7cd1be8d",
+  "runs": {
+    "base": {
+      "checkpoint": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16@a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+      "server": "vllm/vllm-openai@sha256:c2f3b1b964e47809b722b5e75b61b1e7b39a50f70388cf2bf2418f16a9f31da2",
+      "sha256": "21561f882dbb07af41be792b9d8c56dcf7c1fa62adc5c3b4baf28b9e6370bd14",
+      "counts": {
+        "hard-open": {
+          "n": 25,
+          "bash_exec": 13,
+          "splunk_search": 12
+        },
+        "hard-end": {
+          "n": 25,
+          "splunk_query": 12,
+          "indexed": 12,
+          "submit": 12,
+          "exact": 11,
+          "aggregation": 3,
+          "other": 1
+        },
+        "hard-pivot": {
+          "n": 21,
+          "splunk_query": 18,
+          "indexed": 18,
+          "aggregation": 4,
+          "bash_exec": 1,
+          "submit": 2,
+          "exact": 2
+        },
+        "teacher-open": {
+          "n": 30,
+          "splunk_search": 8,
+          "bash_exec": 22
+        },
+        "teacher-pivot": {
+          "n": 30,
+          "splunk_query": 25,
+          "indexed": 25,
+          "splunk_search": 5,
+          "aggregation": 11
+        },
+        "teacher-end": {
+          "n": 30,
+          "splunk_query": 20,
+          "indexed": 20,
+          "submit": 8,
+          "exact": 8,
+          "bash_exec": 2,
+          "aggregation": 10
+        }
+      }
+    },
+    "rm-teacher-01": {
+      "checkpoint": "/artifacts/rm-teacher-01/merged",
+      "server": "vllm/vllm-openai@sha256:c2f3b1b964e47809b722b5e75b61b1e7b39a50f70388cf2bf2418f16a9f31da2",
+      "sha256": "21561f882dbb07af41be792b9d8c56dcf7c1fa62adc5c3b4baf28b9e6370bd14",
+      "counts": {
+        "hard-open": {
+          "n": 25,
+          "bash_exec": 8,
+          "splunk_search": 17
+        },
+        "hard-end": {
+          "n": 25,
+          "submit": 13,
+          "exact": 11,
+          "splunk_query": 10,
+          "indexed": 10,
+          "aggregation": 2,
+          "bash_exec": 1,
+          "other": 1
+        },
+        "hard-pivot": {
+          "n": 21,
+          "submit": 5,
+          "splunk_query": 14,
+          "indexed": 14,
+          "aggregation": 5,
+          "exact": 3,
+          "bash_exec": 2
+        },
+        "teacher-open": {
+          "n": 30,
+          "splunk_search": 18,
+          "bash_exec": 12
+        },
+        "teacher-pivot": {
+          "n": 30,
+          "splunk_query": 25,
+          "indexed": 25,
+          "splunk_search": 4,
+          "aggregation": 15,
+          "submit": 1,
+          "exact": 1
+        },
+        "teacher-end": {
+          "n": 30,
+          "splunk_query": 16,
+          "indexed": 16,
+          "submit": 12,
+          "exact": 12,
+          "aggregation": 9,
+          "bash_exec": 2
+        }
+      }
+    },
+    "rm-direct-01": {
+      "checkpoint": "/artifacts/rm-direct-01/merged",
+      "server": "vllm/vllm-openai@sha256:c2f3b1b964e47809b722b5e75b61b1e7b39a50f70388cf2bf2418f16a9f31da2",
+      "sha256": "21561f882dbb07af41be792b9d8c56dcf7c1fa62adc5c3b4baf28b9e6370bd14",
+      "counts": {
+        "hard-open": {
+          "n": 25,
+          "splunk_search": 21,
+          "other": 1,
+          "bash_exec": 2,
+          "splunk_query": 1,
+          "indexed": 1,
+          "aggregation": 1
+        },
+        "hard-pivot": {
+          "n": 21,
+          "other": 1,
+          "submit": 7,
+          "exact": 5,
+          "splunk_query": 12,
+          "indexed": 12,
+          "aggregation": 4,
+          "bash_exec": 1
+        },
+        "hard-end": {
+          "n": 25,
+          "submit": 21,
+          "exact": 18,
+          "splunk_query": 4,
+          "indexed": 4,
+          "aggregation": 1
+        },
+        "teacher-open": {
+          "n": 30,
+          "splunk_search": 22,
+          "bash_exec": 7,
+          "splunk_query": 1,
+          "indexed": 1,
+          "aggregation": 1
+        },
+        "teacher-pivot": {
+          "n": 30,
+          "splunk_query": 22,
+          "indexed": 22,
+          "aggregation": 16,
+          "splunk_search": 3,
+          "submit": 5,
+          "exact": 5
+        },
+        "teacher-end": {
+          "n": 30,
+          "splunk_query": 8,
+          "indexed": 8,
+          "submit": 21,
+          "exact": 21,
+          "aggregation": 5,
+          "bash_exec": 1
+        }
+      }
+    }
+  },
+  "changes_vs_base": {
+    "rm-teacher-01": {
+      "opening_scoped": {
+        "neither": 55
+      },
+      "pivot_summary": {
+        "neither": 29,
+        "both": 13,
+        "lost": 2,
+        "gained": 7
+      },
+      "closing_answer": {
+        "neither": 29,
+        "both": 16,
+        "gained": 7,
+        "lost": 3
+      }
+    },
+    "rm-direct-01": {
+      "opening_scoped": {
+        "neither": 53,
+        "gained": 2
+      },
+      "pivot_summary": {
+        "neither": 27,
+        "lost": 4,
+        "gained": 9,
+        "both": 11
+      },
+      "closing_answer": {
+        "gained": 23,
+        "both": 16,
+        "neither": 13,
+        "lost": 3
+      }
+    }
+  }
+}

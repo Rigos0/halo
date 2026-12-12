@@ -1,0 +1,180 @@
+{
+  "archive_sha256": "39a7956472cd7db8b172f8ee1014cb8d1ee960a7b5141ce0778b6f548b45259f",
+  "investigate_vs_lightning": {
+    "gained": 7,
+    "lost": 5,
+    "blank_to_correct": 2,
+    "correct_to_blank": 1,
+    "questions": 42,
+    "by_kind": {
+      "attack_count": {
+        "gained": 2,
+        "lost": 3,
+        "blank_to_correct": 0,
+        "correct_to_blank": 0,
+        "questions": 14
+      },
+      "attack_entity": {
+        "gained": 2,
+        "lost": 2,
+        "blank_to_correct": 0,
+        "correct_to_blank": 1,
+        "questions": 14
+      },
+      "attack_timing": {
+        "gained": 3,
+        "lost": 0,
+        "blank_to_correct": 2,
+        "correct_to_blank": 0,
+        "questions": 14
+      },
+      "entity_count": {
+        "gained": 4,
+        "lost": 5,
+        "blank_to_correct": 0,
+        "correct_to_blank": 1,
+        "questions": 28
+      }
+    }
+  },
+  "lightning": {
+    "run": "20261212T142514Z.DNtXqR",
+    "checkpoint": "nvidia/nemotron-3.5-lightning coreweave/bf16",
+    "correct": 28,
+    "precise": 28,
+    "blank": 7,
+    "correct_by_kind": {
+      "attack_timing": 10,
+      "attack_entity": 10,
+      "attack_count": 8
+    },
+    "trace": {
+      "loop_detected": 4,
+      "llm_calls": 810,
+      "splunk_calls": 523,
+      "splunk_errors": 8,
+      "splunk_timeouts": 0,
+      "questions_with_loop": 4,
+      "blank_with_loop": 4,
+      "forced_final_offers": 14,
+      "correct_after_offer": 5
+    },
+    "timing_diagnostic": {
+      "questions": 14,
+      "timestamp_references": 14,
+      "same_second": 9,
+      "same_second_graded_wrong": 0
+    },
+    "usage": {
+      "requests": 810,
+      "prompt_tokens": 12822104,
+      "cached_tokens": 11143968,
+      "completion_tokens": 346632,
+      "finish_reasons": {
+        "tool_calls": 806,
+        "length": 3,
+        "stop": 1
+      },
+      "cost_usd": "0.2482995240"
+    },
+    "eligibility": {
+      "passing": 28,
+      "dropped": {
+        "discontinuous history": 1,
+        "out of scope observation": 14,
+        "incomplete tool turn": 1,
+        "over token limit": 1
+      },
+      "eligible": 11,
+      "questions": 11,
+      "by_kind": {
+        "attack_timing": 4,
+        "attack_entity": 4,
+        "attack_count": 3
+      },
+      "single_call_only": 11,
+      "by_site": {
+        "alderbrook": 4,
+        "cedar": 5,
+        "northstar": 2
+      },
+      "correct_with_invalid_limit": 0,
+      "early_summary": 2,
+      "complete_turns": 76,
+      "correct_within_provider_limit": 15
+    },
+    "supervised_tokens": 25399,
+    "longest": 16163,
+    "eligible_sha256": "be3417fa20e956ca89908a2c96285d0a8fcffd144c489c74382bc5d3f0fb72f8"
+  },
+  "investigate": {
+    "run": "20261212T154504Z.q8jMSY",
+    "checkpoint": "nvidia/nemotron-3.5-lightning coreweave/bf16",
+    "correct": 30,
+    "precise": 30,
+    "blank": 5,
+    "correct_by_kind": {
+      "attack_timing": 13,
+      "attack_entity": 10,
+      "attack_count": 7
+    },
+    "trace": {
+      "loop_detected": 5,
+      "llm_calls": 543,
+      "splunk_calls": 440,
+      "splunk_errors": 3,
+      "splunk_timeouts": 0,
+      "questions_with_loop": 5,
+      "blank_with_loop": 5,
+      "forced_final_offers": 6,
+      "correct_after_offer": 2
+    },
+    "timing_diagnostic": {
+      "questions": 14,
+      "timestamp_references": 14,
+      "same_second": 13,
+      "same_second_graded_wrong": 0
+    },
+    "reminder_sha256": "21432be0e75e3b44dab70f6bb1aea0927c8c4ade200248d71611f8f2f04c438d",
+    "usage": {
+      "requests": 543,
+      "prompt_tokens": 6861154,
+      "cached_tokens": 5815392,
+      "completion_tokens": 187702,
+      "finish_reasons": {
+        "tool_calls": 542,
+        "stop": 1
+      },
+      "cost_usd": "0.1390695966"
+    },
+    "eligibility": {
+      "passing": 30,
+      "dropped": {
+        "out of scope observation": 13,
+        "over token limit": 2
+      },
+      "eligible": 15,
+      "questions": 15,
+      "by_kind": {
+        "attack_count": 5,
+        "attack_entity": 6,
+        "attack_timing": 4
+      },
+      "single_call_only": 15,
+      "by_site": {
+        "alderbrook": 4,
+        "cedar": 5,
+        "northstar": 6
+      },
+      "correct_with_invalid_limit": 0,
+      "early_summary": 8,
+      "complete_turns": 117,
+      "correct_within_provider_limit": 24
+    },
+    "supervised_tokens": 34169,
+    "longest": 15507,
+    "eligible_sha256": "984e74d61d1fc7f2c4ebd22bab21cbfeee19ed4a1d7c9fea1cd1d5ece958d27e"
+  },
+  "meets_screen": false,
+  "plan_sha256": "8c1f82434a99e8e400d5a62a7c192ad0e2fb93da319b67525b2b6223e86da968"
+}
