@@ -426,9 +426,9 @@ def render_comparison_section(summary):
             "</tr></thead><tbody>" + "".join(rows_html) + "</tbody></table></div>"
         )
     note = (
-        "<p class='note'>Codex (<code>gpt-6.2-sol</code>) generated the training trajectories on the train split; "
-        "Base Nemotron 3.5 Lightning (OpenRouter) was evaluated on disjoint held-out dev sets "
-        "(unseen ATT&amp;CK techniques + unseen Currentis incident) so there is zero train/dev overlap.</p>"
+        "<p class='note'>Codex (<code>gpt-6.2-sol</code>) generated the training trajectories. "
+        "Base Nemotron 3.5 Lightning (OpenRouter) saw held-out Windows techniques and the Currentis incident. "
+        "The splits share question formats and routine Windows events. These scores cover different questions.</p>"
     )
     return note + "".join(blocks)
 

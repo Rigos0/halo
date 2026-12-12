@@ -9,7 +9,9 @@ The new selector checks the whole conversation. It requires a passing, precise g
 | `rm-rft-complete-01` | 137 | 26 | 32,870 |
 | `rm-hybrid-complete-01` | 945 | 201 | 142,030 |
 
-Both start from the pinned BF16 base with rank 16 expert LoRA for one epoch at 0.00003, seed 42. The RFT data covers four Windows and 22 Splunk questions. The hybrid adds all 493 Windows and 315 Splunk teacher rows from the verified Run 1 file. It excludes Cloud OpsBench. The two sources cover 175 distinct training questions together.
+Both start from the pinned BF16 base with rank 16 expert LoRA for one epoch at 0.00003, seed 42. The RFT data covers four Windows and 22 Splunk questions. The hybrid adds all 493 Windows and 315 Splunk teacher rows from the verified Run 1 file. It excludes Cloud OpsBench. The two sources cover 175 distinct training questions together. The RFT arm has no Windows detection query examples. Two of its passing investigations recover from intermediate tool errors. The model learns those actions along with the recovery. The hybrid includes 22 teacher detection queries.
+
+The capture contains 12,883 requests in 687 conversations. Of these, 534 lacked a precise passing grade, 43 had a break in the history, 27 had out-of-scope evidence, 12 exceeded the token limit, eight had incomplete tool calls and 37 were additional attempts for a selected question. This leaves 26 whole attempts. Halo masked every turn except the final assistant message in each row. The longest row in either file was 15,643 tokens.
 
 ## Reproduce from the private captures
 
@@ -19,12 +21,14 @@ Use the shared Modal volumes in the [training guide](TRAINING_GUIDE.md). The ori
 export MODAL_PROFILE=era-compute MODAL_ENVIRONMENT=halo-competition
 I=competition/incident_detective
 D=../incident-detective-data/rft
-M="uv run --no-project --python 3.12 --with modal==1.7.0 --with pyyaml --with python-dotenv==1.2.1"
+run_incident() {
+  uv run --no-project --python 3.12 --with modal==1.7.0 --with pyyaml --with python-dotenv==1.2.1 "$@"
+}
 build=complete-replay-01
 mkdir -p "$D/$build"
-$M modal run "$I/rft/rft_job.py::rebuild" --source-id rft-run2-02 --run-id "$build"
+run_incident modal run "$I/rft/rft_job.py::rebuild" --source-id rft-run2-02 --run-id "$build"
 for file in selection.json rft_train.jsonl hybrid.jsonl; do
-  $M modal volume get incident-detective-pilot-results "$build/$file" "$D/$build/$file"
+  run_incident modal volume get incident-detective-pilot-results "$build/$file" "$D/$build/$file"
 done
 ```
 
@@ -34,7 +38,7 @@ Check the sample identities, counts and file hashes in `selection.json`. To trai
 arm=rft_train
 run="$build-$arm"
 run=${run%_train}
-$M modal run --detach "$I/splunk_sft/modal_job.py" --run-id "$run" \
+run_incident modal run --detach "$I/splunk_sft/modal_job.py" --run-id "$run" \
   --data "$D/$build/$arm.jsonl" --recipe "$I/windows_hunt/train-complete.yaml"
 ```
 
@@ -42,11 +46,30 @@ Wait for `status.json` to say `complete` and `ready.json` to name the merged che
 
 ```bash
 for suite in run1-win-dev run1-splunk-dev; do
-  $M python "$I/modal_eval.py" practice --dev-set "$suite" --checkpoint "/artifacts/$run/merged"
+  run_incident python "$I/modal_eval.py" practice --dev-set "$suite" --checkpoint "/artifacts/$run/merged"
 done
 ```
 
-Require at least 14/48 Windows and 19/45 Splunk on the same checkpoint, then repeat both suites before considering Sec-ACE. Keep final exam data outside training and checkpoint selection. The Windows splits share question formats and routine background events. Their target technique families are separate.
+## Compare complete runs
+
+The examples below use the original Run 2 checkpoint. Set `win` and `splunk` to the final directory names printed by the two practice runs for another checkpoint. Save the private results outside the checkout.
+
+```bash
+win=20261211T131921Z.KjYgZB
+splunk=20261211T131916Z.JH0lDA
+win_base=20261210T144208Z.GpmlOt
+splunk_base=20261210T144008Z.5fANbv
+out=$(mktemp -d "$D/compare.XXXXXX")
+for result_path in "run1-win-dev/results/$win_base" "run1-win-dev/results/$win" \
+            "run1-splunk-dev/results/$splunk_base" "run1-splunk-dev/results/$splunk"; do
+  run_incident modal volume get incident-detective-practice "$result_path" "$out/"
+done
+run_incident python "$I/rft/compare_dev.py" "$out/$win_base" "$out/$win" "$out/$splunk_base" "$out/$splunk"
+```
+
+The comparator checks the model revision, protocols, question IDs, submitted answers and trace coverage. It counts explicit Splunk error replies. A timeout parameter in a tool request is ordinary configuration. The repeat decision uses grader-correct answers. Report precision-filtered passes separately. Require at least 14/48 Windows and 19/45 Splunk with gains over base on both suites for one checkpoint. Repeat both suites before considering [Sec-ACE](README.md#run-or-rescore-defense).
+
+Keep final exam data outside training and checkpoint selection. Among 175 training questions, 80 reuse a dev question template. Their scenarios and target Windows technique families differ. The Windows splits share routine background events. Comparing sets of five consecutive lowercase alphanumeric words in each scenario plus question yielded no pair with Jaccard similarity at least 0.80 against 93 dev or 326 raw Defense questions. This text check cannot rule out semantic overlap.
 
 ## Original Run 2 sampling record
 
@@ -81,7 +104,7 @@ Files on the volume `incident-detective-pilot-results` (environment `halo-compet
 
 - Use a new run id every time. Run folders on the volume are created with `exist_ok=False`, so a reused id fails at the start. Put your initials in it (`rft-tok15k-sk-01`) if two people might pick the same name.
 - Always launch with `--detach`. Without it, a dropped connection cancels the job.
-- Sandboxes stop themselves, so nothing bills for long while unused. Every sandbox shuts down after sitting idle: 30 minutes for a vLLM server, 10 minutes for a harness VM. That applies in `rft_job.py` and in `modal_eval.py`. When an RFT run fails or is cancelled, it stops every sandbox tagged with its run id and writes `"stage": "failed"` and the error to `rft_summary.json`. To stop a run's sandboxes by hand: `$M modal run competition/incident_detective/rft/rft_job.py::stop --run-id <run-id>`. Don't stop the whole `incident-detective-rft-sandboxes` app: teammates' sandboxes run under it too.
+- Sandboxes stop themselves, so nothing bills for long while unused. Every sandbox shuts down after sitting idle: 30 minutes for a vLLM server, 10 minutes for a harness VM. That applies in `rft_job.py` and in `modal_eval.py`. When an RFT run fails or is cancelled, it stops every sandbox tagged with its run id and writes `"stage": "failed"` and the error to `rft_summary.json`. To stop a run's sandboxes by hand: `run_incident modal run competition/incident_detective/rft/rft_job.py::stop --run-id <run-id>`. Don't stop the whole `incident-detective-rft-sandboxes` app: teammates' sandboxes run under it too.
 - Training and merging run as Modal functions, which stop when they finish or fail and cost nothing while idle.
 - Keep data out of git. Rows and captures stay on the volume and in `../incident-detective-data/`.
 - Post your result (run id, change, Splunk and Windows dev scores, final loss) where the team tracks runs, so nobody repeats it.
@@ -91,7 +114,7 @@ Files on the volume `incident-detective-pilot-results` (environment `halo-compet
 Only needed for new sampling settings (more samples, another temperature, more questions per case). Sampling costs most of the run: 3 samples took about 1 hour 50 minutes on 6 harness VMs plus an H100.
 
 ```bash
-$M modal run --detach competition/incident_detective/rft/rft_job.py::main \
+run_incident modal run --detach competition/incident_detective/rft/rft_job.py::main \
   --run-id rft-new-sample-01 --samples 3 --temperature 0.7 --per-question 1 --stop-after rows
 ```
 
