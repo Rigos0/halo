@@ -43,6 +43,8 @@ For generation, the next call had to return one row with the answer as its only 
 
 The two candidate orders agreed on a correct result for 21 questions. Compact conversations changed the instructions, message structure and previous notes together. A related example helped with a local edit, but uses information unavailable on a fresh investigation. A useful next test would ask for a correction after a plausible wrong turn, hold out whole sites and count completed investigations. The two studies used $0.9482856768 of metered OpenRouter calls. This excludes CPU replay and reviewer services.
 
+The [follow-up checks](LINKING.md) cover the effect of multiline queries, mistakes on real intermediate steps and which source contains a requested field.
+
 ## Replay one private training site
 
 Set `site_dir` to a generated training site containing `scenario.txt`, `cases.jsonl` and `events/*.jsonl`. Use the private Modal environment and `run_incident` from the [handoff](../RFT_HANDOFF.md#reproduce-from-the-private-captures). Use a new tag and output directory for each run. After replay, set `downloaded` to the directory holding that run's `grades.jsonl` and `replay.jsonl`.

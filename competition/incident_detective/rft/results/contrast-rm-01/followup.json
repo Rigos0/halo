@@ -1,0 +1,783 @@
+{
+  "recovery": {
+    "protocol": "61080a1ee7a1a5721349c8b028e9aed00f34222b297cce66e642046fcda7e7cb",
+    "execution": "924df5902df6ce680eb7888f53d500cf5f3ab424ac0eedb649153188de1c15b5",
+    "cost_usd": "0.0586976841",
+    "queries": {
+      "correction": {
+        "n": 42,
+        "strict": 5,
+        "after_whitespace": 5,
+        "correct_pairs": 0,
+        "per_site": {
+          "bayport": 3,
+          "brookfield": 2,
+          "elmhurst": 0,
+          "highplain": 0,
+          "redwood": 0
+        },
+        "status": {
+          "splunk_query": 21,
+          "other": 8,
+          "out of scope": 13
+        },
+        "finish": {
+          "tool_calls": 34,
+          "length": 8
+        }
+      },
+      "sequence": {
+        "n": 42,
+        "strict": 9,
+        "after_whitespace": 9,
+        "correct_pairs": 2,
+        "per_site": {
+          "bayport": 5,
+          "brookfield": 1,
+          "elmhurst": 3,
+          "highplain": 0,
+          "redwood": 0
+        },
+        "status": {
+          "other": 9,
+          "splunk_query": 23,
+          "out of scope": 10
+        },
+        "finish": {
+          "length": 9,
+          "tool_calls": 33
+        }
+      },
+      "unaided": {
+        "n": 42,
+        "strict": 3,
+        "after_whitespace": 3,
+        "correct_pairs": 1,
+        "per_site": {
+          "bayport": 1,
+          "brookfield": 0,
+          "elmhurst": 2,
+          "highplain": 0,
+          "redwood": 0
+        },
+        "status": {
+          "out of scope": 18,
+          "splunk_query": 20,
+          "other": 4
+        },
+        "finish": {
+          "tool_calls": 38,
+          "length": 4
+        }
+      },
+      "worked": {
+        "n": 42,
+        "strict": 9,
+        "after_whitespace": 9,
+        "correct_pairs": 1,
+        "per_site": {
+          "bayport": 4,
+          "brookfield": 2,
+          "elmhurst": 1,
+          "highplain": 1,
+          "redwood": 1
+        },
+        "status": {
+          "out of scope": 14,
+          "splunk_query": 21,
+          "other": 7
+        },
+        "finish": {
+          "tool_calls": 35,
+          "length": 7
+        }
+      }
+    },
+    "compared_to_correction": {
+      "unaided": {
+        "gain": 5,
+        "loss": 3,
+        "net": 2,
+        "sites_up": [
+          "bayport",
+          "brookfield"
+        ],
+        "passed": false
+      },
+      "worked": {
+        "gain": 2,
+        "loss": 6,
+        "net": -4,
+        "sites_up": [],
+        "passed": false
+      },
+      "sequence": {
+        "gain": 1,
+        "loss": 5,
+        "net": -4,
+        "sites_up": [
+          "brookfield"
+        ],
+        "passed": false
+      }
+    },
+    "passed": false
+  },
+  "plans": {
+    "protocol": "97e168feb452d8ccfe2af9257640bf523746e224b917883d5d1382d3af33108b",
+    "execution": "a518d577e3820714ece6e1be0783bee7e205a7d4f6c88926b3b56471c06dcbeb",
+    "cost_usd": "0.0361969146",
+    "queries": {
+      "plain": {
+        "n": 50,
+        "strict": 20,
+        "after_whitespace": 21,
+        "correct_pairs": 7,
+        "per_site": {
+          "bayport": 4,
+          "brookfield": 4,
+          "elmhurst": 4,
+          "highplain": 8,
+          "redwood": 0,
+          "westmere": 0
+        },
+        "status": {
+          "splunk_query": 40,
+          "out of scope": 5,
+          "other": 5
+        },
+        "finish": {
+          "tool_calls": 45,
+          "stop": 1,
+          "length": 4
+        }
+      },
+      "plan": {
+        "n": 50,
+        "strict": 22,
+        "after_whitespace": 24,
+        "correct_pairs": 7,
+        "per_site": {
+          "bayport": 3,
+          "brookfield": 7,
+          "elmhurst": 4,
+          "highplain": 7,
+          "redwood": 0,
+          "westmere": 1
+        },
+        "status": {
+          "splunk_query": 35,
+          "out of scope": 10,
+          "other": 5
+        },
+        "finish": {
+          "tool_calls": 45,
+          "length": 5
+        }
+      },
+      "short": {
+        "n": 50,
+        "strict": 23,
+        "after_whitespace": 24,
+        "correct_pairs": 9,
+        "per_site": {
+          "bayport": 4,
+          "brookfield": 7,
+          "elmhurst": 6,
+          "highplain": 6,
+          "redwood": 0,
+          "westmere": 0
+        },
+        "status": {
+          "splunk_query": 41,
+          "other": 6,
+          "out of scope": 3
+        },
+        "finish": {
+          "tool_calls": 44,
+          "length": 6
+        }
+      },
+      "teacher": {
+        "n": 50,
+        "strict": 48,
+        "after_whitespace": 48,
+        "correct_pairs": 23,
+        "per_site": {
+          "bayport": 8,
+          "brookfield": 8,
+          "elmhurst": 9,
+          "highplain": 12,
+          "redwood": 6,
+          "westmere": 5
+        },
+        "status": {
+          "splunk_query": 50
+        }
+      }
+    },
+    "delta": {
+      "plain": {
+        "gain": 8,
+        "loss": 6,
+        "net": 2,
+        "additional_pairs": 0,
+        "positive_sites": 2,
+        "passed": false
+      },
+      "short": {
+        "gain": 6,
+        "loss": 7,
+        "net": -1,
+        "additional_pairs": -2,
+        "positive_sites": 2,
+        "passed": false
+      }
+    },
+    "passed": false,
+    "correct_on_teacher_success": {
+      "plain": 20,
+      "short": 23,
+      "plan": 22
+    }
+  },
+  "syntax": {
+    "protocol": "5fd847985d4d509f68315c22514e8f1502bcea5e9e32f57d9a7b20fdee4d260f",
+    "execution": "ae972b1fe0e75ac9ae68ee1a33ca74e0c8cf2f88a73bfe4f688f104df242b356",
+    "cost_usd": "0.0524004822",
+    "queries": {
+      "plain": {
+        "n": 50,
+        "strict": 13,
+        "after_whitespace": 13,
+        "correct_pairs": 2,
+        "per_site": {
+          "bayport": 2,
+          "brookfield": 4,
+          "elmhurst": 4,
+          "highplain": 3,
+          "redwood": 0,
+          "westmere": 0
+        },
+        "status": {
+          "splunk_query": 22,
+          "other": 28
+        },
+        "finish": {
+          "tool_calls": 22,
+          "length": 14,
+          "stop": 14
+        }
+      },
+      "plan": {
+        "n": 50,
+        "strict": 19,
+        "after_whitespace": 19,
+        "correct_pairs": 5,
+        "per_site": {
+          "bayport": 2,
+          "brookfield": 8,
+          "elmhurst": 4,
+          "highplain": 5,
+          "redwood": 0,
+          "westmere": 0
+        },
+        "status": {
+          "splunk_query": 27,
+          "other": 23
+        },
+        "finish": {
+          "tool_calls": 27,
+          "length": 14,
+          "stop": 9
+        }
+      },
+      "short": {
+        "n": 50,
+        "strict": 19,
+        "after_whitespace": 19,
+        "correct_pairs": 4,
+        "per_site": {
+          "bayport": 1,
+          "brookfield": 5,
+          "elmhurst": 7,
+          "highplain": 4,
+          "redwood": 0,
+          "westmere": 2
+        },
+        "status": {
+          "other": 24,
+          "splunk_query": 25,
+          "out of scope": 1
+        },
+        "finish": {
+          "stop": 12,
+          "length": 12,
+          "tool_calls": 26
+        }
+      }
+    },
+    "delta": {
+      "plain": {
+        "gain": 9,
+        "loss": 3,
+        "net": 6,
+        "additional_pairs": 3,
+        "positive_sites": 2,
+        "passed": false
+      },
+      "short": {
+        "gain": 9,
+        "loss": 9,
+        "net": 0,
+        "additional_pairs": 1,
+        "positive_sites": 3,
+        "passed": false
+      }
+    },
+    "passed": false,
+    "correct_on_teacher_success": {
+      "plain": 13,
+      "short": 18,
+      "plan": 19
+    },
+    "changes_vs_original": {
+      "plain": {
+        "gain": 4,
+        "loss": 11,
+        "net": -7
+      },
+      "short": {
+        "gain": 8,
+        "loss": 12,
+        "net": -4
+      },
+      "plan": {
+        "gain": 2,
+        "loss": 5,
+        "net": -3
+      }
+    }
+  },
+  "linking": {
+    "protocol": "b666090dcd9f83572e715f5a5509698c282459c02722e1bc9c4a3702724de03f",
+    "execution": "5cb436d13e8e46ffe7fce319b82322255b3fe89f079aa9f0ab576e2c5022b90f",
+    "cost_usd": "0.0480291966",
+    "queries": {
+      "linked_example": {
+        "n": 60,
+        "strict": 15,
+        "after_whitespace": 15,
+        "correct_pairs": 3,
+        "per_site": {
+          "bayport": 3,
+          "brookfield": 3,
+          "elmhurst": 4,
+          "highplain": 2,
+          "redwood": 3
+        },
+        "status": {
+          "splunk_query": 29,
+          "other": 30,
+          "out of scope": 1
+        },
+        "finish": {
+          "tool_calls": 30,
+          "stop": 13,
+          "length": 17
+        }
+      },
+      "single_example": {
+        "n": 60,
+        "strict": 8,
+        "after_whitespace": 8,
+        "correct_pairs": 1,
+        "per_site": {
+          "bayport": 2,
+          "brookfield": 1,
+          "elmhurst": 3,
+          "highplain": 1,
+          "redwood": 1
+        },
+        "status": {
+          "splunk_query": 27,
+          "other": 32,
+          "out of scope": 1
+        },
+        "finish": {
+          "tool_calls": 28,
+          "length": 20,
+          "stop": 12
+        }
+      }
+    },
+    "passed": false
+  },
+  "observations": {
+    "prior_clipped": 1,
+    "prior_includes": 2,
+    "n": 42
+  },
+  "multiline": {
+    "plan_sha256": "60dc3b9502b41e7817693d57f36efc2278eb231610e20e5c5ab98750868217fb",
+    "checks": 31,
+    "retried": 59,
+    "arms": {
+      "cross": {
+        "total": 60,
+        "strict": 10,
+        "retested": 10,
+        "ran": 10,
+        "additional_exact": 2,
+        "including_reformatted": 12
+      },
+      "flat_all": {
+        "total": 60,
+        "strict": 7,
+        "retested": 1,
+        "ran": 1,
+        "additional_exact": 0,
+        "including_reformatted": 7
+      },
+      "flat_one": {
+        "total": 60,
+        "strict": 10,
+        "retested": 11,
+        "ran": 11,
+        "additional_exact": 2,
+        "including_reformatted": 12
+      },
+      "full_one": {
+        "total": 60,
+        "strict": 0,
+        "retested": 0,
+        "ran": 0,
+        "additional_exact": 0,
+        "including_reformatted": 0
+      },
+      "peer": {
+        "total": 60,
+        "strict": 22,
+        "retested": 7,
+        "ran": 7,
+        "additional_exact": 2,
+        "including_reformatted": 24
+      },
+      "correction": {
+        "total": 42,
+        "strict": 5,
+        "retested": 8,
+        "ran": 8,
+        "additional_exact": 3,
+        "including_reformatted": 8
+      },
+      "sequence": {
+        "total": 42,
+        "strict": 9,
+        "retested": 7,
+        "ran": 7,
+        "additional_exact": 1,
+        "including_reformatted": 10
+      },
+      "unaided": {
+        "total": 42,
+        "strict": 3,
+        "retested": 7,
+        "ran": 7,
+        "additional_exact": 2,
+        "including_reformatted": 5
+      },
+      "worked": {
+        "total": 42,
+        "strict": 9,
+        "retested": 8,
+        "ran": 8,
+        "additional_exact": 1,
+        "including_reformatted": 10
+      }
+    }
+  },
+  "reference_sources": {
+    "discovery": {
+      "single": {
+        "plain": {
+          "n": 36,
+          "correct": 19,
+          "valid": 29,
+          "scope_excluded": 1,
+          "other": 4
+        },
+        "short": {
+          "n": 36,
+          "correct": 22,
+          "valid": 28,
+          "scope_excluded": 1,
+          "other": 3
+        },
+        "plan": {
+          "n": 36,
+          "correct": 22,
+          "valid": 25,
+          "scope_excluded": 5,
+          "other": 2
+        },
+        "teacher": {
+          "n": 36,
+          "correct": 34,
+          "valid": 36,
+          "scope_excluded": 0,
+          "other": 0
+        }
+      },
+      "multiple": {
+        "plain": {
+          "n": 14,
+          "correct": 1,
+          "valid": 7,
+          "scope_excluded": 4,
+          "other": 1
+        },
+        "short": {
+          "n": 14,
+          "correct": 1,
+          "valid": 5,
+          "scope_excluded": 2,
+          "other": 3
+        },
+        "plan": {
+          "n": 14,
+          "correct": 0,
+          "valid": 2,
+          "scope_excluded": 5,
+          "other": 3
+        },
+        "teacher": {
+          "n": 14,
+          "correct": 14,
+          "valid": 14,
+          "scope_excluded": 0,
+          "other": 0
+        }
+      },
+      "all": {
+        "plain": {
+          "n": 50,
+          "correct": 20,
+          "valid": 36,
+          "scope_excluded": 5,
+          "other": 5
+        },
+        "short": {
+          "n": 50,
+          "correct": 23,
+          "valid": 33,
+          "scope_excluded": 3,
+          "other": 6
+        },
+        "plan": {
+          "n": 50,
+          "correct": 22,
+          "valid": 27,
+          "scope_excluded": 10,
+          "other": 5
+        },
+        "teacher": {
+          "n": 50,
+          "correct": 48,
+          "valid": 50,
+          "scope_excluded": 0,
+          "other": 0
+        }
+      }
+    },
+    "explicit_syntax": {
+      "single": {
+        "plain": {
+          "n": 36,
+          "correct": 11,
+          "valid": 16,
+          "scope_excluded": 0,
+          "other": 20
+        },
+        "short": {
+          "n": 36,
+          "correct": 18,
+          "valid": 18,
+          "scope_excluded": 1,
+          "other": 17
+        },
+        "plan": {
+          "n": 36,
+          "correct": 18,
+          "valid": 21,
+          "scope_excluded": 0,
+          "other": 15
+        }
+      },
+      "multiple": {
+        "plain": {
+          "n": 14,
+          "correct": 2,
+          "valid": 6,
+          "scope_excluded": 0,
+          "other": 8
+        },
+        "short": {
+          "n": 14,
+          "correct": 1,
+          "valid": 7,
+          "scope_excluded": 0,
+          "other": 7
+        },
+        "plan": {
+          "n": 14,
+          "correct": 1,
+          "valid": 6,
+          "scope_excluded": 0,
+          "other": 8
+        }
+      },
+      "all": {
+        "plain": {
+          "n": 50,
+          "correct": 13,
+          "valid": 22,
+          "scope_excluded": 0,
+          "other": 28
+        },
+        "short": {
+          "n": 50,
+          "correct": 19,
+          "valid": 25,
+          "scope_excluded": 1,
+          "other": 24
+        },
+        "plan": {
+          "n": 50,
+          "correct": 19,
+          "valid": 27,
+          "scope_excluded": 0,
+          "other": 23
+        }
+      }
+    },
+    "shipping_example": {
+      "single": {
+        "single_example": {
+          "n": 34,
+          "correct": 6,
+          "valid": 21,
+          "scope_excluded": 1,
+          "other": 12
+        },
+        "linked_example": {
+          "n": 34,
+          "correct": 10,
+          "valid": 21,
+          "scope_excluded": 1,
+          "other": 12
+        },
+        "change": {
+          "gain": 8,
+          "loss": 4,
+          "net": 4
+        }
+      },
+      "multiple": {
+        "single_example": {
+          "n": 26,
+          "correct": 2,
+          "valid": 6,
+          "scope_excluded": 0,
+          "other": 20
+        },
+        "linked_example": {
+          "n": 26,
+          "correct": 5,
+          "valid": 8,
+          "scope_excluded": 0,
+          "other": 18
+        },
+        "change": {
+          "gain": 4,
+          "loss": 1,
+          "net": 3
+        }
+      },
+      "all": {
+        "single_example": {
+          "n": 60,
+          "correct": 8,
+          "valid": 27,
+          "scope_excluded": 1,
+          "other": 32
+        },
+        "linked_example": {
+          "n": 60,
+          "correct": 15,
+          "valid": 29,
+          "scope_excluded": 1,
+          "other": 30
+        },
+        "change": {
+          "gain": 12,
+          "loss": 5,
+          "net": 7
+        }
+      }
+    },
+    "passed": false
+  },
+  "additional_openrouter_usd": "0.1953242775",
+  "combined_openrouter_usd": "1.1436099543",
+  "earlier_report_sha256": "9652c24406efdcc2f8637fe69d90897521f90469b6fe816ef0360ed4bbd1ade8",
+  "review": {
+    "scored": 42,
+    "per_reviewer": {
+      "carbon": {
+        "wrong": 17,
+        "explore": 16,
+        "useful": 9
+      },
+      "opus": {
+        "wrong": 16,
+        "explore": 15,
+        "useful": 9,
+        "unclear": 2
+      }
+    },
+    "joint": {
+      "same_class": 39,
+      "teach_next": 39,
+      "wrong": 15
+    },
+    "wrong_and_teachable": 15,
+    "response_hashes": {
+      "carbon": [
+        "13b17ba02173629c8837f6fbb3c49f8a4cd8c87f281833f50e4cd9a75b602266",
+        "32e0cddc39a55da448d1694add0aa4b8ac1f09b4ac7cb974ed57288a7cac43b8",
+        "450f32e7eb40c582ea88e2e69319b21f5620ae58cdaeb726b039d85ca30c3cf7"
+      ],
+      "opus": [
+        "1d69d7ba553fa062ccb9cb8dbf9c9b58cbd39f568671cb94a8c11187d8b05def",
+        "fbb793929e6656c6aab1cd5ced9c2d6cece4f62ff18b2bd6a7d78d30c77a3764",
+        "26acb10dd48ddf80d41823e8f6f017a6190d093763569d8eea8a39bf830df904"
+      ]
+    }
+  },
+  "source_field_check": {
+    "scored": 42,
+    "agreement": 39,
+    "both_wrong": 15,
+    "missing_source_field": 10,
+    "complete_pairs": 3,
+    "sites": {
+      "bayport": 2,
+      "elmhurst": 2,
+      "highplain": 2,
+      "redwood": 4
+    },
+    "audit_sha256": "e88920f08849d1feff4a85450e4accf1682a25b3a4f6d3a3d4c1d1495312977a",
+    "field-pairs_sha256": "fd62322ce376ff885468e84deafb04d56017e46401143c1e9b3e8d06e01aaa76"
+  }
+}
