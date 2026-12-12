@@ -115,13 +115,14 @@ Keep final exam data outside training and checkpoint selection. Among 175 traini
 
 Scores on the held-out dev suites, all on the same Modal H100 vLLM server:
 
-| Dev set | Base | Run #1 | Run #1b (expert LoRA) |
-|---|---:|---:|---:|
-| Splunk (45 questions) | **18** | 5 | 5 |
-| Windows (48 questions) | **11** | 11 | 15 |
+| Dev set | Base | Run #1 | Run #1b (expert LoRA) | Run #2 (`rft-tok15k-01`) |
+|---|---:|---:|---:|---:|
+| Splunk (45 questions) | **18** | 5 | 5 | 15 |
+| Windows (48 questions) | **11** | 11 | 15 | 13 |
 
+Runs 1 and 1b used short written explanations. Run 2 used the model’s own reasoning on successful attempts. Treat changes of a few answers cautiously. These are single runs.
 
-Three samples at temperature 0.7, capped at two conversations per question.
+We took three samples at temperature 0.7 and kept at most two conversations per question.
 
 | Sample | Splunk train (120) | Windows train (109) |
 |---|---|---|
@@ -138,7 +139,8 @@ Files on the volume `incident-detective-pilot-results` (environment `halo-compet
 | `rft-run2-02/rft_train.jsonl` | Historical rows before the whole-attempt filter. |
 | `rft-run2-02/capture.jsonl` | Every captured request. Rebuild rows from this with different rules without sampling again. |
 | `rft-run2-02/rft_summary.json` | The numbers above. |
-| `rft-run2-02-sft/` | The failed `prepare`. Leave it, and use a new run id. |
+| `rft-run2-02-sft/` | The original character filter let through rows beyond the 16,384-token limit. The input check stopped this attempt. |
+| `rft-tok15k-01/` | Run 2 used rows up to 15,000 tokens. It finished on December 11 with 346 steps and a last logged loss of 0.089523. |
 
 ## Running alongside teammates
 
