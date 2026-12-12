@@ -1,104 +1,145 @@
-"""Training rows from the model's own graded attempts, recorded by the capture proxy.
-
-A conversation makes rows only when Cisco's grader passed its answer. Each step becomes one row: the
-conversation the harness sent, then the model's own reasoning and tool call.
-"""
+"""Select complete graded attempts before expanding their turns into supervised rows."""
 
 import json
 import random
+import re
 from collections import Counter, defaultdict
 
 import replay_server
 import training_rows
 
-MAX_ROW_CHARS = 50000
+SEARCH_DATES = {
+    "cloud-data-exfil": {"2026-10-11", "2026-10-12", "2026-10-13", "2026-10-14"},
+    "paws-yarn-ball": {"2026-03-18"},
+}
 
 
 def locate(scenarios, messages):
-    texts = [replay_server.text_of(message) for message in messages]
-    case = next((name for scenario, name in scenarios.items() if any(scenario in text for text in texts)), None)
-    asked = next(
-        (
-            replay_server.QUESTION.search(text)
-            for message, text in zip(messages, texts, strict=True)
-            if message["role"] == "user"
-        ),
-        None,
-    )
-    if case is None or asked is None:
-        return None
-    return case, asked.group(1)
+    prompt = next((replay_server.text_of(m) for m in messages if m["role"] == "user"), "")
+    matches = [name for scenario, name in scenarios.items() if scenario in prompt]
+    asked = replay_server.QUESTION.search(prompt)
+    if len(matches) == 1 and asked:
+        return matches[0], asked.group(1)
+    return None
 
 
 def passed(grades):
-    keep = set()
+    keep = {}
+    seen = set()
     for grade in grades:
-        if grade["correct"] and grade.get("precise", True):
-            keep.add((grade["case"].rsplit("/", 1)[-1], grade["question"]))
+        key = grade["case"], grade["question"]
+        if key in seen:
+            raise ValueError(f"Duplicate grade for {key}")
+        seen.add(key)
+        if grade["correct"] and grade.get("precise") and grade["submitted"]:
+            keep[key] = grade
     return keep
 
 
 def conversations(entries, scenarios):
     grouped = defaultdict(list)
-    unplaced = 0
     for entry in entries:
         place = locate(scenarios, entry["messages"])
-        if place is None:
-            unplaced += 1
-            continue
+        if not place:
+            raise ValueError(f"Unknown or ambiguous training prompt in {entry['tag']}")
         grouped[entry["tag"], *place].append(entry)
     for steps in grouped.values():
         steps.sort(key=lambda entry: len(entry["messages"]))
-    return grouped, unplaced
+    return grouped
 
 
-def ends_in_submit(steps):
-    calls = steps[-1]["response"].get("tool_calls") or []
-    return any(call.get("function", {}).get("name", "").startswith("submit") for call in calls)
+def in_scope(case, function, observation):
+    if case not in SEARCH_DATES:
+        return function["name"] == "bash_exec"
+    args = json.loads(function["arguments"])
+    index = case.split("-")[0]
+    if function["name"] == "splunk_query":
+        return re.findall(r"(?i)\bindex\s*=\s*([^\s|]+)", args["query"]) == [index]
+    if function["name"] != "splunk_search":
+        return False
+    if observation.startswith("No results found for keywords:"):
+        return True
+    dates = re.findall(r"_time: (\d{4}-\d{2}-\d{2})", observation)
+    return bool(dates) and len(dates) == observation.count("--- Result ") and set(dates) <= SEARCH_DATES[case]
 
 
-def build(entries, scenarios, grades_by_tag, per_question=2, seed=42):
-    """Return (rows, stats) from captured entries and each tagged run's grades."""
-    grouped, unplaced = conversations(entries, scenarios)
+def attempt_rows(steps, grade, token_count, max_length):
+    case = grade["case"].rsplit("/", 1)[-1]
+    result = []
+    for index, entry in enumerate(steps):
+        response = entry["response"]
+        if entry["finish_reason"] != "tool_calls" or len(response.get("tool_calls") or []) != 1:
+            return [], "incomplete tool turn"
+        if not response.get("reasoning_content", "").strip():
+            return [], "empty reasoning"
+        history = entry["messages"]
+        if len(history) != 2 + 2 * index:
+            return [], "missing or repeated step"
+        raw = {
+            "case": case,
+            "question": grade["question"],
+            "kind": grade["kind"],
+            "step": index,
+            "messages": [*history, response],
+            "tools_json": json.dumps(entry["tools"]),
+        }
+        row, reason = training_rows.validate_and_normalize_row(raw, "rft")
+        if reason:
+            return [], reason
+        call = row["messages"][-1]["tool_calls"][0]
+        function = call["function"]
+        if index + 1 == len(steps):
+            if function["name"] != "submit" or json.loads(function["arguments"]).get("answer") != grade["submitted"]:
+                return [], "submission differs from grade"
+        else:
+            following = steps[index + 1]["messages"]
+            if following[:-2] != history or following[-2].get("tool_calls") != response["tool_calls"]:
+                return [], "discontinuous history"
+            observation = following[-1]
+            if observation["role"] != "tool" or observation.get("tool_call_id") != call["id"]:
+                return [], "unmatched observation"
+            if not in_scope(case, function, observation["content"]):
+                return [], "out of scope observation"
+        result.append(row)
+    if any(token_count(row) > max_length for row in reversed(result)):
+        return [], "over token limit"
+    return result, None
+
+
+def build(entries, scenarios, grades_by_tag, token_count, max_length, per_question=1, seed=42):
+    """Choose the shortest eligible attempts for each question, breaking ties by sample tag."""
+    if per_question < 1:
+        raise ValueError("per_question must be positive")
+    grouped = conversations(entries, scenarios)
     passing = {tag: passed(grades) for tag, grades in grades_by_tag.items()}
-    stats = Counter(unplaced_requests=unplaced, conversations=len(grouped))
-    by_question = defaultdict(list)
+    candidates = defaultdict(list)
+    dropped = Counter()
     for (tag, case, question), steps in grouped.items():
-        if (case, question) not in passing.get(tag, set()):
-            stats["failed_conversations"] += 1
+        grade = passing.get(tag, {}).get((case, question))
+        if not grade:
+            dropped["failed or ungraded"] += 1
             continue
-        if not ends_in_submit(steps):
-            stats["unfinished_conversations"] += 1
-            continue
-        if any(not step["response"]["reasoning_content"].strip() for step in steps):
-            stats["steps_without_reasoning"] += 1
-        by_question[case, question].append(steps)
-    rng = random.Random(seed)
-    rows, dropped = [], Counter()
-    for (case, question), attempts in sorted(by_question.items()):
-        rng.shuffle(attempts)
-        for steps in attempts[:per_question]:
-            stats["kept_conversations"] += 1
-            for index, entry in enumerate(steps):
-                raw = {
-                    "source": "rft",
-                    "case": case,
-                    "question": question,
-                    "kind": "rft",
-                    "step": index,
-                    "messages": [*entry["messages"], entry["response"]],
-                    "tools_json": json.dumps(entry["tools"]),
-                }
-                if len(json.dumps(raw)) > MAX_ROW_CHARS:
-                    dropped["row too long"] += 1
-                    continue
-                row, reason = training_rows.validate_and_normalize_row(raw, "rft")
-                if reason:
-                    dropped[reason] += 1
-                    continue
-                rows.append(row)
-    stats["questions_solved"] = len(by_question)
-    stats["rows"] = len(rows)
-    stats.update({f"dropped: {reason}": count for reason, count in dropped.items()})
-    rng.shuffle(rows)
-    return rows, dict(stats)
+        candidates[case, question].append((len(steps), tag, steps, grade))
+    rows, selected = [], []
+    for (case, question), attempts in sorted(candidates.items()):
+        kept = 0
+        for _, tag, steps, grade in sorted(attempts):
+            if kept == per_question:
+                dropped["per question cap"] += 1
+                continue
+            attempt, reason = attempt_rows(steps, grade, token_count, max_length)
+            if reason:
+                dropped[reason] += 1
+                continue
+            rows.extend(attempt)
+            selected.append({"case": case, "question": question, "tag": tag, "steps": len(attempt)})
+            kept += 1
+    random.Random(seed).shuffle(rows)
+    return rows, {
+        "conversations": len(grouped),
+        "questions_solved": len(candidates),
+        "kept_conversations": len(selected),
+        "rows": len(rows),
+        "dropped": dict(dropped),
+        "selected": selected,
+    }

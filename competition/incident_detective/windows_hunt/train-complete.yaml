@@ -1,0 +1,39 @@
+model_name_or_path: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
+model_revision: a9904d24bcc1d289a1950fa9d2b978c47cf903b9
+dataset: /artifacts/train.jsonl
+conversation_field: messages
+tools_field: tools_json
+pad_token: <unk>
+assistant_message_template: "<|im_start|>assistant\n"
+train_on_completions_only: true
+train_on_last_assistant_only: true
+packing: false
+max_length: 16384
+use_peft: true
+moe_balancing: none
+lora_r: 16
+lora_alpha: 32
+lora_target_modules: [q_proj, k_proj, v_proj, o_proj, in_proj, out_proj, up_proj, down_proj]
+expert_parallel_size: 1
+merge_expert_lora_on_save: true
+bf16: true
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 8
+num_train_epochs: 1
+learning_rate: 0.00003
+lr_scheduler_type: cosine
+warmup_steps: 10
+seed: 42
+eval_strategy: "no"
+save_strategy: epoch
+save_only_model: true
+save_total_limit: 1
+logging_steps: 5
+logging_first_step: true
+disable_tqdm: true
+report_to: none
+push_to_hub: false
+output_dir: /artifacts/adapter

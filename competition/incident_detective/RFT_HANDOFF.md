@@ -1,12 +1,54 @@
-# Run #2 Rejection-Sampling Handoff
+# Complete-attempt experiments
 
-This page is for teammates and for the coding assistant you hand it to. It says what Run #2 is, how far it got, why it stopped, and how to start training runs in parallel with different settings from the data it already produced. Read [HANDOFF.md](HANDOFF.md) and [TRAINING_GUIDE.md](TRAINING_GUIDE.md) first for the model, the benchmark and the Modal setup.
+Run 2 finished on the token-filtered rows as `rft-tok15k-01`. It scored 13/48 on Windows and 15/45 on Splunk against the same H100 base at 11/48 and 18/45. Individual length checks had removed most Windows submissions. Only four of 48 solved Windows questions still had a supervised final answer.
 
-## Status in one paragraph
+The new selector checks the whole conversation. It requires a passing, precise grade for the same sample, case and question, continuous tool history and a single closing submission that matches the grader. It rejects truncated turns, missing reasoning, non-Splunk actions in Splunk cases, out-of-scope search evidence and any turn over 16,384 tokens after Halo renders it with the tools. It takes the shortest eligible attempt by turn count, breaking ties by sample tag. Each turn trains only its final assistant message.
 
-Sampling and row building finished. Training never started. The data check (`audit.py`) inside `prepare` rejected the rows with `ValueError: Missing tool calls or a conversation exceeds the length limit`. 1,645 of the 1,650 rows end in a tool call, so the cause is length: `rft/rows.py` drops rows over 50,000 characters, while the audit counts tokens, tool schemas included, against `max_length: 16384`. Rows near 50,000 characters of logs and JSON come out above 16,384 tokens. The rows are saved, so the next runs start from training and need no new sampling.
+| Training run | Rows | Submissions | Supervised tokens |
+| --- | ---: | ---: | ---: |
+| `rm-rft-complete-01` | 137 | 26 | 32,870 |
+| `rm-hybrid-complete-01` | 945 | 201 | 142,030 |
 
-## The bar to beat
+Both start from the pinned BF16 base with rank 16 expert LoRA for one epoch at 0.00003, seed 42. The RFT data covers four Windows and 22 Splunk questions. The hybrid adds all 493 Windows and 315 Splunk teacher rows from the verified Run 1 file. It excludes Cloud OpsBench. The two sources cover 175 distinct training questions together.
+
+## Reproduce from the private captures
+
+Use the shared Modal volumes in the [training guide](TRAINING_GUIDE.md). The original source is `rft-run2-02` and the rebuilt files are in `complete-rm-01`. Each new build and training job needs an unused output name. The missing Windows sample has no passing grades and contributes nothing.
+
+```bash
+export MODAL_PROFILE=era-compute MODAL_ENVIRONMENT=halo-competition
+I=competition/incident_detective
+D=../incident-detective-data/rft
+M="uv run --no-project --python 3.12 --with modal==1.7.0 --with pyyaml --with python-dotenv==1.2.1"
+build=complete-replay-01
+mkdir -p "$D/$build"
+$M modal run "$I/rft/rft_job.py::rebuild" --source-id rft-run2-02 --run-id "$build"
+for file in selection.json rft_train.jsonl hybrid.jsonl; do
+  $M modal volume get incident-detective-pilot-results "$build/$file" "$D/$build/$file"
+done
+```
+
+Check the sample identities, counts and file hashes in `selection.json`. To train each arm, set `arm` to `rft_train` or `hybrid`. The workflow audits every supervised token span on CPU before requesting an H200.
+
+```bash
+arm=rft_train
+run="$build-$arm"
+run=${run%_train}
+$M modal run --detach "$I/splunk_sft/modal_job.py" --run-id "$run" \
+  --data "$D/$build/$arm.jsonl" --recipe "$I/windows_hunt/train-complete.yaml"
+```
+
+Wait for `status.json` to say `complete` and `ready.json` to name the merged checkpoint. Run each dev suite on its existing cases. Use the base Hub ID for a baseline.
+
+```bash
+for suite in run1-win-dev run1-splunk-dev; do
+  $M python "$I/modal_eval.py" practice --dev-set "$suite" --checkpoint "/artifacts/$run/merged"
+done
+```
+
+Require at least 14/48 Windows and 19/45 Splunk on the same checkpoint, then repeat both suites before considering Sec-ACE. Keep final exam data outside training and checkpoint selection. The Windows splits share question formats and routine background events. Their target technique families are separate.
+
+## Original Run 2 sampling record
 
 Scores on the held-out dev suites, all on the same Modal H100 vLLM server:
 
@@ -15,22 +57,8 @@ Scores on the held-out dev suites, all on the same Modal H100 vLLM server:
 | Splunk (45 questions) | **18** | 5 | 5 |
 | Windows (48 questions) | **11** | 11 | 15 |
 
-Run #1 and #1b trained on rows with short written reasoning. Expert LoRA helped Windows, but both collapsed on Splunk. Run #2 tests a fix, training on the model's own full reasoning from attempts the grader passed.
 
-## What Run #2 does
-
-`rft/rft_job.py` runs end to end inside Modal:
-
-1. **Sampling.** One H100 serves base Nemotron through vLLM behind `rft/capture_proxy.py`, which records every request and response, reasoning included. Harness VMs run Cisco's harness on `run1-win-train` (109 questions) and `run1-splunk-train` (120 questions), `--samples` times each, at `--temperature`.
-2. **Rows.** `rft/rows.py` keeps only conversations the grader passed and that end in `submit`, at most `--per-question` conversations per question. Each assistant step becomes one row: the conversation so far plus that step's response.
-3. **Training and merge.** `splunk_sft/modal_job.py` `prepare`, `train`, `merge` with the recipe `windows_hunt/train-rft.yaml`. That recipe is `train-experts.yaml` (expert LoRA, folded on save) with 2 epochs instead of 1.
-4. **Dev evaluation.** Both dev suites on the merged checkpoint.
-
-Progress and results go to `rft_summary.json` on the `incident-detective-pilot-results` volume. Its `stage` field moves through `sampling`, `rows`, `training`, `evaluating`, `complete`.
-
-## What Run #2 produced (`rft-run2-02`)
-
-Settings: 3 samples, temperature 0.7, 2 conversations per question.
+Three samples at temperature 0.7, capped at two conversations per question.
 
 | Sample | Splunk train (120) | Windows train (109) |
 |---|---|---|
@@ -44,100 +72,12 @@ Files on the volume `incident-detective-pilot-results` (environment `halo-compet
 
 | Path | What it is |
 |---|---|
-| `rft-run2-02/rft_train.jsonl` | The 1,650 training rows. Start here. |
+| `rft-run2-02/rft_train.jsonl` | Historical rows before the whole-attempt filter. |
 | `rft-run2-02/capture.jsonl` | Every captured request. Rebuild rows from this with different rules without sampling again. |
 | `rft-run2-02/rft_summary.json` | The numbers above. |
 | `rft-run2-02-sft/` | The failed `prepare`. Leave it, and use a new run id. |
 
-## Run training in parallel from the saved rows
-
-Every command runs from the repo root. Set these once per shell:
-
-```bash
-export MODAL_PROFILE=era-compute MODAL_ENVIRONMENT=halo-competition
-M="uv run -q --no-project --python 3.12 --with modal==1.7.0"
-D=../incident-detective-data/rft
-mkdir -p $D
-```
-
-### 1. Download the rows
-
-```bash
-$M modal volume get incident-detective-pilot-results rft-run2-02/rft_train.jsonl $D/rft_train.jsonl
-```
-
-### 2. Make your variant of the data
-
-Filter by tokens, not characters: rows capped at 40,000 characters still fail the data check. This snippet counts each row's tokens with the model's tokenizer (downloaded once, a few MB) and keeps rows at or under a cap. It can also keep one family only. A 15,000-token cap keeps 1,384 rows, and they pass the check: 11.25 million tokens, longest row 14,037. 14,000 keeps 1,289 and 13,000 keeps 1,190.
-
-```bash
-uv run -q --no-project --python 3.12 --with tokenizers --with huggingface_hub \
-  python - $D/rft_train.jsonl $D/<your-run-id>.jsonl 15000 all <<'EOF'
-import json, sys
-from huggingface_hub import hf_hub_download
-from tokenizers import Tokenizer
-source, target, cap, family = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
-tokenizer = Tokenizer.from_file(hf_hub_download(
-    "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16", "tokenizer.json",
-    revision="a9904d24bcc1d289a1950fa9d2b978c47cf903b9"))
-windows = ("hunt-tra", "chain-tra")
-kept = 0
-with open(target, "w") as out:
-    for line in open(source):
-        row = json.loads(line)
-        text = "".join(json.dumps(m) for m in row["messages"]) + row["tools_json"]
-        is_windows = row["case"].startswith(windows)
-        if (family == "windows" and not is_windows) or (family == "splunk" and is_windows):
-            continue
-        if len(tokenizer.encode(text).ids) <= cap:
-            out.write(line)
-            kept += 1
-print(kept, "rows")
-EOF
-```
-
-### 3. Check the data before paying for a GPU
-
-`--audit-only` runs `prepare` alone on a CPU, in about 2 minutes. It passes when `<your-run-id>-audit/audit.json` exists on the volume. `longest` in that file is the longest row in tokens and must be at most `max_length`.
-
-```bash
-$M modal run competition/incident_detective/splunk_sft/modal_job.py \
-  --run-id <your-run-id>-audit --data $D/<your-run-id>.jsonl \
-  --recipe competition/incident_detective/windows_hunt/train-rft.yaml --audit-only
-```
-
-### 4. Train and merge
-
-Launch it detached, so a dropped connection doesn't stop it. Make a copy of `train-rft.yaml` for any recipe change.
-
-```bash
-$M modal run --detach competition/incident_detective/splunk_sft/modal_job.py \
-  --run-id <your-run-id> --data $D/<your-run-id>.jsonl \
-  --recipe competition/incident_detective/windows_hunt/train-rft.yaml
-```
-
-It's done when `<your-run-id>/status.json` says `complete` and `ready.json` names `/artifacts/<your-run-id>/merged`. On one H200 the 1,309-row Run #1 took about 46 minutes per epoch, plus about 20 minutes to merge.
-
-### 5. Evaluate on both dev suites
-
-Use the commands in [TRAINING_GUIDE.md](TRAINING_GUIDE.md) Step 3B, using `--checkpoint /artifacts/<your-run-id>/merged`. A practice evaluation now stops after 1 hour by default (`--max-hours` changes it), so a hung harness costs at most an hour of an H100. Compare against the table at the top. Base scores don't need rerunning.
-
-## Experiments worth running side by side
-
-Change one thing per run, so each result has one cause.
-
-| Run id | Change from `train-rft.yaml` and the saved rows | Question it answers |
-|---|---|---|
-| `rft-tok15k-01` | Rows up to 15,000 tokens, recipe unchanged. Running now, launched Dec 11. | Does training on the model's own reasoning fix the Splunk collapse? Run this first: it is the baseline for the others. |
-| `rft-epoch1-01` | Same rows, `num_train_epochs: 1` | Is 2 epochs overfitting about 90 solved questions? |
-| `rft-splunk-01` | Splunk rows only | Does Splunk improve when Windows rows don't dominate (1,229 of 1,650)? |
-| `rft-windows-01` | Windows rows only | Same question for Windows. |
-| `rft-lr5e5-01` | Same rows, `learning_rate: 0.00005` | Is the learning rate too high for this small a set? |
-| `rft-attn-01` | Same rows, recipe `train.yaml` (no expert LoRA) with 2 epochs | Does expert LoRA still help when the reasoning is the model's own? |
-
-Raising `max_length` instead of dropping rows keeps the longest investigations, but it needs more H200 memory and is a second change. Try it after `rft-tok15k-01` has a result.
-
-Rules for working in parallel:
+## Running alongside teammates
 
 - Use a new run id every time. Run folders on the volume are created with `exist_ok=False`, so a reused id fails at the start. Put your initials in it (`rft-tok15k-sk-01`) if two people might pick the same name.
 - Always launch with `--detach`. Without it, a dropped connection cancels the job.
@@ -152,13 +92,7 @@ Only needed for new sampling settings (more samples, another temperature, more q
 
 ```bash
 $M modal run --detach competition/incident_detective/rft/rft_job.py::main \
-  --run-id rft-<name>-01 --samples 3 --temperature 0.7 --per-question 2
+  --run-id rft-new-sample-01 --samples 3 --temperature 0.7 --per-question 1 --stop-after rows
 ```
 
-`--max-cases N` samples only N cases per family, for a cheap smoke test. `--stop-after rows` stops before training, and `--stop-after train` before evaluation. Fix the length limit in `rft/rows.py` before the next sampling run, or `prepare` fails the same way: drop rows by token count with the tokenizer the audit uses, instead of `MAX_ROW_CHARS`.
-
-## Open questions
-
-- Why `s1-run1-win-train` exited 1 even though its harness log shows all 28 environments done. Its other two samples worked, so the run went on without it.
-- Splunk sampling leaves about 80 of 120 answers blank in every sample, so Splunk has fewer passing conversations to learn from.
-- Only 89 questions were solved, and each contributes many rows, one per step. The adapter can overfit to them. The 1-epoch run tests this.
+`--max-cases N` samples only N cases per family, for a cheap smoke test. `--stop-after rows` stops before training, and `--stop-after train` before evaluation.

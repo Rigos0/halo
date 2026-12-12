@@ -2,6 +2,8 @@ import hashlib
 import itertools
 import json
 import sys
+from collections import Counter
+from functools import partial
 from pathlib import Path
 
 import yaml
@@ -13,8 +15,7 @@ from halo.data.pipeline.text_rows import tokenize_training_row
 from halo.data.turn_markers import resolve_eos_token_ids
 
 
-def audit(config_path):
-    config = yaml.safe_load(config_path.read_text())
+def load_rendering(config):
     source = config["model_name_or_path"]
     revision = config["model_revision"]
     tokenizer = AutoTokenizer.from_pretrained(source, revision=revision)
@@ -22,6 +23,19 @@ def audit(config_path):
     model = AutoConfig.from_pretrained(source, revision=revision)
     generation = GenerationConfig.from_pretrained(source, revision=revision)
     eos = resolve_eos_token_ids(tokenizer, model, generation)
+    encode = partial(
+        tokenize_training_row,
+        tokenizer=tokenizer,
+        eos_token_ids=eos,
+        conversation_field=config["conversation_field"],
+        tools_field=config["tools_field"],
+    )
+    return tokenizer, model, generation, encode
+
+
+def audit(config_path):
+    config = yaml.safe_load(config_path.read_text())
+    tokenizer, model, generation, encode = load_rendering(config)
     collate = select_data_collator(
         tokenizer,
         train_on_completions_only=config["train_on_completions_only"],
@@ -35,9 +49,12 @@ def audit(config_path):
     lengths = []
     calls = 0
     labeled = 0
+    labels_by_source = Counter()
+    submissions = Counter()
     first_target = ""
     for i, row in enumerate(rows):
-        tokens = tokenize_training_row(row, tokenizer, eos, conversation_field="messages", tools_field="tools_json")
+        tokens = encode(row)
+        source = row.get("source") or "unknown"
         labels = collate([tokens])["labels"][0].tolist()
         targets = [
             tokenizer.decode(list(group))
@@ -58,6 +75,8 @@ def audit(config_path):
                 if call["function"]["name"] not in target or not all(str(value) in target for value in args.values()):
                     raise ValueError(f"Row {i} masked the tool call or changed its arguments")
                 calls += 1
+                if call["function"]["name"] == "submit":
+                    submissions[source] += 1
             for part in ("content", "reasoning_content"):
                 if message.get(part) and message[part] not in target:
                     raise ValueError(f"Row {i} masked the assistant's {part}")
@@ -67,7 +86,9 @@ def audit(config_path):
                 raise ValueError(f"Row {i} supervised a tool response or user prompt")
         first_target = first_target or targets[-1]
         lengths.append(len(tokens["input_ids"]))
-        labeled += sum(token != -100 for token in labels)
+        count = sum(token != -100 for token in labels)
+        labeled += count
+        labels_by_source[source] += count
     if not calls or not lengths or max(lengths) > config["max_length"]:
         raise ValueError("Missing tool calls or a conversation exceeds the length limit")
     return {
@@ -75,6 +96,8 @@ def audit(config_path):
         "calls": calls,
         "tokens": sum(lengths),
         "assistant_tokens": labeled,
+        "assistant_tokens_by_source": dict(labels_by_source),
+        "submissions_by_source": dict(submissions),
         "longest": max(lengths),
         "first_target": first_target,
         "dataset_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),

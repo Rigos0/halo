@@ -14,6 +14,7 @@ ENVIRONMENT = "halo-competition"
 VOLUME = "sec-ace-defense-data"
 PRACTICE_VOLUME = "incident-detective-practice"
 CHECKPOINT_VOLUME = "incident-detective-pilot-results"
+DEV_SIZES = {"run1-win-dev": 48, "run1-splunk-dev": 45}
 CISCO = "42492585352c91c528fed11d6b99a0b3e963ed29"
 DATASET = "2760e51fab39e7d29df5f0bc6278ccaaec72f7b2"
 PILOT_MODEL = "openrouter/nvidia/nemotron-3.5-lightning"
@@ -78,7 +79,9 @@ def resolve_vllm_target(checkpoint_arg):
 def main():
     parser = argparse.ArgumentParser(description="Run Cisco Defense investigations on Modal")
     parser.add_argument("stage", choices=("prepare", "pilot", "defense", "offline", "splunk", "practice", "replay"))
-    parser.add_argument("--cases", type=Path, help="Local data root of practice cases, for practice and replay")
+    cases = parser.add_mutually_exclusive_group()
+    cases.add_argument("--cases", type=Path, help="Local data root of practice cases, for practice and replay")
+    cases.add_argument("--dev-set", choices=DEV_SIZES, help="Use the existing dev cases without uploading local files")
     parser.add_argument("--attempts", type=Path, help="Local folder of recorded attempts, for the replay stage")
     parser.add_argument(
         "--checkpoint",
@@ -103,8 +106,10 @@ def main():
     args = parser.parse_args()
     max_hours = args.max_hours or (1 if args.stage == "practice" else 24)
     lifetime = int(max_hours * 3600)
-    if (args.stage in {"practice", "replay"}) != bool(args.cases):
-        parser.error("Pass --cases with the practice and replay stages, and only with them")
+    if args.dev_set and (args.stage != "practice" or not args.checkpoint):
+        parser.error("--dev-set requires practice and an explicit --checkpoint")
+    if (args.stage in {"practice", "replay"}) != bool(args.cases or args.dev_set):
+        parser.error("Practice requires --cases or --dev-set. Replay requires --cases.")
     if (args.stage == "replay") != bool(args.attempts):
         parser.error("Pass --attempts with the replay stage, and only with them")
     if args.checkpoint and args.stage in {"prepare", "replay"}:
@@ -140,19 +145,23 @@ def main():
     )
     large = serve_vllm or bool(args.cases)
     volumes = {"/state": volume}
-    splunk_practice = bool(args.cases) and (args.splunk_practice or has_splunk_practice_cases(args.cases))
-    if args.cases:
+    splunk_practice = args.dev_set == "run1-splunk-dev" or (
+        bool(args.cases) and (args.splunk_practice or has_splunk_practice_cases(args.cases))
+    )
+    practice_set = args.cases.name if args.cases else args.dev_set
+    if practice_set:
         practice = modal.Volume.from_name(
-            PRACTICE_VOLUME, environment_name=ENVIRONMENT, create_if_missing=True, version=2
+            PRACTICE_VOLUME, environment_name=ENVIRONMENT, create_if_missing=bool(args.cases), version=2
         )
-        with practice.batch_upload(force=True) as upload:
-            upload.put_directory(args.cases / "defense", f"/{args.cases.name}/defense")
-            for record in sorted(args.attempts.glob("*/*/attempt.json")) if args.attempts else ():
-                upload.put_file(record, f"/{args.cases.name}/attempts/{record.relative_to(args.attempts)}")
+        if args.cases:
+            with practice.batch_upload(force=True) as upload:
+                upload.put_directory(args.cases / "defense", f"/{practice_set}/defense")
+                for record in sorted(args.attempts.glob("*/*/attempt.json")) if args.attempts else ():
+                    upload.put_file(record, f"/{practice_set}/attempts/{record.relative_to(args.attempts)}")
         volumes["/practice"] = practice
     with modal.enable_output(), ExitStack() as cleanup:
         model = PILOT_MODEL
-        env = {"PRACTICE_SET": args.cases.name} if args.cases else {}
+        env = {"PRACTICE_SET": practice_set} if practice_set else {}
         if splunk_practice:
             env["SPLUNK_PRACTICE"] = "1"
         credentials = {"OPENROUTER_API_KEY": key} if key else {}

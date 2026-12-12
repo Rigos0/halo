@@ -580,9 +580,11 @@ class TestModalConfigAndCodeStyle(unittest.TestCase):
             (case / "challenge.yaml").write_text(yaml.safe_dump({"has_server": True}))
             self.assertTrue(modal_eval.has_splunk_practice_cases(root))
 
-    def test_modal_job_train_seconds_bumped(self):
+    def test_expert_training_has_three_hours_and_a_separate_merge_budget(self):
         source = (INCIDENT_DIR / "splunk_sft" / "modal_job.py").read_text()
-        self.assertIn("TRAIN_SECONDS = 7200", source)
+        self.assertIn("TRAIN_SECONDS = 10800", source)
+        self.assertIn("timeout=TRAIN_SECONDS,", source)
+        self.assertIn("timeout=TRAIN_SECONDS + 4500,", source)
 
     def test_owned_python_files_contain_zero_comments(self):
         for path in OWNED_PYTHON_FILES:

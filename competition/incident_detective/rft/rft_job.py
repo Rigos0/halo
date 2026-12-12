@@ -8,8 +8,10 @@ adapter on them, and the merged model sits both development suites.
 import importlib
 import json
 import os
+import re
 import secrets
 import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -24,12 +26,9 @@ for folder in (HERE, HERE.parent, HERE.parent / "windows_hunt", HERE.parent / "s
 
 modal_eval = importlib.import_module("modal_eval")
 modal_job = importlib.import_module("modal_job")
-replay_server = importlib.import_module("replay_server")
-rft_rows = importlib.import_module("rows")
 
 ENVIRONMENT = "halo-competition"
 TRAIN_SETS = ("run1-win-train", "run1-splunk-train")
-DEV_SETS = ("run1-win-dev", "run1-splunk-dev")
 SPLUNK_SETS = {"run1-splunk-train", "run1-splunk-dev"}
 CODE = Path("/opt/incident")
 SANDBOX_APP = "incident-detective-rft-sandboxes"
@@ -43,10 +42,18 @@ state = modal.Volume.from_name(modal_eval.VOLUME, version=2)
 orchestrator_image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install("pyyaml==6.0.2", "python-dotenv==1.2.1")
-    .add_local_python_source("modal_eval", "modal_job", "replay_server", "training_rows", "rows")
+    .add_local_python_source("modal_eval", "modal_job")
     .add_local_file(HERE.parent / "worker.sh", str(CODE / "worker.sh"))
     .add_local_file(HERE / "capture_proxy.py", str(CODE / "capture_proxy.py"))
     .add_local_dir(HERE.parent / "windows_hunt", str(CODE / "windows_hunt"), ignore=["test_*.py", "__pycache__"])
+)
+
+selection_image = (
+    modal_job.image.add_local_python_source("modal_eval", "modal_job")
+    .add_local_file(HERE / "rebuild.py", "/opt/pilot/rebuild.py")
+    .add_local_file(HERE / "rows.py", "/opt/pilot/rows.py")
+    .add_local_file(HERE.parent / "windows_hunt" / "replay_server.py", "/opt/pilot/replay_server.py")
+    .add_local_file(HERE.parent / "windows_hunt" / "training_rows.py", "/opt/pilot/training_rows.py")
 )
 
 
@@ -223,6 +230,7 @@ def read_grades(run_dir):
 def score(grades):
     return {
         "correct": sum(bool(grade["correct"]) for grade in grades),
+        "precise": sum(bool(grade["correct"] and grade["precise"]) for grade in grades),
         "total": len(grades),
         "blank": sum(grade.get("submitted") in (None, "") for grade in grades),
     }
@@ -240,12 +248,60 @@ def subset(name, run_id, max_cases):
     return target
 
 
-def scenarios_of(set_names):
-    found = {}
-    for name in set_names:
-        for _, folder, config in replay_server.iter_cases(Path("/practice") / name):
-            found[config["scenario"].strip()] = folder.name
-    return found
+@app.function(
+    image=selection_image,
+    volumes={**modal_job.volumes, "/practice": practice},
+    timeout=1200,
+    cpu=4,
+    memory=16384,
+    retries=0,
+)
+def select_rows(source_id: str, run_id: str, recipe: str, per_question: int, hybrid: bool):
+    for name in (source_id, run_id):
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,80}", name):
+            raise ValueError(f"Invalid run ID {name}")
+    modal_job.artifacts.reload()
+    practice.reload()
+    source = modal_job.mount / source_id
+    dest = modal_job.mount / run_id
+    if source != dest:
+        dest.mkdir(exist_ok=False)
+    config = dest / "selection.yaml"
+    with config.open("x") as stream:
+        stream.write(recipe)
+    command = [
+        "python",
+        "/opt/pilot/rebuild.py",
+        str(source),
+        str(dest),
+        str(config),
+        "--per-question",
+        str(per_question),
+    ]
+    if hybrid:
+        command += ["--teacher", "/practice/run1/train.jsonl"]
+    subprocess.run(command, check=True, cwd="/workspace")
+    modal_job.artifacts.commit()
+    report = json.loads((dest / "selection.json").read_text())
+    del report["selected"]
+    return report
+
+
+@app.local_entrypoint()
+def rebuild(
+    source_id: str,
+    run_id: str,
+    recipe: str = str(HERE.parent / "windows_hunt" / "train-complete.yaml"),
+):
+    if (
+        modal.Workspace.from_context().hydrate().name != "era-compute"
+        or os.environ.get("MODAL_ENVIRONMENT") != ENVIRONMENT
+    ):
+        raise RuntimeError("Run in era-compute / halo-competition")
+    if run_id == source_id:
+        raise ValueError("Rebuild into a fresh run directory")
+    report = select_rows.remote(source_id, run_id, Path(recipe).read_text(), 1, True)
+    say(json.dumps(report))
 
 
 @app.function(
@@ -318,22 +374,21 @@ def run_pipeline(sandbox_app, run_id, recipe, samples, temperature, per_question
     failed = {tag: result["tail"] for tag, result in results.items() if result["exit"] != 0 or not result["run_dir"]}
     if failed:
         summary["sampling_failures"] = failed
-    grades_by_tag = {}
     for tag, result in results.items():
-        if result["run_dir"]:
-            grades = read_grades(result["run_dir"])
-            grades_by_tag[tag] = grades
-            summary["sampling"][tag] |= score(grades)
-    rows, stats = rft_rows.build(entries, scenarios_of(sets), grades_by_tag, per_question=per_question)
+        if not result["exit"] and result["run_dir"]:
+            summary["sampling"][tag] |= score(read_grades(result["run_dir"]))
+    summary["stage"] = "selecting"
+    save()
+    del entries
+    stats = select_rows.remote(run_id, run_id, recipe, per_question, False)
+    modal_job.artifacts.reload()
     summary["rows"] = stats
-    data = "".join(json.dumps(row) + "\n" for row in rows).encode()
-    (dest / "rft_train.jsonl").write_bytes(data)
     summary["stage"] = "rows"
     save()
     say(f"rows: {json.dumps(stats)}")
-    if stop_after == "rows" or not rows:
+    if stop_after == "rows":
         return summary
-
+    data = (dest / "rft_train.jsonl").read_bytes()
     train_id = f"{run_id}-sft"
     summary["train_id"] = train_id
     summary["stage"] = "training"
@@ -356,7 +411,7 @@ def run_pipeline(sandbox_app, run_id, recipe, samples, temperature, per_question
     if stop_after == "train":
         return summary
 
-    dev_jobs = [(f"dev-{name}", name) for name in DEV_SETS]
+    dev_jobs = [(f"dev-{name}", name) for name in modal_eval.DEV_SIZES]
     server = Server(sandbox_app, run_id, ready["checkpoint"], [tag for tag, _ in dev_jobs], None)
     try:
         dev = run_all(sandbox_app, run_id, server, dev_jobs)
@@ -367,6 +422,11 @@ def run_pipeline(sandbox_app, run_id, recipe, samples, temperature, per_question
         summary["dev"][tag] = {"run_dir": result["run_dir"], "exit": result["exit"]}
         if result["run_dir"]:
             summary["dev"][tag] |= score(read_grades(result["run_dir"]))
+    save()
+    for tag, name in dev_jobs:
+        result = summary["dev"].get(tag)
+        if not result or result["exit"] or result.get("total") != modal_eval.DEV_SIZES[name]:
+            raise RuntimeError(f"Incomplete development evaluation for {name}: {result}")
     summary["stage"] = "complete"
     save()
     say(f"dev: {json.dumps(summary['dev'])}")
@@ -379,7 +439,7 @@ def main(
     recipe: str = str(HERE.parent / "windows_hunt" / "train-rft.yaml"),
     samples: int = 3,
     temperature: float = 0.7,
-    per_question: int = 2,
+    per_question: int = 1,
     max_cases: int = 0,
     stop_after: str = "",
 ):
