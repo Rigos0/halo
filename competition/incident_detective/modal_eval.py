@@ -1,5 +1,8 @@
 import argparse
+import hashlib
+import json
 import os
+import re
 import secrets
 import sys
 from contextlib import ExitStack
@@ -25,6 +28,8 @@ REVISION = "a9904d24bcc1d289a1950fa9d2b978c47cf903b9"
 SERVER = "vllm/vllm-openai@sha256:c2f3b1b964e47809b722b5e75b61b1e7b39a50f70388cf2bf2418f16a9f31da2"
 CASE = "defense/OTRFCompoundChains/otrf-apt29-day1"
 HERE = Path(__file__).resolve().parent
+DEFENSE_STAGES = {"defense", "offline", "splunk"}
+RUN_ID = re.compile(r"[0-9]{8}T[0-9]{6}Z\.[A-Za-z0-9]{6}")
 
 
 def has_splunk_practice_cases(cases_dir):
@@ -76,13 +81,78 @@ def resolve_vllm_target(checkpoint_arg):
     return model_arg, revision, is_local, command
 
 
+def saved_protocol(volume, stage, run_id):
+    if stage not in DEFENSE_STAGES or not RUN_ID.fullmatch(run_id):
+        raise ValueError("Invalid Defense stage or run ID")
+    folder = f"/results/{stage}/{run_id}"
+    protocol = b"".join(volume.read_file(f"{folder}/protocol.txt")).decode().splitlines()
+    if protocol[:2] != [f"Cisco {CISCO}", f"Dataset {DATASET}"] or f"Server {SERVER}" not in protocol:
+        raise ValueError("Saved harness, dataset or server differs from the pinned evaluation")
+    (checkpoint,) = [line.removeprefix("Checkpoint ") for line in protocol if line.startswith("Checkpoint ")]
+    seeds = [int(line.removeprefix("vLLM seed ")) for line in protocol if line.startswith("vLLM seed ")]
+    if len(seeds) > 1 or "Provider Modal H100" not in protocol:
+        raise ValueError("Invalid seed or provider in the evaluation protocol")
+    for label in ["Investigator image"] + (["Splunk image"] if stage != "offline" else []):
+        if not any(line.startswith(label + " ") and "sha256:" in line for line in protocol):
+            raise ValueError(f"Missing {label} digest")
+    request = json.loads(b"".join(volume.read_file(f"{folder}/run_request.json")))
+    for key in ("main_phase_list", "splunk_phase_list", "scenarios_from"):
+        if request.get(key):
+            request[key] = Path(request[key]).name
+    settings = [line for line in protocol if not line.startswith("Checkpoint ")]
+    digest = hashlib.sha256(json.dumps([settings, request], sort_keys=True).encode()).hexdigest()
+    return {
+        "run": run_id,
+        "stage": stage,
+        "checkpoint": checkpoint,
+        "seed": seeds[0] if seeds else None,
+        "protocol_sha256": digest,
+    }
+
+
+def score_saved(app, image, volume, stage, run_id):
+    report = saved_protocol(volume, stage, run_id)
+    scorer = modal.Sandbox.create(
+        "python",
+        "/opt/defense_score.py",
+        "/cases",
+        "/dev/stdin",
+        stage,
+        app=app,
+        image=image.add_local_file(HERE / "defense_score.py", "/opt/defense_score.py"),
+        env={"PYTHONPATH": "/opt/sec-ace"},
+        volumes={"/cases": volume.with_mount_options(read_only=True, sub_path=f"/data/{DATASET}")},
+        block_network=True,
+        cpu=4,
+        memory=32768,
+        timeout=1200,
+    )
+    try:
+        for chunk in volume.read_file(f"/results/{stage}/{run_id}/results.jsonl"):
+            scorer.stdin.write(chunk)
+        scorer.stdin.write_eof()
+        scorer.stdin.drain()
+        output = scorer.stdout.read()
+        errors = scorer.stderr.read()
+        scorer.wait()
+        if scorer.returncode:
+            raise RuntimeError(f"Defense scoring failed for {run_id}: {errors[-2000:]}")
+        report.update(json.loads(output))
+        sys.stdout.write(json.dumps(report, sort_keys=True) + "\n")
+    finally:
+        scorer.terminate(wait=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Run Cisco Defense investigations on Modal")
     parser.add_argument("stage", choices=("prepare", "pilot", "defense", "offline", "splunk", "practice", "replay"))
+    parser.add_argument("--workspace", default="era-compute", help="Expected Modal workspace for the benchmark")
     cases = parser.add_mutually_exclusive_group()
     cases.add_argument("--cases", type=Path, help="Local data root of practice cases, for practice and replay")
     cases.add_argument("--dev-set", choices=DEV_SIZES, help="Use the existing dev cases without uploading local files")
     parser.add_argument("--attempts", type=Path, help="Local folder of recorded attempts, for the replay stage")
+    parser.add_argument("--score-run", help="Score an existing Defense run ID on isolated CPU without inference")
+    parser.add_argument("--seed", type=int, help="Set and record the vLLM seed for a new Defense run")
     parser.add_argument(
         "--checkpoint",
         default=None,
@@ -104,6 +174,21 @@ def main():
         help="Stop the server and harness after this long. Default: 1 for practice, otherwise 24",
     )
     args = parser.parse_args()
+    full = args.stage in DEFENSE_STAGES
+    if args.workspace != "era-compute" and not (full or args.stage == "prepare"):
+        parser.error("The private practice and pilot stages require era-compute")
+    if args.score_run is not None and (not full or args.checkpoint or not RUN_ID.fullmatch(args.score_run)):
+        parser.error("--score-run needs a saved defense, offline or splunk run ID without --checkpoint")
+    if args.seed is not None and (args.score_run or not full or args.seed < 0):
+        parser.error("--seed needs a new defense, offline or splunk run and a nonnegative seed")
+    if (
+        full
+        and args.checkpoint
+        and not args.checkpoint.startswith("/")
+        and args.checkpoint != CHECKPOINT
+        and not re.fullmatch(r"[^@]+@[0-9a-f]{40}", args.checkpoint)
+    ):
+        parser.error("Use an immutable Hub checkpoint of the form owner/model@40-character-revision")
     max_hours = args.max_hours or (1 if args.stage == "practice" else 24)
     lifetime = int(max_hours * 3600)
     if args.dev_set and (args.stage != "practice" or not args.checkpoint):
@@ -116,13 +201,16 @@ def main():
         parser.error("--checkpoint cannot be used with prepare or replay stages")
     if args.cases and not (args.cases / "defense").is_dir():
         parser.error(f"{args.cases} has no defense folder of cases")
-    if args.stage in {"defense", "splunk"} and os.environ.get("SEC_ACE_ACCEPT_SPLUNK_LICENSE") != "1":
+    if (
+        not args.score_run
+        and args.stage in {"defense", "splunk"}
+        and os.environ.get("SEC_ACE_ACCEPT_SPLUNK_LICENSE") != "1"
+    ):
         parser.error("Review Cisco's Splunk license and set SEC_ACE_ACCEPT_SPLUNK_LICENSE=1 for the full run")
     client = modal.Client.from_env()
     workspace = modal.Workspace.from_context(client=client).hydrate().name
-    if workspace != "era-compute":
-        parser.error(f"Select the era-compute Modal profile. Current workspace is {workspace!r}")
-    full = args.stage in {"defense", "offline", "splunk"}
+    if workspace != args.workspace:
+        parser.error(f"Select the {args.workspace} Modal profile. Current workspace is {workspace!r}")
     serve_vllm = full or bool(args.checkpoint)
     hosted = args.stage in {"pilot", "practice"} and not args.checkpoint
     key = dotenv_values(HERE.parents[1] / ".env").get("OPENROUTER_API_KEY") if hosted else None
@@ -140,8 +228,12 @@ def main():
             "python3 -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir /opt/sec-ace",
         )
         .env({"PATH": "/opt/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"})
-        .add_local_file(HERE / "worker.sh", "/opt/worker.sh", copy=True)
-        .add_local_dir(HERE / "windows_hunt", "/opt/windows_hunt", copy=True, ignore=["test_*.py", "__pycache__"])
+    )
+    if args.score_run:
+        score_saved(app, image, volume, args.stage, args.score_run)
+        return
+    worker = image.add_local_file(HERE / "worker.sh", "/opt/worker.sh", copy=True).add_local_dir(
+        HERE / "windows_hunt", "/opt/windows_hunt", copy=True, ignore=["test_*.py", "__pycache__"]
     )
     large = serve_vllm or bool(args.cases)
     volumes = {"/state": volume}
@@ -176,6 +268,9 @@ def main():
                 "sec-ace-nemotron-weights", environment_name=ENVIRONMENT, create_if_missing=True
             )
             served_checkpoint, served_revision, is_local_ckpt, vllm_cmd = resolve_vllm_target(args.checkpoint)
+            if args.seed is not None:
+                vllm_cmd.extend(["--seed", str(args.seed)])
+                env["VLLM_SEED"] = str(args.seed)
             server_volumes = {"/weights": weights}
             if is_local_ckpt:
                 ckpt_vol = modal.Volume.from_name(args.checkpoint_volume, environment_name=ENVIRONMENT)
@@ -225,7 +320,7 @@ def main():
             "dockerd",
             app=app,
             runtime="vm",
-            image=image,
+            image=worker,
             volumes=volumes,
             cpu=16 if large else 4,
             memory=65536 if large else 8192,
@@ -250,13 +345,18 @@ def main():
                 bufsize=1,
                 timeout=(lifetime if serve_vllm else min(lifetime, 10800)) - 120,
             )
+            run_id = ""
             for line in process.stdout:
+                if full and line.startswith(f"Run files: /state/results/{args.stage}/"):
+                    run_id = line.strip().rsplit("/", 1)[-1]
                 sys.stdout.write(line)
                 sys.stdout.flush()
             if code := process.wait():
                 raise SystemExit(code)
         finally:
             sandbox.terminate(wait=True)
+    if full:
+        score_saved(app, image, volume, args.stage, run_id)
 
 
 if __name__ == "__main__":

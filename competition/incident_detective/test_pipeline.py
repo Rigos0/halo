@@ -9,7 +9,9 @@ import tempfile
 import tokenize
 import types
 import unittest
+from contextlib import redirect_stderr
 from pathlib import Path
+from unittest.mock import patch
 
 import yaml
 
@@ -558,6 +560,53 @@ class TestReviewPack(unittest.TestCase):
 
 
 class TestModalConfigAndCodeStyle(unittest.TestCase):
+    def test_scoring_cannot_launch_a_new_evaluation(self):
+        module = load_modal_eval_module()
+        run = "20261206T191747Z.OnkTMe"
+        for args in (
+            ["defense", "--score-run", "../" + run],
+            ["defense", "--score-run", run, "--checkpoint", "candidate"],
+            ["offline", "--score-run", run, "--seed", "42"],
+            ["practice", "--score-run", run],
+            ["defense", "--seed", "-1"],
+            ["offline", "--checkpoint", "candidate@main"],
+            ["practice", "--workspace", "other", "--dev-set", "run1-win-dev", "--checkpoint", "candidate"],
+        ):
+            with (
+                self.subTest(args=args),
+                patch.object(sys, "argv", ["modal_eval.py", *args]),
+                redirect_stderr(io.StringIO()),
+            ):
+                with self.assertRaises(SystemExit) as failure:
+                    module.main()
+                self.assertEqual(failure.exception.code, 2)
+
+    def test_saved_defense_run_must_match_harness_and_data(self):
+        module = load_modal_eval_module()
+        volume = types.SimpleNamespace(read_file=lambda path: [b"Cisco different\nDataset different\n"])
+        with self.assertRaisesRegex(ValueError, "pinned evaluation"):
+            module.score_saved(None, None, volume, "defense", "20261206T191747Z.OnkTMe")
+
+    def test_paired_protocol_ignores_checkpoint_and_run_path_but_keeps_seed_and_server(self):
+        module = load_modal_eval_module()
+
+        def digest(name, seed, image):
+            protocol = (
+                f"Cisco {module.CISCO}\nDataset {module.DATASET}\nProvider Modal H100\n"
+                f"Checkpoint {name}\nServer {module.SERVER}\nvLLM seed {seed}\n"
+                f"Investigator image sha256:{image}\nSplunk image sha256:example\n"
+            )
+            request = json.dumps({"main_phase_list": f"/{name}/main.jsonl"})
+            volume = types.SimpleNamespace(
+                read_file=lambda p: [(protocol if p.endswith("protocol.txt") else request).encode()]
+            )
+            return module.saved_protocol(volume, "defense", "20261206T191747Z.OnkTMe")["protocol_sha256"]
+
+        base = digest("base", 42, "first")
+        self.assertEqual(base, digest("trained", 42, "first"))
+        self.assertNotEqual(base, digest("trained", 43, "first"))
+        self.assertNotEqual(base, digest("trained", 42, "second"))
+
     def test_modal_eval_checkpoint_and_splunk_detection(self):
         modal_eval = load_modal_eval_module()
         model, rev, is_local, cmd = modal_eval.resolve_vllm_target(None)

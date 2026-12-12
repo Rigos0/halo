@@ -94,6 +94,9 @@ RESUME_DIR=$(mktemp -d "$results/$(date -u +%Y%m%dT%H%M%SZ).XXXXXX")
 export RESUME_DIR
 export SLOT_CAP=1 MODEL="$model"
 printf '%s\n' "Cisco $build" "Dataset $dataset" "Model $model" "Provider $provider" "Checkpoint ${CHECKPOINT:-hosted} ${REVISION:-}" "Server ${SERVER_IMAGE:-hosted}" "Investigator image $image_id" > "$RESUME_DIR/protocol.txt"
+if [[ -n "${VLLM_SEED:-}" ]]; then
+    printf 'vLLM seed %s\n' "$VLLM_SEED" >> "$RESUME_DIR/protocol.txt"
+fi
 if [[ "$stage" == defense || "$stage" == splunk ]]; then
     splunk_image=ghcr.io/cisco-foundation-ai/sec-ace/defense/splunk-bots/splunk@sha256:16b2b9a803a824cf61f0dab2810ba06ee9fe6111668adae7dc647e6ba2d1362a
     docker pull "$splunk_image"
@@ -234,11 +237,10 @@ if sys.argv[3] != "pilot":
     if errors:
         raise SystemExit(f"Review infrastructure or API errors in {directory}: {errors}")
     questions = [item for row in rows for item in (row.get("graded_per_item") or {}).values()]
-    total = {"defense": 325, "offline": 189, "splunk": 136}[sys.argv[3]]
+    total = {"defense": 326, "offline": 190, "splunk": 136}[sys.argv[3]]
     if len(questions) != total:
         raise SystemExit(f"Grader returned {len(questions)} of {total} questions in {directory}")
-    correct = sum(bool(item.get("correct")) for item in questions)
-    print(f"{correct}/{total} correct across {expected} cases in {directory}")
+    print(f"Run files: {directory}")
     sys.exit(0)
 if len(rows) != 1 or rows[0]["challenge_id"] != sys.argv[2]:
     raise SystemExit(f"Unexpected pilot rows in {directory}")
