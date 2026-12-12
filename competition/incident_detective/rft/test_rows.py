@@ -119,6 +119,37 @@ def test_broken_chains_leave_no_orphan_rows(defect):
     assert not rows.build(entries, SCENARIOS, {"s0": [grade()]}, lambda row: 1, 10)[0]
 
 
+@pytest.mark.parametrize("defect", ["missing", "reordered", "outside", "duplicate", "changed", "bad_submit"])
+def test_parallel_turns_require_every_matching_observation(defect):
+    entries = attempt("sample", 2)
+    calls = entries[0]["response"]["tool_calls"]
+    calls.append({**calls[0], "id": "second"})
+    following = entries[1]["messages"]
+    following[-2]["tool_calls"] = [dict(call) for call in calls]
+    following.append({"role": "tool", "content": "other", "tool_call_id": "second"})
+
+    def allowed(step, function, content):
+        return step == 0 and function["name"] == "bash_exec" and content in {"data", "other"}
+
+    assert not rows.normalize_attempt(entries, grade(), allowed)[0]
+    complete, reason = rows.normalize_attempt(entries, grade(), allowed, parallel=True)
+    assert not reason and len(complete) == 2
+    assert [call["id"] for call in complete[0]["messages"][-1]["tool_calls"]] == ["c0", "second"]
+    if defect == "missing":
+        following.pop()
+    if defect == "reordered":
+        following[-1], following[-2] = following[-2], following[-1]
+    if defect == "outside":
+        following[-1]["content"] = "unexpected"
+    if defect == "duplicate":
+        calls[-1]["id"] = following[-3]["tool_calls"][-1]["id"] = following[-1]["tool_call_id"] = "c0"
+    if defect == "changed":
+        following[-3]["tool_calls"][-1]["function"] = {"name": "other", "arguments": "{}"}
+    if defect == "bad_submit":
+        entries[-1]["response"]["tool_calls"].append(calls[-1])
+    assert not rows.normalize_attempt(entries, grade(), allowed, parallel=True)[0]
+
+
 def test_cross_index_results_are_not_training_examples():
     case = "cloud-data-exfil"
     search = {"name": "splunk_search", "arguments": '{"keywords":"audit"}'}

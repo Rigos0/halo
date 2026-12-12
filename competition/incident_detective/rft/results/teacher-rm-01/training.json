@@ -1,0 +1,52 @@
+{
+  "status": {
+    "stage": "complete"
+  },
+  "audit": {
+    "rows": 137,
+    "calls": 137,
+    "tokens": 1038574,
+    "assistant_tokens": 32870,
+    "assistant_tokens_by_source": {
+      "rft": 32870
+    },
+    "submissions_by_source": {
+      "rft": 34
+    },
+    "longest": 15643,
+    "dataset_sha256": "1ff43234984c9ee86c0c1b638da834e6e70ce1225cae0e3ee702ba076e457aa7"
+  },
+  "trained": {
+    "adapter": "adapter/checkpoint-18",
+    "steps": 18,
+    "losses": [
+      1.0071433782577515,
+      0.7672024965286255,
+      0.7442255973815918,
+      0.6353727817535401
+    ]
+  },
+  "ready": {
+    "checkpoint": "/artifacts/rm-teacher-01/merged",
+    "tensor_count": 6243,
+    "base_revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+    "nonzero_lora_tensors": 116
+  },
+  "logged_totals": {
+    "train_runtime": "399.2",
+    "train_samples_per_second": "0.343",
+    "train_steps_per_second": "0.045",
+    "train_loss": "0.7557",
+    "parallelism/dp_size": 1,
+    "parallelism/ep_size": 1,
+    "parallelism/num_ep_groups": 1,
+    "parallelism/grouped_gemm_only": "1",
+    "num_unmasked_output_tokens_seen": 32870,
+    "num_attended_tokens_seen": "1.039e+06",
+    "mean_token_accuracy": "0.8855",
+    "epoch": "1"
+  },
+  "hardware": "H200",
+  "gpus": 1,
+  "run": "rm-teacher-01"
+}

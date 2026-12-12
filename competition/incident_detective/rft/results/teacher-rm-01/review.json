@@ -1,0 +1,64 @@
+{
+  "eligible": {
+    "attempts": 65,
+    "questions": 33,
+    "by_arm": {
+      "super": 12,
+      "reminder": 27,
+      "format": 26
+    },
+    "by_site": {
+      "alderbrook": 23,
+      "cedar": 20,
+      "northstar": 22
+    }
+  },
+  "approved": {
+    "attempts": 51,
+    "questions": 30,
+    "by_arm": {
+      "super": 11,
+      "reminder": 22,
+      "format": 18
+    },
+    "by_site": {
+      "alderbrook": 19,
+      "cedar": 12,
+      "northstar": 20
+    }
+  },
+  "rejected": {
+    "attempts": 14,
+    "questions": 11,
+    "by_arm": {
+      "reminder": 5,
+      "format": 8,
+      "super": 1
+    },
+    "by_site": {
+      "alderbrook": 4,
+      "cedar": 8,
+      "northstar": 2
+    }
+  },
+  "verified": {
+    "attempts": 30,
+    "questions": 30,
+    "by_arm": {
+      "format": 11,
+      "reminder": 15,
+      "super": 4
+    },
+    "by_site": {
+      "alderbrook": 11,
+      "cedar": 9,
+      "northstar": 10
+    }
+  },
+  "review_sha256": "57d2d9337256430949bce0e6da0c51036dfa1085feed8254e22c92f9ec05efd9",
+  "replay": "20261212T145705Z.khaoNB",
+  "replay_skipped": 12,
+  "distill_plan_sha256": "ce3a3aabef33da9e07dfc1380a9a99e9d5c1f5908d7815d97c96354b014a0beb",
+  "replayed_sha256": "c4f30f375eac58c160f8f7bc241d39eee050a1490aa0d0084607d80ed0039afc",
+  "verified_sha256": "b43ed302f2dd12b6b8ecab3749342d641481a61b0c0c78148aca568a011d91d4"
+}

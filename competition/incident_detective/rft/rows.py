@@ -4,6 +4,7 @@ import json
 import random
 import re
 from collections import Counter, defaultdict
+from functools import partial
 
 import replay_server
 import training_rows
@@ -63,17 +64,37 @@ def in_scope(case, function, observation):
     return bool(dates) and len(dates) == observation.count("--- Result ") and set(dates) <= SEARCH_DATES[case]
 
 
-def normalize_attempt(steps, grade, allow_observation=None):
+def check_observations(history, calls, following, allowed):
+    offset = len(history)
+    if len(following) != offset + len(calls) + 1 or following[:offset] != history:
+        return "discontinuous history"
+    assistant = following[offset]
+    if assistant["role"] != "assistant" or assistant.get("tool_calls") != calls:
+        return "discontinuous history"
+    ids = [call.get("id") for call in calls]
+    if not all(ids) or len(set(ids)) != len(calls):
+        return "unmatched observation"
+    for call, observation in zip(calls, following[offset + 1 :], strict=True):
+        if observation["role"] != "tool" or observation.get("tool_call_id") != call["id"]:
+            return "unmatched observation"
+        if not allowed(call["function"], observation["content"]):
+            return "out of scope observation"
+    return None
+
+
+def normalize_attempt(steps, grade, allow_observation=None, *, parallel=False):
     case = grade["case"].rsplit("/", 1)[-1]
     result = []
     for index, entry in enumerate(steps):
         response = entry["response"]
-        if entry["finish_reason"] != "tool_calls" or len(response.get("tool_calls") or []) != 1:
+        calls = response.get("tool_calls") or []
+        final = index + 1 == len(steps)
+        if entry["finish_reason"] != "tool_calls" or not calls or ((not parallel or final) and len(calls) != 1):
             return [], "incomplete tool turn"
         if not response.get("reasoning_content", "").strip():
             return [], "empty reasoning"
         history = entry["messages"]
-        if len(history) != 2 + 2 * index:
+        if (index == 0 and len(history) != 2) or (not parallel and len(history) != 2 + 2 * index):
             return [], "missing or repeated step"
         raw = {
             "case": case,
@@ -86,31 +107,21 @@ def normalize_attempt(steps, grade, allow_observation=None):
         row, reason = training_rows.validate_and_normalize_row(raw, "rft")
         if reason:
             return [], reason
-        call = row["messages"][-1]["tool_calls"][0]
-        function = call["function"]
-        if index + 1 == len(steps):
+        if final:
+            function = row["messages"][-1]["tool_calls"][0]["function"]
             if function["name"] != "submit" or json.loads(function["arguments"]).get("answer") != grade["submitted"]:
                 return [], "submission differs from grade"
         else:
-            following = steps[index + 1]["messages"]
-            if following[:-2] != history or following[-2].get("tool_calls") != response["tool_calls"]:
-                return [], "discontinuous history"
-            observation = following[-1]
-            if observation["role"] != "tool" or observation.get("tool_call_id") != call["id"]:
-                return [], "unmatched observation"
-            allowed = (
-                allow_observation(index, function, observation["content"])
-                if allow_observation
-                else in_scope(case, function, observation["content"])
-            )
-            if not allowed:
-                return [], "out of scope observation"
+            allowed = partial(allow_observation, index) if allow_observation else partial(in_scope, case)
+            reason = check_observations(history, calls, steps[index + 1]["messages"], allowed)
+            if reason:
+                return [], reason
         result.append(row)
     return result, None
 
 
-def attempt_rows(steps, grade, token_count, max_length, allow_observation=None):
-    result, reason = normalize_attempt(steps, grade, allow_observation)
+def attempt_rows(steps, grade, token_count, max_length, allow_observation=None, *, parallel=False):
+    result, reason = normalize_attempt(steps, grade, allow_observation, parallel=parallel)
     if any(token_count(row) > max_length for row in reversed(result)):
         return [], "over token limit"
     return result, reason

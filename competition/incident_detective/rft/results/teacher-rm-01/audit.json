@@ -1,0 +1,16 @@
+{
+  "rows": 137,
+  "calls": 137,
+  "tokens": 1038574,
+  "assistant_tokens": 32870,
+  "assistant_tokens_by_source": {
+    "rft": 32870
+  },
+  "submissions_by_source": {
+    "rft": 34
+  },
+  "longest": 15643,
+  "dataset_sha256": "1ff43234984c9ee86c0c1b638da834e6e70ce1225cae0e3ee702ba076e457aa7",
+  "equal_rows": 137,
+  "normalized_rows": 6
+}

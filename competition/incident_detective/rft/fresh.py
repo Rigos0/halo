@@ -42,25 +42,29 @@ def scoped(site, step, function, observation):
     return not re.search(rf"\[(?!\s*search\s+{selector})", search, re.IGNORECASE)
 
 
-def action(row):
-    call = row["messages"][-1]["tool_calls"][0]["function"]
+def action(row, position=0):
+    call = row["messages"][-1]["tool_calls"][position]["function"]
     return call["name"], json.loads(call["arguments"])
 
 
 def diagnostics(attempt):
     actions, outputs, eligible, misses = set(), set(), [], []
     for step, row in enumerate(attempt[:-1]):
-        name, args = action(row)
-        feedback = attempt[step + 1]["messages"][-2]["content"]
-        key = name, json.dumps(args, sort_keys=True, separators=(",", ":"))
-        if name == "bash_exec":
-            continue
-        if not re.match(r"Found [1-9]\d* results?:", feedback) or not re.search(r"--- Result \d+ ---", feedback):
-            misses.append(step)
-        elif key not in actions and feedback not in outputs:
-            eligible.append(step)
-        actions.add(key)
-        outputs.add(feedback)
+        count = len(row["messages"][-1]["tool_calls"])
+        following = attempt[step + 1]["messages"]
+        for position, event in enumerate(following[-count - 1 : -1]):
+            name, args = action(row, position)
+            feedback = event["content"]
+            key = name, json.dumps(args, sort_keys=True, separators=(",", ":"))
+            if name == "bash_exec":
+                continue
+            found = re.match(r"Found [1-9]\d* results?:", feedback) and re.search(r"--- Result \d+ ---", feedback)
+            if not found and step not in misses:
+                misses.append(step)
+            if found and key not in actions and feedback not in outputs and step not in eligible:
+                eligible.append(step)
+            actions.add(key)
+            outputs.add(feedback)
     return eligible, misses
 
 
@@ -84,6 +88,25 @@ def extract(source, practice, manifest):
         or set(expected["verified_counts"]) != SITES
     ):
         raise ValueError("Expected complete samples from the pinned base and verified training snapshot")
+    scenarios, questions = training_cases(practice, summary["questions"], expected["reference_checks"])
+    grades = legacy.training_grades(source, tags, questions, suite)
+    with (source / "capture.jsonl").open() as stream:
+        groups = rows.conversations((json.loads(line) for line in stream), scenarios)
+    if sum(map(len, groups.values())) != summary["captured_requests"] or any(
+        tag not in tags or (case, qid) not in questions for tag, case, qid in groups
+    ):
+        raise ValueError("Capture count or scope differs from training manifest")
+    return eligible_attempts(
+        groups,
+        questions,
+        grades,
+        lambda entries, row: entries[row["step"]]["usage"]["total_tokens"],
+        config["max_length"],
+    )
+
+
+def training_cases(practice, count, checks):
+    suite = investigation.TRAIN
     scenarios, questions = {}, {}
     for case, folder, cfg in replay_server.iter_cases(practice / suite):
         if case != f"defense/splunk-practice/{folder.name}" or cfg["datasets"][0]["splunk_index"] != folder.name:
@@ -92,17 +115,14 @@ def extract(source, practice, manifest):
         questions.update({(case, q["id"]): q for q in cfg["questions"]})
     if (
         {Path(case).name for case in scenarios.values()} != SITES
-        or len(questions) != summary["questions"]
-        or len(questions) != expected["reference_checks"]
+        or len(questions) != count
+        or len(questions) != checks
     ):
         raise ValueError("Incomplete training casebook")
-    grades = legacy.training_grades(source, tags, questions, suite)
-    with (source / "capture.jsonl").open() as stream:
-        groups = rows.conversations((json.loads(line) for line in stream), scenarios)
-    if sum(map(len, groups.values())) != summary["captured_requests"] or any(
-        tag not in tags or (case, qid) not in questions for tag, case, qid in groups
-    ):
-        raise ValueError("Capture count or scope differs from training manifest")
+    return scenarios, questions
+
+
+def eligible_attempts(groups, questions, grades, token_count, max_length, *, parallel=False):
     candidates, dropped = [], Counter()
     for (tag, case, qid), grade in sorted(grades.items()):
         entries = groups[tag, case, qid]
@@ -118,9 +138,10 @@ def extract(source, practice, manifest):
         attempt, reason = rows.attempt_rows(
             entries,
             grade,
-            lambda row, sequence=entries: sequence[row["step"]]["usage"]["total_tokens"],
-            config["max_length"],
+            partial(token_count, entries),
+            max_length,
             partial(scoped, Path(case).name),
+            parallel=parallel,
         )
         if reason:
             dropped[reason] += 1

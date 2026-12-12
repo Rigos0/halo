@@ -265,7 +265,11 @@ def prepare(source, practice, approved, dest):
     if not cases or not cases.keys() <= {f"defense/splunk-practice/{slug}" for slug in rows.SEARCH_DATES}:
         raise ValueError("Expected Splunk training cases")
     selected = select(source, cases, approved)
-    root = dest / "decision-legacy"
+    write_replay(cases, selected, dest, "decision-legacy")
+
+
+def write_replay(cases, selected, dest, name):
+    root = dest / name
     if root.exists() or (dest / "legacy_candidates.jsonl").exists():
         raise FileExistsError(f"Replay already exists in {dest}")
     root.mkdir(parents=True)

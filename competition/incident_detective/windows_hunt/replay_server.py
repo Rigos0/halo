@@ -76,26 +76,34 @@ class Replay:
             raise LookupError("The request names no known case and question")
         return case, asked.group(1), sum(message["role"] == "assistant" for message in messages)
 
-    def respond(self, body):
-        """Return the assistant message that continues a request, and log the exchange."""
-        case, question, taken = self.locate(body["messages"])
-        attempt = self.attempts.get((case, question))
-        if attempt is None:
-            raise LookupError(f"No recorded attempt for {case} {question}")
+    @staticmethod
+    def turn(attempt, taken, tools):
+        if "turns" in attempt:
+            turns = attempt["turns"]
+            if taken >= len(turns):
+                raise LookupError("Replay continued after the recorded submission")
+            return turns[taken], taken == len(turns) - 1
         steps = attempt["steps"]
         if taken < len(steps):
             notes = steps[taken]["thought"]
             name, arguments = step_call(steps[taken])
         else:
             notes = attempt["closing"]
-            name = next(
-                tool["function"]["name"] for tool in body["tools"] if tool["function"]["name"].startswith("submit")
-            )
+            name = next(tool["function"]["name"] for tool in tools if tool["function"]["name"].startswith("submit"))
             arguments = {"answer": attempt["answer"]}
         call = {"id": f"call_{taken:02d}", "type": "function"}
         call["function"] = {"name": name, "arguments": json.dumps(arguments)}
         message = {"role": "assistant", "content": None, "reasoning_content": notes, "tool_calls": [call]}
-        entry = {"case": case, "question": question, "step": taken, "final": taken >= len(steps)}
+        return message, taken >= len(steps)
+
+    def respond(self, body):
+        """Return the assistant message that continues a request, and log the exchange."""
+        case, question, taken = self.locate(body["messages"])
+        attempt = self.attempts.get((case, question))
+        if attempt is None:
+            raise LookupError(f"No recorded attempt for {case} {question}")
+        message, final = self.turn(attempt, taken, body["tools"])
+        entry = {"case": case, "question": question, "step": taken, "final": final}
         entry |= {"messages": body["messages"], "tools": body["tools"], "response": message}
         with self.lock, self.log.open("a") as stream:
             stream.write(json.dumps(entry) + "\n")

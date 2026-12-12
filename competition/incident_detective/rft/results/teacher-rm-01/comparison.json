@@ -1,0 +1,483 @@
+{
+  "windows": {
+    "base": {
+      "run": "20261210T144208Z.GpmlOt",
+      "checkpoint": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+      "correct": 11,
+      "precise": 11,
+      "blank": 6,
+      "correct_by_kind": {
+        "event_id": 6,
+        "tactic": 5
+      },
+      "trace": {
+        "loop_detected": 3,
+        "llm_calls": 1363,
+        "empty_completion_retry": 11,
+        "questions_with_loop": 3,
+        "blank_with_loop": 3,
+        "forced_final_offers": 37,
+        "correct_after_offer": 6
+      }
+    },
+    "candidate": {
+      "run": "20261212T151806Z.xuawaa",
+      "checkpoint": "/artifacts/rm-teacher-01/merged local",
+      "correct": 16,
+      "precise": 15,
+      "blank": 4,
+      "correct_by_kind": {
+        "event_id": 6,
+        "tactic": 8,
+        "detection_query": 2
+      },
+      "trace": {
+        "loop_detected": 3,
+        "llm_calls": 1392,
+        "empty_completion_retry": 21,
+        "questions_with_loop": 3,
+        "blank_with_loop": 3,
+        "forced_final_offers": 37,
+        "correct_after_offer": 9
+      }
+    },
+    "control": {
+      "run": "20261212T112534Z.3GF6cQ",
+      "checkpoint": "/artifacts/rm-rft-complete-01/merged local",
+      "correct": 20,
+      "precise": 19,
+      "blank": 4,
+      "correct_by_kind": {
+        "event_id": 7,
+        "tactic": 8,
+        "detection_query": 3,
+        "technique": 2
+      },
+      "trace": {
+        "loop_detected": 0,
+        "llm_calls": 1412,
+        "empty_completion_retry": 14,
+        "questions_with_loop": 0,
+        "blank_with_loop": 0,
+        "forced_final_offers": 40,
+        "correct_after_offer": 15
+      }
+    },
+    "gained": 8,
+    "lost": 3,
+    "blank_to_correct": 2,
+    "correct_to_blank": 1,
+    "questions": 48,
+    "vs_base": {
+      "gained": 8,
+      "lost": 3,
+      "blank_to_correct": 2,
+      "correct_to_blank": 1,
+      "questions": 48,
+      "by_kind": {
+        "detection_query": {
+          "gained": 2,
+          "lost": 0,
+          "blank_to_correct": 0,
+          "correct_to_blank": 0,
+          "questions": 12
+        },
+        "event_id": {
+          "gained": 2,
+          "lost": 2,
+          "blank_to_correct": 0,
+          "correct_to_blank": 1,
+          "questions": 12
+        },
+        "tactic": {
+          "gained": 4,
+          "lost": 1,
+          "blank_to_correct": 2,
+          "correct_to_blank": 0,
+          "questions": 12
+        },
+        "technique": {
+          "gained": 0,
+          "lost": 0,
+          "blank_to_correct": 0,
+          "correct_to_blank": 0,
+          "questions": 12
+        }
+      }
+    },
+    "vs_control": {
+      "gained": 4,
+      "lost": 8,
+      "blank_to_correct": 0,
+      "correct_to_blank": 2,
+      "questions": 48,
+      "by_kind": {
+        "detection_query": {
+          "gained": 1,
+          "lost": 2,
+          "blank_to_correct": 0,
+          "correct_to_blank": 0,
+          "questions": 12
+        },
+        "event_id": {
+          "gained": 2,
+          "lost": 3,
+          "blank_to_correct": 0,
+          "correct_to_blank": 2,
+          "questions": 12
+        },
+        "tactic": {
+          "gained": 1,
+          "lost": 1,
+          "blank_to_correct": 0,
+          "correct_to_blank": 0,
+          "questions": 12
+        },
+        "technique": {
+          "gained": 0,
+          "lost": 2,
+          "blank_to_correct": 0,
+          "correct_to_blank": 0,
+          "questions": 12
+        }
+      }
+    }
+  },
+  "splunk": {
+    "base": {
+      "run": "20261210T144008Z.5fANbv",
+      "checkpoint": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+      "correct": 18,
+      "precise": 18,
+      "blank": 5,
+      "correct_by_kind": {
+        "attack_entity": 9,
+        "attack_count": 8,
+        "background": 1
+      },
+      "trace": {
+        "loop_detected": 4,
+        "llm_calls": 874,
+        "splunk_calls": 607,
+        "splunk_errors": 22,
+        "splunk_timeouts": 0,
+        "empty_completion_retry": 5,
+        "questions_with_loop": 4,
+        "blank_with_loop": 4,
+        "forced_final_offers": 19,
+        "correct_after_offer": 4
+      }
+    },
+    "candidate": {
+      "run": "20261212T151824Z.10j2ow",
+      "checkpoint": "/artifacts/rm-teacher-01/merged local",
+      "correct": 13,
+      "precise": 13,
+      "blank": 4,
+      "correct_by_kind": {
+        "attack_count": 8,
+        "attack_entity": 3,
+        "background": 2
+      },
+      "trace": {
+        "loop_detected": 2,
+        "llm_calls": 823,
+        "splunk_calls": 525,
+        "splunk_errors": 15,
+        "splunk_timeouts": 0,
+        "empty_completion_retry": 2,
+        "questions_with_loop": 2,
+        "blank_with_loop": 2,
+        "forced_final_offers": 18,
+        "correct_after_offer": 2
+      }
+    },
+    "control": {
+      "run": "20261212T112535Z.SxXp1R",
+      "checkpoint": "/artifacts/rm-rft-complete-01/merged local",
+      "correct": 18,
+      "precise": 18,
+      "blank": 3,
+      "correct_by_kind": {
+        "attack_entity": 7,
+        "attack_count": 7,
+        "background": 4
+      },
+      "trace": {
+        "loop_detected": 0,
+        "llm_calls": 851,
+        "splunk_calls": 636,
+        "splunk_errors": 15,
+        "splunk_timeouts": 0,
+        "empty_completion_retry": 10,
+        "questions_with_loop": 0,
+        "blank_with_loop": 0,
+        "forced_final_offers": 18,
+        "correct_after_offer": 3
+      }
+    },
+    "gained": 2,
+    "lost": 7,
+    "blank_to_correct": 1,
+    "correct_to_blank": 1,
+    "questions": 45,
+    "vs_base": {
+      "gained": 2,
+      "lost": 7,
+      "blank_to_correct": 1,
+      "correct_to_blank": 1,
+      "questions": 45,
+      "by_kind": {
+        "attack_count": {
+          "gained": 1,
+          "lost": 1,
+          "blank_to_correct": 0,
+          "correct_to_blank": 0,
+          "questions": 10
+        },
+        "attack_entity": {
+          "gained": 0,
+          "lost": 6,
+          "blank_to_correct": 0,
+          "correct_to_blank": 1,
+          "questions": 16
+        },
+        "attack_timing": {
+          "gained": 0,
+          "lost": 0,
+          "blank_to_correct": 0,
+          "correct_to_blank": 0,
+          "questions": 8
+        },
+        "background": {
+          "gained": 1,
+          "lost": 0,
+          "blank_to_correct": 1,
+          "correct_to_blank": 0,
+          "questions": 11
+        },
+        "entity_count": {
+          "gained": 1,
+          "lost": 7,
+          "blank_to_correct": 0,
+          "correct_to_blank": 1,
+          "questions": 26
+        }
+      }
+    },
+    "vs_control": {
+      "gained": 2,
+      "lost": 7,
+      "blank_to_correct": 1,
+      "correct_to_blank": 1,
+      "questions": 45,
+      "by_kind": {
+        "attack_count": {
+          "gained": 2,
+          "lost": 1,
+          "blank_to_correct": 1,
+          "correct_to_blank": 0,
+          "questions": 10
+        },
+        "attack_entity": {
+          "gained": 0,
+          "lost": 4,
+          "blank_to_correct": 0,
+          "correct_to_blank": 1,
+          "questions": 16
+        },
+        "attack_timing": {
+          "gained": 0,
+          "lost": 0,
+          "blank_to_correct": 0,
+          "correct_to_blank": 0,
+          "questions": 8
+        },
+        "background": {
+          "gained": 0,
+          "lost": 2,
+          "blank_to_correct": 0,
+          "correct_to_blank": 0,
+          "questions": 11
+        },
+        "entity_count": {
+          "gained": 2,
+          "lost": 5,
+          "blank_to_correct": 1,
+          "correct_to_blank": 1,
+          "questions": 26
+        }
+      }
+    },
+    "timing_diagnostic": {
+      "base": {
+        "questions": 8,
+        "timestamp_references": 8,
+        "same_second": 3,
+        "same_second_graded_wrong": 3
+      },
+      "candidate": {
+        "questions": 8,
+        "timestamp_references": 8,
+        "same_second": 4,
+        "same_second_graded_wrong": 4
+      },
+      "control": {
+        "questions": 8,
+        "timestamp_references": 8,
+        "same_second": 4,
+        "same_second_graded_wrong": 4
+      }
+    }
+  },
+  "transfer": {
+    "base": {
+      "run": "20261212T132129Z.Bcgr7a",
+      "checkpoint": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+      "correct": 7,
+      "precise": 7,
+      "blank": 2,
+      "correct_by_kind": {
+        "attack_entity": 3,
+        "attack_count": 2,
+        "attack_timing": 2
+      },
+      "trace": {
+        "loop_detected": 2,
+        "llm_calls": 337,
+        "splunk_calls": 157,
+        "questions_with_loop": 2,
+        "blank_with_loop": 2,
+        "forced_final_offers": 9,
+        "correct_after_offer": 3
+      }
+    },
+    "candidate": {
+      "run": "20261212T151803Z.kTlyGX",
+      "checkpoint": "/artifacts/rm-teacher-01/merged local",
+      "correct": 6,
+      "precise": 6,
+      "blank": 2,
+      "correct_by_kind": {
+        "attack_count": 2,
+        "attack_timing": 2,
+        "attack_entity": 2
+      },
+      "trace": {
+        "loop_detected": 1,
+        "llm_calls": 319,
+        "splunk_calls": 156,
+        "splunk_errors": 2,
+        "splunk_timeouts": 0,
+        "questions_with_loop": 1,
+        "blank_with_loop": 1,
+        "forced_final_offers": 6,
+        "correct_after_offer": 2
+      }
+    },
+    "control": {
+      "run": "20261212T132623Z.dVioON",
+      "checkpoint": "/artifacts/rm-rft-complete-01/merged local",
+      "correct": 8,
+      "precise": 8,
+      "blank": 1,
+      "correct_by_kind": {
+        "attack_entity": 3,
+        "attack_count": 2,
+        "attack_timing": 3
+      },
+      "trace": {
+        "loop_detected": 1,
+        "llm_calls": 322,
+        "splunk_calls": 139,
+        "empty_completion_retry": 1,
+        "splunk_errors": 1,
+        "splunk_timeouts": 0,
+        "questions_with_loop": 1,
+        "blank_with_loop": 1,
+        "forced_final_offers": 8,
+        "correct_after_offer": 3
+      }
+    },
+    "gained": 2,
+    "lost": 3,
+    "blank_to_correct": 1,
+    "correct_to_blank": 1,
+    "questions": 15,
+    "vs_base": {
+      "gained": 2,
+      "lost": 3,
+      "blank_to_correct": 1,
+      "correct_to_blank": 1,
+      "questions": 15,
+      "by_kind": {
+        "attack_count": {
+          "gained": 0,
+          "lost": 0,
+          "blank_to_correct": 0,
+          "correct_to_blank": 0,
+          "questions": 5
+        },
+        "attack_entity": {
+          "gained": 2,
+          "lost": 3,
+          "blank_to_correct": 1,
+          "correct_to_blank": 1,
+          "questions": 5
+        },
+        "attack_timing": {
+          "gained": 0,
+          "lost": 0,
+          "blank_to_correct": 0,
+          "correct_to_blank": 0,
+          "questions": 5
+        },
+        "entity_count": {
+          "gained": 2,
+          "lost": 3,
+          "blank_to_correct": 1,
+          "correct_to_blank": 1,
+          "questions": 10
+        }
+      }
+    },
+    "vs_control": {
+      "gained": 2,
+      "lost": 4,
+      "blank_to_correct": 1,
+      "correct_to_blank": 1,
+      "questions": 15,
+      "by_kind": {
+        "attack_count": {
+          "gained": 1,
+          "lost": 1,
+          "blank_to_correct": 0,
+          "correct_to_blank": 1,
+          "questions": 5
+        },
+        "attack_entity": {
+          "gained": 1,
+          "lost": 2,
+          "blank_to_correct": 1,
+          "correct_to_blank": 0,
+          "questions": 5
+        },
+        "attack_timing": {
+          "gained": 0,
+          "lost": 1,
+          "blank_to_correct": 0,
+          "correct_to_blank": 0,
+          "questions": 5
+        },
+        "entity_count": {
+          "gained": 2,
+          "lost": 3,
+          "blank_to_correct": 1,
+          "correct_to_blank": 1,
+          "questions": 10
+        }
+      }
+    }
+  },
+  "repeat": false
+}
