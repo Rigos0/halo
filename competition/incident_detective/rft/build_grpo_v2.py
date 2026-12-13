@@ -15,8 +15,8 @@ HITS_RE = re.compile(r"\((\d+)/(\d+) result rows hit")
 ISO_UTC_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 TACTIC_RE = re.compile(r"^TA\d{4}$", re.IGNORECASE)
 TECH_RE = re.compile(r"^T\d{4}(?:\.\d{3})?$", re.IGNORECASE)
-MIN_REASONING_CHARS = 150
-MAX_REASONING_CHARS = 8000
+MIN_REASONING_CHARS = 60
+MAX_REASONING_CHARS = 14000
 MAX_PROMPT_CHARS = 115000
 
 
@@ -181,9 +181,14 @@ def pick_best_pos(cands):
     return cands[0][1]
 
 
-def build_w1(win_states, sql_grades_map, dev_sc, limit=18):
+def prompt_sha(messages):
+    return hashlib.sha256(json.dumps(messages, sort_keys=True).encode()).hexdigest()
+
+
+def build_w1(win_states, sql_grades_map, dev_sc, v1_by_prompt=None, limit=18):
     groups = []
     hard_sql_count = 0
+    v1_by_prompt = v1_by_prompt or {}
     for st in win_states:
         if st.get("category") != "detection_query":
             continue
@@ -203,11 +208,17 @@ def build_w1(win_states, sql_grades_map, dev_sc, limit=18):
             val = float(gr.get("val") or 0.0)
             prec = precision_from_detail(gr.get("detail") or "")
             if name == "submit" and val >= 0.5 and prec >= 0.5:
-                pos_cands.append((val + prec, fmt))
+                pos_cands.append((val + prec + 1.0, fmt))
             elif name == "submit" and looks_like_sql(ans) and (val == 0.0 or prec < 0.25):
                 hard_sql_negs.append((0 if val == 0.0 else 1, fmt))
-            elif val == 0.0:
-                other_negs.append((0 if name == "submit" else 1, fmt))
+            elif name == "submit" and val == 0.0:
+                other_negs.append((0, fmt))
+        if not pos_cands:
+            v1_row = v1_by_prompt.get(prompt_sha(st["messages"]))
+            if v1_row:
+                v1_pos = format_completion(v1_row["completions"][0][0])
+                if v1_pos:
+                    pos_cands.append((1.0, v1_pos))
         if not pos_cands:
             continue
         pos_msg = pick_best_pos(pos_cands)
@@ -271,14 +282,20 @@ def build_w2(win_states, dev_sc):
     return groups
 
 
-def make_timing_edit_negative(pos_msg):
+def make_timing_edit_negative(pos_msg, variant=0):
     name, parsed, _ = parse_tool_call(pos_msg)
     if name != "submit":
         return None
     ans = str(parsed.get("answer") or "").strip()
     if not ISO_UTC_RE.match(ans):
         return None
-    bad_ans = ans[:-1] + ".847 UTC"
+    variants = [
+        ans[:-1] + ".847 UTC",
+        ans[:-1] + ".267Z",
+        ans[:-1],
+        ans[:-1].replace("T", " ") + " UTC",
+    ]
+    bad_ans = variants[variant % len(variants)]
     bad_rc = pos_msg["reasoning_content"]
     if ans in bad_rc:
         bad_rc = bad_rc.replace(ans, bad_ans)
@@ -296,9 +313,11 @@ def make_timing_edit_negative(pos_msg):
     }
 
 
-def build_s1_and_s2(splunk_states, dev_sc, s1_limit=16, s2_limit=6):
+def build_s1_and_s2(splunk_states, dev_sc, s1_limit=16, s2_limit=8):
     s1_groups = []
     s2_groups = []
+    s2_onpolicy = 0
+    s2_minedit = 0
     org_counts = Counter()
 
     def state_priority(st):
@@ -346,16 +365,24 @@ def build_s1_and_s2(splunk_states, dev_sc, s1_limit=16, s2_limit=6):
 
         if is_timing and len(s2_groups) < s2_limit:
             negs = wrong_sub_negs or redundant_negs or bash_negs
-            if negs:
+            if wrong_sub_negs:
+                wrong_sub_negs.sort(key=lambda x: (x[0], abs(len(x[1]["reasoning_content"]) - 500)))
+                grp = make_group(st, pos_msg, wrong_sub_negs[0][1], dev_sc, "S2")
+                if grp:
+                    s2_groups.append(("S2_onpolicy_fmt", st["state_id"], grp))
+                    s2_onpolicy += 1
+            elif s2_minedit < s2_limit // 2:
+                neg_msg = make_timing_edit_negative(pos_msg, variant=s2_minedit)
+                grp = make_group(st, pos_msg, neg_msg, dev_sc, "S2")
+                if grp:
+                    s2_groups.append(("S2_minedit", st["state_id"], grp))
+                    s2_minedit += 1
+            elif negs and s2_onpolicy < (s2_limit - s2_limit // 2):
                 negs.sort(key=lambda x: (x[0], abs(len(x[1]["reasoning_content"]) - 500)))
-                neg_msg = negs[0][1]
-                tag = "S2_onpolicy"
-            else:
-                neg_msg = make_timing_edit_negative(pos_msg)
-                tag = "S2_minedit"
-            grp = make_group(st, pos_msg, neg_msg, dev_sc, "S2")
-            if grp:
-                s2_groups.append((tag, st["state_id"], grp))
+                grp = make_group(st, pos_msg, negs[0][1], dev_sc, "S2")
+                if grp:
+                    s2_groups.append(("S2_onpolicy_close", st["state_id"], grp))
+                    s2_onpolicy += 1
             continue
 
         if len(s1_groups) >= s1_limit:
@@ -412,7 +439,9 @@ def build_s3(splunk_states, dev_sc, limit=16):
                     negs.append((0, "repeat_query", fmt))
                 elif "index=" not in q and name == "splunk_query":
                     negs.append((1, "unscoped_spl", fmt))
-                elif t_q and q != t_q and st["category"] == "splunk_recovery" and ("earliest=" in q or "sourcetype=" not in q):
+                elif t_q and q != t_q and st["category"] == "splunk_recovery" and (
+                    name == "splunk_search" or "stats count by" not in q or "sourcetype=" not in q
+                ):
                     negs.append((2, "weak_recovery", fmt))
         if not negs:
             continue
@@ -491,9 +520,10 @@ def build_datasets(v1_path, sampled_win_path, sql_grades_path, sampled_splunk_pa
     sql_grades_list = json.loads(sql_grades_path.read_text())
     sql_grades_map = {r["state_id"]: r["graded"] for r in sql_grades_list}
 
-    w1 = build_w1(win_states, sql_grades_map, dev_sc, limit=18)
+    v1_by_prompt = {prompt_sha(r["prompt"]): r for r in v1_rows}
+    w1 = build_w1(win_states, sql_grades_map, dev_sc, v1_by_prompt=v1_by_prompt, limit=18)
     w2 = build_w2(win_states, dev_sc)
-    s1, s2 = build_s1_and_s2(splunk_states, dev_sc, s1_limit=16, s2_limit=6)
+    s1, s2 = build_s1_and_s2(splunk_states, dev_sc, s1_limit=16, s2_limit=8)
     s3 = build_s3(splunk_states, dev_sc, limit=16)
 
     v2_new_tagged = w1 + w2 + s1 + s2 + s3
@@ -512,7 +542,7 @@ def build_datasets(v1_path, sampled_win_path, sql_grades_path, sampled_splunk_pa
     v2_full = list(v1_rows) + list(v2_new)
     v2_cont = list(anchors) + list(v2_new)
 
-    s1_extra, s2_extra = build_s1_and_s2(splunk_states, dev_sc, s1_limit=24, s2_limit=6)
+    s1_extra, s2_extra = build_s1_and_s2(splunk_states, dev_sc, s1_limit=24, s2_limit=8)
     s3_extra = build_s3(splunk_states, dev_sc, limit=22)
     v3_splunk = (
         list(v1_by_type["v1_win_sql"])
