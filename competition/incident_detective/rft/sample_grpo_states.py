@@ -44,7 +44,7 @@ def sample_one(api_url, token, state, n, temperature, max_tokens):
                 {
                     "finish_reason": ch.get("finish_reason"),
                     "content": msg.get("content") or "",
-                    "reasoning_content": msg.get("reasoning_content") or "",
+                    "reasoning_content": msg.get("reasoning_content") or msg.get("reasoning") or "",
                     "tool_calls": msg.get("tool_calls") or [],
                 }
             )
@@ -124,7 +124,13 @@ def run_sampling(states_path, output_path, checkpoint, n, temperature, max_token
                 done += 1
                 if done % 10 == 0 or done == len(states):
                     ok_count = sum(1 for r in results.values() if r["ok"])
-                    sys.stdout.write(f"Sampled {done}/{len(states)} (ok={ok_count})\n")
+                    rc_lens = [
+                        len(ch["reasoning_content"])
+                        for r in results.values()
+                        for ch in r["choices"]
+                    ]
+                    avg_rc = int(sum(rc_lens) / len(rc_lens)) if rc_lens else 0
+                    sys.stdout.write(f"Sampled {done}/{len(states)} (ok={ok_count}, avg_rc={avg_rc})\n")
                     sys.stdout.flush()
         output_path.parent.mkdir(parents=True, exist_ok=True)
         with output_path.open("w") as out:
