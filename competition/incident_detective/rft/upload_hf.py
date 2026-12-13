@@ -138,11 +138,12 @@ def upload_model_and_dataset(
     if not (ckpt_path / "model.safetensors.index.json").is_file():
         raise FileNotFoundError(f"Missing model.safetensors.index.json in {checkpoint_dir}")
 
-    api.upload_large_folder(
+    api.upload_folder(
         folder_path=str(ckpt_path),
         repo_id=model_repo_id,
         repo_type="model",
         ignore_patterns=["README.md", "*.tmp", "optimizer*", "scheduler*", "rng_state*", "trainer_state*"],
+        commit_message="Upload merged BF16 checkpoint (private staging)",
     )
     return {
         "user": user,
