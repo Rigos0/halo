@@ -551,8 +551,14 @@ def build_datasets(v1_path, sampled_win_path, sql_grades_path, sampled_splunk_pa
         + [grp for _, _, grp in (w1 + w2 + s1_extra + s2_extra + s3_extra)]
     )
 
+    s2_minedit_only = [item for item in s2 if item[0] == "S2_minedit"]
+    v25_clean = (
+        list(v1_rows)
+        + [grp for _, _, grp in (w1 + w2 + s1[:4] + s2_minedit_only + s3)]
+    )
+
     rng = random.Random(42)
-    for ds in (v2_full, v2_cont, v3_splunk):
+    for ds in (v2_full, v2_cont, v3_splunk, v25_clean):
         rng.shuffle(ds)
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -573,6 +579,10 @@ def build_datasets(v1_path, sampled_win_path, sql_grades_path, sampled_splunk_pa
             "v3_splunk": {
                 "count": len(v3_splunk),
                 "sha256": write_jsonl_with_sha(out_dir / "v3_splunk.jsonl", v3_splunk),
+            },
+            "v25_clean": {
+                "count": len(v25_clean),
+                "sha256": write_jsonl_with_sha(out_dir / "v25_clean.jsonl", v25_clean),
             },
         },
     }
