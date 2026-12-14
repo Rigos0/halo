@@ -49,6 +49,10 @@ result:
   seed: 42
   conditions: "Matched seeds 42, 43, 44 on Modal H100 BF16 vLLM (nemotron_v3 reasoning parser, qwen3_coder tool parser, float16 Mamba cache) with identical protocol_sha256 per seed, rescored deterministically with Cisco query_match.py via defense_score.py."
   points:
+    - {label: "Sec-ACE Full Defense Total / 325 (3-seed mean)", baseline: 117.33, value: 121.67}
+    - {label: "Sec-ACE Full Defense Total / 325 (seed 42)", baseline: 122, value: 127}
+    - {label: "Sec-ACE Full Defense Total / 325 (seed 43)", baseline: 108, value: 122}
+    - {label: "Sec-ACE Full Defense Total / 325 (seed 44)", baseline: 122, value: 116}
     - {label: "Sec-ACE Offline Total / 189 (3-seed mean)", baseline: 101.33, value: 106.33}
     - {label: "Sec-ACE Executable SQL / 25 (3-seed mean)", baseline: 2.67, value: 7.33}
     - {label: "Sec-ACE OTRF Threat Hunting / 98 (3-seed mean)", baseline: 34.0, value: 38.67}
@@ -63,6 +67,8 @@ result:
     - {label: "Sec-ACE Executable SQL / 25 (seed 44)", baseline: 4, value: 6}
     - {label: "Sec-ACE Offline Agent Turns (3-seed total, lower is better)", baseline: 10635, value: 8965}
     - {label: "Sec-ACE Offline Context Tokens in millions (3-seed total, lower is better)", baseline: 163.5, value: 142.7}
+    - {label: "Sec-ACE Splunk BOTS / 136 (3-seed mean)", baseline: 16.0, value: 15.33}
+    - {label: "Sec-ACE Splunk BOTS / 136 (seed 42)", baseline: 17, value: 15}
     - {label: "Sec-ACE Splunk BOTS / 136 (seed 43)", baseline: 14, value: 18}
     - {label: "Sec-ACE Splunk BOTS / 136 (seed 44)", baseline: 17, value: 13}
     - {label: "General Capability Spot Check / 100 (IFEval 22/22, MMLU 15/15, GSM8K 24/24, Tool 15->13)", baseline: 76, value: 74}
@@ -89,7 +95,7 @@ finetune:
   dataset: "https://huggingface.co/datasets/Rigos/cyberdef-sft-grpo"
   dataset_code: "competition/incident_detective/rft/rebuild.py"
   generated_with: ["Modal: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16", "Modal: nvidia/NVIDIA-Nemotron-3.5-Super-120B-A12B-BF16"]
-  eval_command: "python competition/incident_detective/modal_eval.py offline --checkpoint Rigos/nemotron-3.5-lightning-cyberdef@0c04c5d4d30e96890569b3c2309244a6f7f853ce --seed 42"
+  eval_command: "python competition/incident_detective/modal_eval.py offline --checkpoint Rigos/nemotron-3.5-lightning-cyberdef@cf86c4d5edbe28fed27d318facbb3a8b6f639da6 --seed 42"
   eval_data: "https://huggingface.co/datasets/fdtn-ai/Sec-ACE-release-dataset/tree/2760e51fab39e7d29df5f0bc6278ccaaec72f7b2"
   post: ""
 
@@ -125,6 +131,6 @@ agents:
   - {name: "Claude Code", model: "claude-sonnet-5-5"}
   - {name: "Antigravity CLI", model: "gemini-4-neon"}
   - {name: "Antigravity CLI", model: "gemini-4-neon-high"}
-notes: "Stage 1 SFT used train-complete.yaml (137 supervised assistant turns across 26 complete investigations filtered from 687 hunts), followed by Stage 2 offline GRPO with grpo-balanced.yaml (39 balanced preference pairs: 18 Windows SQL, 2 ATT&CK tactic format, 19 Splunk openings, binary 1/0 rewards, 2 epochs, 40 steps, lr=3e-5, rank-16 expert LoRA BF16). CyberDef Splunk BOTS seed 42 scored 15/136 (127/325 total); matched Base seed 42 BOTS is completing and will be added before final_review=true. See competition/incident_detective/general_spot_check/RESULTS.md for the reproducible 100-question general capability check."
+notes: "Stage 1 SFT used train-complete.yaml (137 supervised assistant turns across 26 complete investigations filtered from 687 hunts), followed by Stage 2 offline GRPO with grpo-balanced.yaml (39 balanced preference pairs: 18 Windows SQL, 2 ATT&CK tactic format, 19 Splunk openings, binary 1/0 rewards, 2 epochs, 40 steps, lr=3e-5, rank-16 expert LoRA BF16). All 12 matched 3-seed Sec-ACE Defense runs (seeds 42, 43, 44 across Offline + Splunk BOTS) are complete with bit-for-bit matched protocol_sha256 per seed: full 325-question mean rose from 117.33 to 121.67 (+4.33). See competition/incident_detective/general_spot_check/RESULTS.md for the reproducible 100-question general capability check."
 limitations: "Evaluated in containerized incident investigations; production SOC deployment remains untested. Splunk BOTS (136 questions) remains noisy and leaves ~55 questions unanswered when turns run out. Trained with one seed and kl_beta=0.0 to fit on one H200. General 100-question spot check matched Base on IFEval (88%), MMLU (60%), and GSM8K (96%) but dropped 2 items in parallel tool calling (60% to 52%); 100 items is too small to establish statistical equivalence."
 extra: {model: "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"}

@@ -14,15 +14,16 @@ Evaluated on Modal H100 BF16 vLLM with identical `protocol_sha256` per seed and 
 
 - **Executable SQL detections (/25):** `2.67` -> `7.33` (**`2.75x`**; CyberDef beat Base on every seed: `10 vs 2`, `6 vs 2`, `6 vs 4`).
 - **Investigation efficiency:** **`-15.7%` fewer agent turns** (`10,635` -> `8,965` total across 3 seeds, fewer turns in 30 of 34 environments) and **`-12.7%` fewer context tokens processed** (`163.5M` -> `142.7M`).
+- **Full Sec-ACE Defense (/325):** `117.33` -> `121.67` (**`+4.33`**, **`+1.33 pp`** across all 12 matched 3-seed runs: Seed 42 `122 -> 127`, Seed 43 `108 -> 122`, Seed 44 `122 -> 116`).
 - **Offline Defense (/189):** `101.33` -> `106.33` (**`+2.65 pp`**; Threat Hunting `34.00 -> 38.67 / 98`, Compound Chains `16.67 -> 18.67 / 31`, Phishing `21.00 -> 19.33 / 30`, Network IDS `29.67 -> 29.67 / 30`).
-- **Splunk BOTS (/136):** Seed 43 `14 -> 18`, Seed 44 `17 -> 13` (CyberDef seed 42: `15/136`; matched Base seed 42 BOTS pending final check).
+- **Splunk BOTS (/136):** `16.00` -> `15.33` (`-0.67`; Seed 42 `17 -> 15`, Seed 43 `14 -> 18`, Seed 44 `17 -> 13`).
 - **General capability spot check (/100):** `76 -> 74` (matched Base on IFEval `22/25`, MMLU `15/25`, GSM8K `24/25`; `-2` on parallel tool calling `15 -> 13/25`; see [general_spot_check/RESULTS.md](incident_detective/general_spot_check/RESULTS.md)).
 
 ## Reproduce
 
 ```bash
 python competition/incident_detective/reproduce_cyberdef.py --work-dir /tmp/cyberdef-repro
-python competition/incident_detective/modal_eval.py offline --checkpoint Rigos/nemotron-3.5-lightning-cyberdef@0c04c5d4d30e96890569b3c2309244a6f7f853ce --seed 42
+python competition/incident_detective/modal_eval.py offline --checkpoint Rigos/nemotron-3.5-lightning-cyberdef@cf86c4d5edbe28fed27d318facbb3a8b6f639da6 --seed 42
 ```
 
 - **Writeup & Interactive Demo:** https://huggingface.co/spaces/Rigos/nemotron-cyberdef
