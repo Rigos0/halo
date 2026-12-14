@@ -558,16 +558,12 @@ def main(argv: list[str] | None = None) -> int:
     index_parser.add_argument(
         "--echolake-root",
         type=Path,
-        default=Path(
-            "/Users/rigos/Documents/projects/whitecircle/incident-detective-data/sources/echolake-datasets/datasets"
-        ),
+        default=Path("../incident-detective-data/sources/echolake-datasets/datasets"),
     )
     index_parser.add_argument(
         "--panw-root",
         type=Path,
-        default=Path(
-            "/Users/rigos/Documents/projects/whitecircle/incident-detective-data/sources/panw-fw-samples"
-        ),
+        default=Path("../incident-detective-data/sources/panw-fw-samples"),
     )
     index_parser.add_argument("--panw-per-file", type=int, default=DEFAULT_PANW_PER_FILE)
     index_parser.add_argument("--skip-upload", action="store_true")

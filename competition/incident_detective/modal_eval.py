@@ -365,7 +365,7 @@ def main():
                 encrypted_ports=[8000],
                 secrets=[modal.Secret.from_dict({"VLLM_API_KEY": token})],
                 timeout=lifetime,
-                idle_timeout=1800,
+                idle_timeout=7200,
             )
             cleanup.callback(server.terminate, wait=True)
             label = f"{served_checkpoint}@{served_revision}" if served_revision else served_checkpoint

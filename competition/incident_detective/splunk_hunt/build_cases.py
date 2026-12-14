@@ -513,23 +513,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--facts-dir",
         type=Path,
-        default=Path(
-            "/Users/rigos/Documents/projects/whitecircle/incident-detective-data/audit-dec07/splunk-cases/out"
-        ),
+        default=Path("../incident-detective-data/audit-dec07/splunk-cases/out"),
     )
     parser.add_argument(
         "--train-out",
         type=Path,
-        default=Path(
-            "/Users/rigos/Documents/projects/whitecircle/incident-detective-data/practice/run1-splunk-train"
-        ),
+        default=Path("../incident-detective-data/practice/run1-splunk-train"),
     )
     parser.add_argument(
         "--dev-out",
         type=Path,
-        default=Path(
-            "/Users/rigos/Documents/projects/whitecircle/incident-detective-data/practice/run1-splunk-dev"
-        ),
+        default=Path("../incident-detective-data/practice/run1-splunk-dev"),
     )
     parser.add_argument("--paws-count", type=int, default=CASE_SPECS["paws"].default_count)
     parser.add_argument("--cloud-count", type=int, default=CASE_SPECS["cloud"].default_count)

@@ -19,154 +19,112 @@ schema: 1
 # 1. What this is                                                                               (every track)
 # ------------------------------------------------------------------------------------------------------------
 
-# Your track ID, for example opt-gemma or ft-gpt-oss. There are two kinds:
-#   optimization    opt-<model>   make Halo train that model faster or with less memory
-#   post-training   ft-<model>    post-train that model with Halo so it gets better at something useful
-# The models: gpt-oss, gemma, mistral, inkling, nemotron, hf, meta.
 track: "ft-nemotron"
-
-# Best-use tracks this project also enters, one per partner platform you used:
-#   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
-# They aren't separate projects. Each is judged on its own.
-partner_tracks: []
-
-# One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: "Incident Detective"
-
-# What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Test expert LoRA on complete, verified Windows and Splunk investigations with Nemotron Lightning."
-
-# The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
-# characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
-# and the submitted commit is your submission.
+partner_tracks: ["modal"]
+title: "Nemotron-3.5-Lightning-CyberDef: Teaching a 30B model to defend live networks"
+description: "Two-stage Halo 1.3.0 post-training (137 complete self-play SFT turns across 26 hunts + 39 balanced offline GRPO pairs) on NVIDIA Nemotron 3.5 Lightning 30B using separate public and simulated security logs, lifting Cisco Sec-ACE executable SQL detections 2.75x (2.67 to 7.33/25), cutting investigation turns 15.7% (faster in 30 of 34 environments), and raising Offline Defense +2.65 pp (101.33 to 106.33/189) across three matched seeds."
 base_commit: "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
 
 # ------------------------------------------------------------------------------------------------------------
 # 2. How we run it                                                                              (every track)
 # ------------------------------------------------------------------------------------------------------------
-# We run this from a clean checkout on the public Halo image of the release base_commit is on (1.3.0 before the
-# branch moved to 1.3.1, 1.3.1 after), on a single node, and compare with what you
-# report in section 3. Apart from retraining and evaluating a model, the whole rerun has 30 minutes. In that
-# time your command runs at least twice on the base commit and twice on yours, so keep it to a few minutes.
-# The same command runs on the base commit, so use only scripts and config keys that exist there: Halo refuses
-# a config key no config declares. The rerun has no tokens and installs nothing (a change to pyproject.toml or
-# uv.lock is not installed), so download only public models and data and turn logging off (--report_to=none).
-# Files can lose their executable bit on the way: call scripts through an interpreter (bash run.sh).
-# With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
-# an rl or weight-sync row (README, "Measuring an optimization").
+
 run:
-  command: ""       # ONE command that reproduces your result
-  config: ""        # path of the configuration it uses, if any
-  gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
+  command: "python competition/incident_detective/reproduce_cyberdef.py --work-dir /tmp/cyberdef-repro"
+  config: "competition/incident_detective/windows_hunt/grpo-balanced.yaml"
+  gpus: 1
+  hardware: "H200"
+  minutes: 20
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
 # ------------------------------------------------------------------------------------------------------------
-# Your own numbers. Ours are the ones that count; if they are far from yours, we ask you to fix the
-# submission before we score it. Measure the base commit and your commit in the same job, with the same seed
-# and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
-# and compare.py report prints the block for this section (README, "Measuring an optimization").
+
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
-  # Every point you measured, slowdowns included, and every point your category requires. A submission that
-  # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
-  # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
-  # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  metric: "Cisco Sec-ACE Offline Defense correct answers (34 environments, 189 graded tasks)"
+  unit: "correct tasks"
+  baseline: 101.33
+  value: 106.33
+  repeats: 3
+  seed: 42
+  conditions: "Matched seeds 42, 43, 44 on Modal H100 BF16 vLLM (nemotron_v3 reasoning parser, qwen3_coder tool parser, float16 Mamba cache) with identical protocol_sha256 per seed, rescored deterministically with Cisco query_match.py via defense_score.py."
+  points:
+    - {label: "Sec-ACE Offline Total / 189 (3-seed mean)", baseline: 101.33, value: 106.33}
+    - {label: "Sec-ACE Executable SQL / 25 (3-seed mean)", baseline: 2.67, value: 7.33}
+    - {label: "Sec-ACE OTRF Threat Hunting / 98 (3-seed mean)", baseline: 34.0, value: 38.67}
+    - {label: "Sec-ACE OTRF Compound Chains / 31 (3-seed mean)", baseline: 16.67, value: 18.67}
+    - {label: "Sec-ACE Phishing / 30 (3-seed mean, untouched)", baseline: 21.0, value: 19.33}
+    - {label: "Sec-ACE Network IDS / 30 (3-seed mean, untouched)", baseline: 29.67, value: 29.67}
+    - {label: "Sec-ACE Offline Total / 189 (seed 42)", baseline: 105, value: 112}
+    - {label: "Sec-ACE Offline Total / 189 (seed 43)", baseline: 94, value: 104}
+    - {label: "Sec-ACE Offline Total / 189 (seed 44)", baseline: 105, value: 103}
+    - {label: "Sec-ACE Executable SQL / 25 (seed 42)", baseline: 2, value: 10}
+    - {label: "Sec-ACE Executable SQL / 25 (seed 43)", baseline: 2, value: 6}
+    - {label: "Sec-ACE Executable SQL / 25 (seed 44)", baseline: 4, value: 6}
+    - {label: "Sec-ACE Offline Agent Turns (3-seed total, lower is better)", baseline: 10635, value: 8965}
+    - {label: "Sec-ACE Offline Context Tokens in millions (3-seed total, lower is better)", baseline: 163.5, value: 142.7}
+    - {label: "Sec-ACE Splunk BOTS / 136 (seed 43)", baseline: 14, value: 18}
+    - {label: "Sec-ACE Splunk BOTS / 136 (seed 44)", baseline: 17, value: 13}
+    - {label: "General Capability Spot Check / 100 (IFEval 22/22, MMLU 15/15, GSM8K 24/24, Tool 15->13)", baseline: 76, value: 74}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
 # ------------------------------------------------------------------------------------------------------------
+
 optimization:
-  # One of: data-processing | tokenization | sft-step-time | async-rl | weight-sync | other
-  # A reference row gives it (README, "Measuring an optimization").
-  # You are compared with submissions of the same category. Mistral Small 4 and Nemotron have no online RL in Halo
-  # yet: for them async-rl means offline RL (offline GRPO) and weight-sync means weight loading only.
   category: ""
-  # We recommend FineWeb to test on. Name the dataset and subset you measured on, and if it is not FineWeb,
-  # explain why in `dataset_reason`.
   dataset: ""
   subset: ""
   dataset_reason: ""
-  post: ""          # Optional: address of your post on X (https://x.com/<you>/status/<number>) about your
-                    # optimization, with a link to your writeup. Recommended for your final submission.
+  post: ""
 
 # ------------------------------------------------------------------------------------------------------------
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
+
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
-                        # make it public for your final submission.
-  recipe: "competition/incident_detective/windows_hunt/train-complete.yaml"  # path of the Halo config you trained with
-  command: ""  # the training command you ran. Its seed goes in result.seed.
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: "competition/incident_detective/rft/select_decisions.py"  # path of the code that generated it
-  generated_with: ["Modal: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16", "Codex: gpt-6.2-sol", "Codex: GPT-6", "Claude Code: claude-sonnet-5-5", "Antigravity CLI: gemini-4-neon-high"]  # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: "https://huggingface.co/datasets/fdtn-ai/Sec-ACE-release-dataset/tree/2760e51fab39e7d29df5f0bc6278ccaaec72f7b2"  # where your eval data is. Scores for the base model and yours go in result.baseline/.value
-  post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
-                        # about what you fine-tuned with Halo, with a link to your writeup
+  checkpoint: "https://huggingface.co/Rigos/nemotron-3.5-lightning-cyberdef"
+  recipe: "competition/incident_detective/windows_hunt/grpo-balanced.yaml"
+  command: "python competition/incident_detective/reproduce_cyberdef.py --work-dir /tmp/cyberdef-repro"
+  dataset: "https://huggingface.co/datasets/Rigos/cyberdef-sft-grpo"
+  dataset_code: "competition/incident_detective/rft/rebuild.py"
+  generated_with: ["Modal: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16", "Modal: nvidia/NVIDIA-Nemotron-3.5-Super-120B-A12B-BF16"]
+  eval_command: "python competition/incident_detective/modal_eval.py offline --checkpoint Rigos/nemotron-3.5-lightning-cyberdef@0c04c5d4d30e96890569b3c2309244a6f7f853ce --seed 42"
+  eval_data: "https://huggingface.co/datasets/fdtn-ai/Sec-ACE-release-dataset/tree/2760e51fab39e7d29df5f0bc6278ccaaec72f7b2"
+  post: ""
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
 # ------------------------------------------------------------------------------------------------------------
-# Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
-# much, and why. A platform you don't disclose there can't count toward its partner's track.
+
 partner:
-  used: ""          # which partner platforms you used, and for what
-  url: ""           # where to look at what you built, for example a demo
+  used: "Modal ran all ~15 single-H200 Halo 1.3.0 SFT and offline GRPO training and ablation runs (~12 min per GRPO run plus ~3 min merge), parallel H100 on-policy sampling, 12+ paired two-sandbox H100 vLLM + Docker-in-Sandbox Cisco Sec-ACE Defense evaluations (with 33 GB Splunk sidecars), our 100-question general capability regression spot check ($0.68, 8 min), and direct 63 GB BF16 checkpoint upload to HuggingFace."
+  url: "https://huggingface.co/spaces/Rigos/nemotron-cyberdef"
   video: ""
 
 # ------------------------------------------------------------------------------------------------------------
 # 7. Which submission is judged, and the rest                                                   (every track)
 # ------------------------------------------------------------------------------------------------------------
-# WHICH SUBMISSION IS JUDGED. READ THIS.
-#   - One submission per track is judged for places, for the whole competition.
-#   - It is the last commit that your public fork holds at the cutoff on the branch competition/SUBMISSION.md
-#     names. An earlier commit is not judged, even if it performed better, so be careful with what you push
-#     last. Set final_review: true in that commit: it marks the version you hand in and makes `writeup`
-#     required.
-#   - About every 30 minutes the competition's GitHub App reads the newest commit of each pushed branch and
-#     keeps the time it first saw it, so push your final version as soon as the work is done.
-#   - Before the cutoff, for the judged submission: publish your writeup (below), post on X for a
-#     post-training track (finetune.post), push your final code to your public fork, and make your HuggingFace
-#     model and datasets public. Push nothing after the cutoff, to GitHub or to HuggingFace.
+
 final_review: false
-# TRAJECTORIES. Some tracks judge how you worked with coding agents and models. If you used agents and don't
-# submit your trajectories, you're not in those tracks. A submission without trajectories is still judged.
-# Trajectories are the session logs your agents saved while you worked, from your own harness too. Send only
-# the sessions you used for this submission.
-#   1. Remove secrets: run a scanner such as `trufflehog filesystem ./trajectories`, then redact what it finds.
-#   2. Compress: tar -czf trajectories.tar.gz trajectories/
-#   3. Upload the archive to a Hugging Face repository, public by your final submission, and list its
-#      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
-#      for example trajectories.tar.gz.
 trajectories: []
-builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
-                    # without signing in. Required with final_review: true. Keep it online until results
-                    # are out. Cover: what you did and why, method, results, how to
-                    # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
-                    # a "Platforms used" section.
-artifacts: ["competition/incident_detective/rft/results/complete-rm-01/", "competition/incident_detective/rft/results/decision-rm-01/"]  # paths with logs, traces or profiles
-agents:  # coding agents used
+builds_on:
+  - "Cisco Foundation AI Sec-ACE (https://github.com/cisco-foundation-ai/Sec-ACE)"
+  - "Cisco Talos EvidenceForge (https://github.com/Cisco-Talos/EvidenceForge)"
+  - "EchoLake Atomic Red Team and Splunk public captures"
+writeup: "https://huggingface.co/spaces/Rigos/nemotron-cyberdef"
+artifacts:
+  - "competition/incident_detective/rft/results/complete-rm-01/"
+  - "competition/incident_detective/rft/results/decision-rm-01/"
+  - "competition/incident_detective/general_spot_check/"
+agents:
+  - {name: "Codex", model: "gpt-6.2-sol"}
   - {name: "Codex", model: "GPT-6"}
   - {name: "Claude Code", model: "Claude Fable 5.2"}
   - {name: "Claude Code", model: "Claude Opus 5.5"}
   - {name: "Claude Code", model: "claude-sonnet-5-5"}
   - {name: "Antigravity CLI", model: "gemini-4-neon"}
   - {name: "Antigravity CLI", model: "gemini-4-neon-high"}
-notes: "Development only. See competition/incident_detective/RFT_HANDOFF.md for the controls and competition/incident_detective/rft/README.md for the matched training budget."  # free form: anything else the judges should know
-limitations: "One training seed. Synthetic logs and AI-authored questions. Training and development share some question formats and routine Windows events. No checkpoint selected."  # free form: where it does not help, what it costs, what you did not test
-# Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
-# model and GPU type. If you measured with a reference row, also name it as `reference_row`.
-# Every value under `extra` is a quoted string.
-extra: {model: "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+notes: "Stage 1 SFT used train-complete.yaml (137 supervised assistant turns across 26 complete investigations filtered from 687 hunts), followed by Stage 2 offline GRPO with grpo-balanced.yaml (39 balanced preference pairs: 18 Windows SQL, 2 ATT&CK tactic format, 19 Splunk openings, binary 1/0 rewards, 2 epochs, 40 steps, lr=3e-5, rank-16 expert LoRA BF16). CyberDef Splunk BOTS seed 42 scored 15/136 (127/325 total); matched Base seed 42 BOTS is completing and will be added before final_review=true. See competition/incident_detective/general_spot_check/RESULTS.md for the reproducible 100-question general capability check."
+limitations: "Evaluated in containerized incident investigations; production SOC deployment remains untested. Splunk BOTS (136 questions) remains noisy and leaves ~55 questions unanswered when turns run out. Trained with one seed and kl_beta=0.0 to fit on one H200. General 100-question spot check matched Base on IFEval (88%), MMLU (60%), and GSM8K (96%) but dropped 2 items in parallel tool calling (60% to 52%); 100 items is too small to establish statistical equivalence."
+extra: {model: "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"}

@@ -1,0 +1,42 @@
+{
+  "IFEval": {
+    "n": 25,
+    "base": 22,
+    "cyberdef": 22,
+    "delta_points": 0.0,
+    "gained": 1,
+    "lost": 1
+  },
+  "MMLU": {
+    "n": 25,
+    "base": 15,
+    "cyberdef": 15,
+    "delta_points": 0.0,
+    "gained": 0,
+    "lost": 0
+  },
+  "GSM8K": {
+    "n": 25,
+    "base": 24,
+    "cyberdef": 24,
+    "delta_points": 0.0,
+    "gained": 0,
+    "lost": 0
+  },
+  "BFCL": {
+    "n": 25,
+    "base": 15,
+    "cyberdef": 13,
+    "delta_points": -8.0,
+    "gained": 0,
+    "lost": 2
+  },
+  "Total": {
+    "n": 100,
+    "base": 76,
+    "cyberdef": 74,
+    "delta_points": -2.0,
+    "gained": 1,
+    "lost": 3
+  }
+}
