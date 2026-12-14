@@ -107,7 +107,7 @@ partner:
 # ------------------------------------------------------------------------------------------------------------
 
 final_review: false
-trajectories: []
+trajectories: ["competition/trajectories.tar.gz"]
 builds_on:
   - "Cisco Foundation AI Sec-ACE (https://github.com/cisco-foundation-ai/Sec-ACE)"
   - "Cisco Talos EvidenceForge (https://github.com/Cisco-Talos/EvidenceForge)"
