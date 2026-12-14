@@ -97,7 +97,7 @@ finetune:
   generated_with: ["Modal: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16", "Modal: nvidia/NVIDIA-Nemotron-3.5-Super-120B-A12B-BF16"]
   eval_command: "python competition/incident_detective/modal_eval.py offline --checkpoint Rigos/nemotron-3.5-lightning-cyberdef@cf86c4d5edbe28fed27d318facbb3a8b6f639da6 --seed 42"
   eval_data: "https://huggingface.co/datasets/fdtn-ai/Sec-ACE-release-dataset/tree/2760e51fab39e7d29df5f0bc6278ccaaec72f7b2"
-  post: ""
+  post: "https://x.com/RMladek/status/2132377076070007018"
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
@@ -112,7 +112,7 @@ partner:
 # 7. Which submission is judged, and the rest                                                   (every track)
 # ------------------------------------------------------------------------------------------------------------
 
-final_review: false
+final_review: true
 trajectories: ["competition/trajectories.tar.gz"]
 builds_on:
   - "Cisco Foundation AI Sec-ACE (https://github.com/cisco-foundation-ai/Sec-ACE)"
